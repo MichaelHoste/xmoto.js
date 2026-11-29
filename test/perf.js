@@ -1,18 +1,29 @@
-// Rendering performance baseline: plays a scripted camera path through a few
-// levels and reports WebGL draw calls and frame time.
+// Rendering performance: plays a few levels the way a player sees them and
+// reports WebGL draw calls and frame times.
+//
+// Scenarios:
+//   ride (default): holds the throttle for `frames` frames at 60 fps; the camera
+//                   follows the moto with its effects (shake, tilt, speed field
+//                   of view), the moto respawns after a crash. Deterministic, so
+//                   draw calls can be compared between commits and renderers.
+//   path:           moves the camera along player start → strawberries → end of
+//                   level (more of the level, but no real riding).
 //
 // Usage:
-//   node test/perf.js                        # default levels, SwiftShader (CPU WebGL)
+//   node test/perf.js                        # ride, SwiftShader (CPU WebGL)
 //   node test/perf.js --gpu                  # real GPU (headless, Metal on macOS)
+//   node test/perf.js --scenario=path
 //   node test/perf.js --levels=l1.lvl,l943.lvl
-//   node test/perf.js --frames=300           # frames per level (default 240)
-//   node test/perf.js --effects              # with camera effects (shake, tilt...: larger culling area)
-//   node test/perf.js --save                 # store results in test/perf_baseline.json (one entry per mode)
+//   node test/perf.js --frames=600           # frames per level (default 300 = 5s)
+//   node test/perf.js --no-effects           # without camera effects
+//   node test/perf.js --save                 # store results in test/perf_baseline.json
+//   XMOTO_RENDERER=pixi node test/perf.js    # renderer (default: game default)
 //
 // - Draw calls don't depend on machine speed: the most useful number when
 //   comparing two renderers (PixiJS batching can vary slightly with the
 //   GPU's number of texture units).
-// - Frame time = game update + render + waiting for the GPU to finish.
+// - cpu ms   = game update + render calls (JavaScript side)
+// - frame ms = cpu ms + waiting for the GPU to finish the frame.
 //   With SwiftShader the GPU work runs on the CPU, so only compare timings
 //   measured on the same machine with the same mode.
 
@@ -33,18 +44,20 @@ const DEFAULT_LEVELS = [
 ];
 
 function parseArgs() {
-  const args = { levels: DEFAULT_LEVELS, frames: 240, gpu: false, save: false, effects: false, port: 3102 };
+  const args = { levels: DEFAULT_LEVELS, frames: 300, scenario: 'ride', gpu: false, save: false, effects: true, port: 3102 };
   for (const arg of process.argv.slice(2)) {
     const m = arg.match(/^--([^=]+)(?:=(.*))?$/);
     if (!m) continue;
     const [, key, value] = m;
-    if (key === 'levels')      args.levels = value.split(',');
-    else if (key === 'frames') args.frames = Number(value);
-    else if (key === 'port')   args.port   = Number(value);
-    else if (key === 'gpu')    args.gpu    = true;
-    else if (key === 'save')    args.save    = true;
-    else if (key === 'effects') args.effects = true;
+    if (key === 'levels')          args.levels   = value.split(',');
+    else if (key === 'frames')     args.frames   = Number(value);
+    else if (key === 'scenario')   args.scenario = value;
+    else if (key === 'port')       args.port     = Number(value);
+    else if (key === 'gpu')        args.gpu      = true;
+    else if (key === 'save')       args.save     = true;
+    else if (key === 'no-effects') args.effects  = false;
   }
+  if (!['ride', 'path'].includes(args.scenario)) throw new Error(`unknown scenario "${args.scenario}"`);
   return args;
 }
 
@@ -79,13 +92,70 @@ async function cameraPath(page) {
   });
 }
 
-// Plays `frames` frames at 60fps of simulated time, moving the camera along
-// the path at constant speed. Returns per-frame draw calls and times (ms).
+// Installs window.__xmotoMeasure(before_frame): plays one frame at the next
+// 60fps clock tick and records its draw calls, CPU time and total time.
+async function installMeasure(page) {
+  await page.evaluate(() => {
+    const t  = window.__xmotoTest;
+    const gl = window.level.renderer.gl;
+
+    // Reading back one pixel forces the GPU to finish the frame (gl.finish()
+    // isn't a reliable sync point in Chrome).
+    const pixel = new Uint8Array(4);
+    const sync  = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+
+    window.__xmotoMeasure = { draw_calls: [], cpu: [], times: [], tick: Math.round(t.getClock() * 60 / 1000) };
+    window.__xmotoMeasure.frame = () => {
+      const m = window.__xmotoMeasure;
+      m.tick += 1;
+      t.setClock(m.tick * 1000 / 60);
+
+      t.counters.draw_calls = 0;
+      const begin = t.realNow();
+      t.frame();
+      const cpu = t.realNow() - begin;
+      sync();
+
+      m.cpu.push(cpu);
+      m.times.push(t.realNow() - begin);
+      m.draw_calls.push(t.counters.draw_calls);
+    };
+    window.__xmotoMeasure.reset = () => {
+      const m = window.__xmotoMeasure;
+      m.draw_calls = []; m.cpu = []; m.times = [];
+    };
+  });
+}
+
+// Holds the throttle; respawns 40 frames after a crash.
+async function playRide(page, frames) {
+  return page.evaluate((frames) => {
+    const m = window.__xmotoMeasure;
+    m.reset();
+    let dead_frames = 0;
+
+    for (let f = 0; f < frames; f++) {
+      window.level.input.up = true;
+
+      dead_frames = window.level.moto.dead ? dead_frames + 1 : 0;
+      if (dead_frames > 40) {
+        window.level.restart();
+        dead_frames = 0;
+      }
+
+      m.frame();
+    }
+
+    return { draw_calls: m.draw_calls, cpu: m.cpu, times: m.times };
+  }, frames);
+}
+
+// Moves the camera along the path at constant speed.
 async function playPath(page, points, frames) {
   return page.evaluate(([points, frames]) => {
-    const t      = window.__xmotoTest;
+    const m      = window.__xmotoMeasure;
     const camera = window.level.camera;
-    const gl     = window.level.renderer.gl;
+    m.reset();
 
     // Cumulative lengths for constant-speed interpolation
     const lengths = [0];
@@ -106,28 +176,13 @@ async function playPath(page, points, frames) {
     let target = points[0];
     camera.target = () => target;
 
-    // Reading back one pixel forces the GPU to finish the frame (gl.finish()
-    // isn't a reliable sync point in Chrome).
-    const pixel = new Uint8Array(4);
-    const sync  = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-
-    const draw_calls = [];
-    const times      = [];
-
     for (let f = 0; f < frames; f++) {
       target = positionAt(total * f / (frames - 1));
       camera.compute_aabb();
-      t.setClock((f + 1) * 1000 / 60);
-
-      t.counters.draw_calls = 0;
-      const begin = t.realNow();
-      t.frame();
-      sync();
-      times.push(t.realNow() - begin);
-      draw_calls.push(t.counters.draw_calls);
+      m.frame();
     }
 
-    return { draw_calls, times };
+    return { draw_calls: m.draw_calls, cpu: m.cpu, times: m.times };
   }, [points, frames]);
 }
 
@@ -150,6 +205,7 @@ async function main() {
   const browser = await chromium.launch({ headless: true, args: args.gpu ? gpu_args : CHROMIUM_ARGS });
 
   const results = [];
+  let engine;
 
   try {
     const context = await browser.newContext({ baseURL: `http://localhost:${args.port}`, viewport: { width: 1000, height: 800 } });
@@ -165,17 +221,28 @@ async function main() {
         continue;
       }
 
-      const info   = await page.evaluate(() => ({ blocks: window.level.blocks.blocks.length, entities: window.level.entities.list.length, layers: window.level.layers.list.length }));
-      const points = await cameraPath(page);
+      const info = await page.evaluate(() => ({ blocks: window.level.blocks.blocks.length, entities: window.level.entities.list.length, layers: window.level.layers.list.length }));
+      engine = await page.evaluate(() => (window.level.renderer.scene ? 'three' : 'pixi'));
+      await installMeasure(page);
 
-      await playPath(page, points, 30); // warm-up (texture uploads, JIT)
-      const { draw_calls, times } = await playPath(page, points, args.frames);
+      let measures;
+      if (args.scenario === 'ride') {
+        await playRide(page, 30);                  // warm-up (texture uploads, JIT)
+        await page.evaluate(() => window.level.restart());
+        measures = await playRide(page, args.frames);
+      } else {
+        const points = await cameraPath(page);
+        await playPath(page, points, 30);          // warm-up
+        measures = await playPath(page, points, args.frames);
+      }
+      const { draw_calls, cpu, times } = measures;
 
       const result = {
         level,
         ...info,
         draw_calls_median: median(draw_calls),
         draw_calls_max:    Math.max(...draw_calls),
+        cpu_ms_median:     round(median(cpu)),
         frame_ms_median:   round(median(times)),
         frame_ms_p95:      round(percentile(times, 0.95)),
       };
@@ -187,23 +254,25 @@ async function main() {
     server.kill();
   }
 
-  const renderer = args.gpu ? 'GPU' : 'SwiftShader';
-  console.log(`\nRendering performance (${renderer}, ${args.frames} frames per level)\n`);
+  const device = args.gpu ? 'GPU' : 'SwiftShader';
+  const mode   = `${engine} / ${device} / ${args.scenario}${args.effects ? '' : ' (no effects)'}`;
+  console.log(`\nRendering performance: ${mode}, ${args.frames} frames per level\n`);
   console.table(results.map((r) => ({
-    level:            r.level,
-    blocks:           r.blocks,
-    entities:         r.entities,
-    layers:           r.layers,
-    'draws (median)': r.draw_calls_median,
-    'draws (max)':    r.draw_calls_max,
-    'ms (median)':    r.frame_ms_median,
-    'ms (p95)':       r.frame_ms_p95,
+    level:               r.level,
+    blocks:              r.blocks,
+    entities:            r.entities,
+    layers:              r.layers,
+    'draws (median)':    r.draw_calls_median,
+    'draws (max)':       r.draw_calls_max,
+    'cpu ms (median)':   r.cpu_ms_median,
+    'frame ms (median)': r.frame_ms_median,
+    'frame ms (p95)':    r.frame_ms_p95,
   })));
 
   if (args.save) {
     const file = path.join(__dirname, 'perf_baseline.json');
     const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
-    data[renderer] = {
+    data[mode] = {
       date:   new Date().toISOString(),
       commit: require('child_process').execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim(),
       frames: args.frames,
