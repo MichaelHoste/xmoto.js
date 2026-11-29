@@ -4315,6 +4315,9 @@
         if (this.headlight) {
           this.level.layers.static_level.remove(this.headlight);
         }
+        if (this.headlight_glow) {
+          this.level.layers.static_level.remove(this.headlight_glow);
+        }
         if (this.taillight) {
           this.level.layers.static_level.remove(this.taillight);
         }
@@ -4397,7 +4400,10 @@
           this.init_headlight();
         }
         this.rider.init_graphics();
-        if (!this.ghost && this.level.lighting.enabled() && Constants.lighting.taillight > 0) { // glow over the rider
+        if (this.headlight) { // | glows over
+          this.init_headlight_glow();
+        }
+        if (!this.ghost && this.level.lighting.enabled() && Constants.lighting.taillight > 0) { // / the rider
           return this.init_taillight();
         }
       }
@@ -4422,6 +4428,18 @@
         });
         this.headlight.set_label('headlight');
         return this.level.layers.static_level.add(this.headlight);
+      }
+
+      // Small warm glow on the headlight
+      init_headlight_glow() {
+        this.headlight_glow = Render.sprite([Render.glow('255, 235, 190')], {
+          width: 0.34,
+          height: 0.34,
+          blend: 'add',
+          lit: false
+        });
+        this.headlight_glow.set_label('headlight glow');
+        return this.level.layers.static_level.add(this.headlight_glow);
       }
 
       init_taillight() {
@@ -4686,7 +4704,7 @@
       }
 
       update_body(part, part_constants, visible) {
-        var angle, light, position, rear, shining;
+        var angle, glow, light, position, rear, shining;
         this.body_sprite.set_visible(visible);
         if (visible) {
           position = part.getPosition();
@@ -4704,6 +4722,12 @@
           this.headlight.set_rotation(angle);
           this.headlight.set_mirror(this.mirror);
           this.headlight.set_intensity(this.dead ? 0 : this.level.lighting.headlight_intensity());
+          glow = Math2D.rotate_point({
+            x: 0.56 * this.mirror,
+            y: 0.2
+          }, angle, part.getPosition()); // headlight on the front plate
+          this.headlight_glow.set_position(glow.x, glow.y);
+          this.headlight_glow.set_visible(visible && !this.dead);
         }
         if (this.taillight_glow) {
           angle = part.getAngle();

@@ -28,6 +28,7 @@ class Moto
     @level.layers.static_level.remove(@left_axle_sprite)
     @level.layers.static_level.remove(@right_axle_sprite)
     @level.layers.static_level.remove(@headlight) if @headlight
+    @level.layers.static_level.remove(@headlight_glow) if @headlight_glow
     @level.layers.static_level.remove(@taillight) if @taillight
     @level.layers.static_level.remove(@taillight_glow) if @taillight_glow
 
@@ -89,7 +90,8 @@ class Moto
 
     @rider.init_graphics()
 
-    @init_taillight() if !@ghost && @level.lighting.enabled() && Constants.lighting.taillight > 0 # glow over the rider
+    @init_headlight_glow() if @headlight                                                         # | glows over
+    @init_taillight() if !@ghost && @level.lighting.enabled() && Constants.lighting.taillight > 0 # / the rider
 
   # Spot light at the front of the moto, lighting the ground ahead
   init_headlight: ->
@@ -106,6 +108,12 @@ class Moto
     )
     @headlight.set_label('headlight')
     @level.layers.static_level.add(@headlight)
+
+  # Small warm glow on the headlight
+  init_headlight_glow: ->
+    @headlight_glow = Render.sprite([Render.glow('255, 235, 190')], { width: 0.34, height: 0.34, blend: 'add', lit: false })
+    @headlight_glow.set_label('headlight glow')
+    @level.layers.static_level.add(@headlight_glow)
 
   # Small red light at the rear of the moto: a glow (always) and a red light on
   # its surroundings (lit rendering)
@@ -359,6 +367,10 @@ class Moto
       @headlight.set_rotation(angle)
       @headlight.set_mirror(@mirror)
       @headlight.set_intensity(if @dead then 0 else @level.lighting.headlight_intensity())
+
+      glow = Math2D.rotate_point({ x: 0.56 * @mirror, y: 0.2 }, angle, part.getPosition()) # headlight on the front plate
+      @headlight_glow.set_position(glow.x, glow.y)
+      @headlight_glow.set_visible(visible && !@dead)
 
     if @taillight_glow
       angle   = part.getAngle()
