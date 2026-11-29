@@ -91,6 +91,9 @@ class Level
     @camera   .init()
     @listeners.init()
 
+    # Fewer draw calls (except when debugging culling, to see hidden blocks)
+    Render.optimize(@stage) if !Constants.debug_culling && @options.optimize != false
+
     @hide_loading()
     @show_level_name()
     @init_timer()

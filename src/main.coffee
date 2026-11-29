@@ -39,6 +39,9 @@ $.xmoto = (level_filename, options = {}) ->
       # Camera effects (shake, tilt, speed field of view), see Constants.camera_effects
       camera_effects: true
 
+      # Renderer optimizations once the level is built (ex. merging meshes), see Render.optimize
+      optimize: true
+
       # Paths
       levels_path:  '/data/Levels'  # Path where are the levels (ex. /data/Levels/l1.lvl)
       scores_path:  '/scores'       # Path where to POST a score

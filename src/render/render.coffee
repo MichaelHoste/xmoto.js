@@ -60,6 +60,12 @@ Render =
   lines: (label) ->
     new @backend.Lines(label)
 
+  # Called once the level is built (engine-specific optimizations, ex. merging
+  # meshes into fewer draw calls). Nodes keep working, but meshes may no longer
+  # be hidden individually.
+  optimize: (stage) ->
+    @backend.optimize?(stage)
+
   # Hook for engine-specific devtools
   devtools: (stage, renderer) ->
     @backend.devtools?(stage, renderer)

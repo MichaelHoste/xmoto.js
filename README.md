@@ -117,12 +117,21 @@ Only update the references when a visual change is intended.
 
 #### Rendering performance
 
-Moves the camera through a few levels and reports WebGL draw calls and frame
-times. Reference numbers are in `test/perf_baseline.json`.
+Rides 7 levels with the throttle held for 5 seconds (camera effects on, like
+in the game) and reports WebGL draw calls, CPU time and frame time. The ride
+is deterministic, so draw calls can be compared between commits and renderers.
+Reference numbers are in `test/perf_baseline.json`. Draw calls are exact;
+timings depend on what else the machine is doing, so compare timings measured
+back to back.
 
-    yarn test:perf            # SwiftShader (CPU WebGL)
-    yarn test:perf --gpu      # real GPU
-    yarn test:perf --save     # update test/perf_baseline.json
+    yarn test:perf                       # SwiftShader (CPU WebGL)
+    yarn test:perf --gpu                 # real GPU
+    yarn test:perf --scenario=path       # camera path through the level instead of a ride
+    yarn test:perf --no-optimize         # without mesh merging
+    XMOTO_RENDERER=pixi yarn test:perf   # PixiJS renderer
+    yarn test:perf --save                # update test/perf_baseline.json
+
+See `test/perf.js` for all the options.
 
 #### Comparison with original X-Moto
 
@@ -154,6 +163,10 @@ on hard landings and crashes, tilt it a few degrees with the moto velocity and
 widen the field of view with speed. Their strength can be changed (or set to 0)
 with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
 in debug mode. They are disabled in the visual tests.
+
+With Three.js every mesh is a draw call (PixiJS batched them automatically),
+so once a level is built, consecutive blocks/edges/limits of a layer that look
+the same are merged into one mesh (`ThreeBackend.optimize`).
 
 Three.js only ships ES modules, so `lib/three-0.187.0.min.js` is a global
 `THREE` build made with esbuild:

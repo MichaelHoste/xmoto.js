@@ -74,10 +74,10 @@ function installDeterminism() {
 // XMOTO_RENDERER=pixi|three selects the rendering engine (game default otherwise).
 // Camera effects (shake, tilt...) are off by default: screenshots are compared
 // with the flat rendering.
-async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout = 30000, renderer = process.env.XMOTO_RENDERER, camera_effects = false } = {}) {
+async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout = 30000, renderer = process.env.XMOTO_RENDERER, camera_effects = false, optimize = true } = {}) {
   await page.goto('/test/level_loader.html', { waitUntil: 'load' });
 
-  return page.evaluate(([level, width, height, timeout, renderer, camera_effects]) => new Promise((resolve) => {
+  return page.evaluate(([level, width, height, timeout, renderer, camera_effects, optimize]) => new Promise((resolve) => {
     const errors = [];
     window.addEventListener('error', (e) => errors.push(e.message || String(e)));
     window.addEventListener('unhandledrejection', (e) => errors.push('unhandledrejection: ' + ((e.reason && e.reason.message) || e.reason)));
@@ -86,7 +86,7 @@ async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout 
     loading.style.display = 'block'; // the game hides it once the level is initialized
 
     try {
-      const options = { width, height, playable: true, camera_effects };
+      const options = { width, height, playable: true, camera_effects, optimize };
       if (renderer) options.renderer = renderer;
       $.xmoto(level, options);
     } catch (e) {
@@ -102,7 +102,7 @@ async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout 
         resolve({ errors });
       }
     }, 20);
-  }), [level, width, height, timeout, renderer, camera_effects]);
+  }), [level, width, height, timeout, renderer, camera_effects, optimize]);
 }
 
 // Draw one frame at the given clock time (ms). Physics runs 100 steps/s, so
