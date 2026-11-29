@@ -24,20 +24,9 @@ class EngineSound
   coast_vol: 0.20  # idle floor: bold, audible ticking while rolling/stopped
   throttle_vol: 0.55 # volume under full throttle
 
-  # A single shared AudioContext across every level/game, so we don't leak a
-  # context per `.xmoto()` load (Level has no destroy path).
-  audio_context: ->
-    window.__xmoto_audio_ctx ?= new (window.AudioContext || window.webkitAudioContext)()
-
   init: ->
-    @ctx = @audio_context()
+    @ctx = SoundPlayer.context() # shared context, unlocked after the first user gesture
     @build_graph()
-
-    # Autoplay policy: unlock once after the first user gesture.
-    unlock = =>
-      @ctx.resume() if @ctx.state == 'suspended'
-    document.addEventListener('keydown',   unlock, { once: true })
-    document.addEventListener('pointerdown', unlock, { once: true })
 
   build_graph: ->
     ctx = @ctx

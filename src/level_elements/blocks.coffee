@@ -156,7 +156,7 @@ class Blocks
       uvs[i * 2 + 1]       = -uv_scale * point.y
 
     indices = new Uint32Array(
-      PIXI.earcut(positions) # Polygon Triangulation
+      earcut(positions) # Polygon Triangulation
     )
 
     geometry = new PIXI.MeshGeometry({

@@ -1,5 +1,9 @@
 class Assets
 
+  # Images are kept between levels (url => Promise of HTMLImageElement),
+  # so switching level doesn't download the same textures again.
+  @images: {}
+
   constructor: ->
     @theme = undefined
 
@@ -33,8 +37,9 @@ class Assets
       )
     for item in @sounds
       items.push(
-        id: item,
-        src: "/data/Sounds/#{item}"
+        id:    item,
+        src:   "/data/Sounds/#{item}"
+        sound: true
       )
     for item in @moto
       items.push(
@@ -42,19 +47,36 @@ class Assets
         src: "/data/Textures/Riders/#{item}"
       )
 
-    items = _.uniqBy(items, 'id');
-    urls  = _.map(items, (item) -> item.src)
+    items = _.uniqBy(items, 'id')
 
-    PIXI.Assets.load(urls).then( =>
-      for item in items
-        @resources[item.id] = { url: item.src }
+    promises = for item in items
+      if item.sound then @load_sound(item) else @load_image(item)
 
-      callback()
+    Promise.all(promises).then( -> callback())
+
+  # Sounds are played by name without extension: Sounds.play('PickUpStrawberry')
+  load_sound: (item) ->
+    name = item.id.replace(/\.[^.]+$/, '')
+    @resources[item.id] = { url: item.src }
+
+    SoundPlayer.load(name, item.src)
+
+  load_image: (item) ->
+    Assets.images[item.src] ?= do ->
+      image     = new Image()
+      image.src = item.src
+      image.decode().then(-> image)
+
+    Assets.images[item.src].then((image) =>
+      @resources[item.id] = { url: item.src, image: image }
+
+      # Transitional (PixiJS): make `PIXI.Texture.from(url)` find the image
+      PIXI.Cache.set(item.src, PIXI.Texture.from(image)) if !PIXI.Cache.has(item.src)
     )
 
-  # Get an asset by its name ("id")
+  # Get an image by its name ("id")
   get: (name) ->
-    @resources[name].data
+    @resources[name].image
 
   get_url: (name) ->
     @resources[name].url

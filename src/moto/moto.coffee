@@ -185,8 +185,8 @@ class Moto
     position = @rider.torso.getPosition()
 
     return {
-      filters: [@level.sounds.stereo_filter(position)]
-      volume:  @level.sounds.volume(position)
+      pan:    @level.sounds.pan(position)
+      volume: @level.sounds.volume(position)
     }
 
   create_body: ->

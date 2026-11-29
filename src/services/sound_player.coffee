@@ -1,0 +1,63 @@
+class SoundPlayer
+
+  # Plays sound effects (Web Audio) and owns the AudioContext shared with the
+  # procedural engine (EngineSound).
+  #
+  # Sound graph for each play:  buffer source -> gain (volume) -> stereo panner -> speakers
+
+  @buffers: {} # name => AudioBuffer (kept between levels)
+
+  # A single shared AudioContext across every level/game, so we don't leak a
+  # context per `.xmoto()` load (Level has no destroy path).
+  @context: ->
+    unless window.__xmoto_audio_ctx
+      window.__xmoto_audio_ctx = new (window.AudioContext || window.webkitAudioContext)()
+      @unlock_on_user_gesture(window.__xmoto_audio_ctx)
+
+    window.__xmoto_audio_ctx
+
+  # Autoplay policy: the context starts "suspended" until the first user gesture.
+  @unlock_on_user_gesture: (ctx) ->
+    unlock = ->
+      ctx.resume() if ctx.state == 'suspended'
+
+    document.addEventListener('keydown',     unlock)
+    document.addEventListener('pointerdown', unlock)
+
+  # Load and decode a sound file. A missing/broken sound is logged but doesn't
+  # prevent the level from loading.
+  @load: (name, url) ->
+    return Promise.resolve(@buffers[name]) if @buffers[name]
+
+    fetch(url)
+      .then((response) ->
+        throw new Error("HTTP #{response.status}") unless response.ok
+        response.arrayBuffer()
+      )
+      .then((data)   => @context().decodeAudioData(data))
+      .then((buffer) => @buffers[name] = buffer)
+      .catch((error) -> console.error("XMoto error: sound \"#{url}\" could not be loaded (#{error.message || error})."))
+
+  # options:
+  #   volume: 0..1  (default 1)
+  #   pan:   -1..1  (-1 = left, 1 = right, default 0)
+  @play: (name, options = {}) ->
+    buffer = @buffers[name]
+    return unless buffer
+
+    ctx = @context()
+
+    source        = ctx.createBufferSource()
+    source.buffer = buffer
+
+    gain            = ctx.createGain()
+    gain.gain.value = options.volume ? 1
+
+    panner           = ctx.createStereoPanner()
+    panner.pan.value = options.pan ? 0
+
+    source.connect(gain)
+    gain.connect(panner)
+    panner.connect(ctx.destination)
+
+    source.start()
