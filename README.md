@@ -139,6 +139,16 @@ in Y-up world coordinates, with one backend per engine:
  * `pixi_backend.coffee`: PixiJS, kept for comparison during the migration
    (add `?renderer=pixi` to the URL, or `XMOTO_RENDERER=pixi` for the tests)
 
+With Three.js, parallax layers and the sky are placed at real depths and seen
+by a perspective camera (`Constants.depth`, see `src/camera.coffee`). At rest
+it looks exactly like the flat rendering; rotating the camera shows the depth
+between layers. Try it with the debug parameters:
+
+    http://localhost:3001/?level=943&debug=true&camera.yaw=-30
+    http://localhost:3001/?level=943&debug=true&camera.pitch=25
+    http://localhost:3001/?level=943&debug=true&camera.roll=12&camera.yaw=15
+    http://localhost:3001/?level=943&debug=true&depth=false
+
 Three.js only ships ES modules, so `lib/three-0.187.0.min.js` is a global
 `THREE` build made with esbuild:
 

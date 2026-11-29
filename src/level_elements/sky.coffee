@@ -104,6 +104,13 @@ class Sky
     @init_graphics()
 
   init_graphics: ->
+    # Fixed on the root level of stage (not influenced by the camera scale/translation),
+    # placed at the deepest depth around the screen center (see update_depth)
+    @depth_group  = Render.group('sky - depth')
+    @center_group = Render.group('sky - center')
+    @depth_group.add(@center_group)
+    @level.stage.add_at(@depth_group, 0)
+
     @init_sky()
     @init_drifting_sky() if @drifted
 
@@ -111,7 +118,7 @@ class Sky
     @sky = @create_layer(@sky_filenames, @zoom, @color, 'normal', @sky_frames_count, @sky_delay)
     @sky.graphics.set_label("sky")
 
-    @level.stage.add_at(@sky.graphics, 0) # Fixed on the root level of stage (not influenced by scale/translation)
+    @center_group.add(@sky.graphics)
 
   # Second tiling texture drifting over the sky (moving clouds / atmosphere).
   init_drifting_sky: ->
@@ -119,7 +126,7 @@ class Sky
     @drift = @create_layer(@drifted_sky_filenames, @drift_zoom, @drift_color, 'add', @drifted_sky_frames_count, @drifted_sky_delay)
     @drift.graphics.set_label("sky drift")
 
-    @level.stage.add_at(@drift.graphics, 1) # Just above the sky, below the game world
+    @center_group.add(@drift.graphics) # Just above the sky, below the game world
 
   create_layer: (filenames, zoom, color, blend, frames_count, delay) ->
     images = (@assets.get(name) for name in filenames)
@@ -151,8 +158,18 @@ class Sky
       ctx.fillStyle = "#222228"
       ctx.fill()
     else
+      @update_depth()
       @update_sky(now)
       @update_drifting_sky(now) if @drifted
+
+  # Deepest layer of the level (no-op in flat rendering)
+  update_depth: ->
+    depth = @level.camera.depth_for_parallax(0)
+
+    @depth_group.set_position(@options.width / 2, @options.height / 2)
+    @depth_group.set_scale(depth.scale, depth.scale)
+    @depth_group.set_depth(depth.z)
+    @center_group.set_position(-@options.width / 2, -@options.height / 2)
 
   update_sky: (now) ->
     # Only skies that are drifted get the constant "wind". Classic skies just track the camera.
@@ -165,15 +182,20 @@ class Sky
 
   # wind_period: seconds to scroll one texture tile (undefined = no wind)
   update_layer: (layer, now, wind_period) ->
-    layer.graphics.set_size(@options.width, @options.height) # changes when going in/out fullscreen
+    # Screen + margin on each side, so that a rotated camera never sees the borders
+    # (screen size changes when going in/out fullscreen)
+    margin = @level.camera.screen_margin()
+    layer.graphics.set_position(-margin, -margin)
+    layer.graphics.set_size(@options.width + 2 * margin, @options.height + 2 * margin)
 
     target   = @level.camera.target()
     tile_px  = layer.tile_size                           # on-screen size of one texture tile
     parallax = @offset * tile_px * Sky.FOV_COMPENSATION  # camera parallax factor
     wind     = if wind_period then now / 1000.0 * tile_px / wind_period else 0
 
-    # camera position + parallax + wind (right → left)
-    layer.graphics.set_tile_offset(-target.x * parallax - wind, -target.y * parallax)
+    # camera position + parallax + wind (right → left).
+    # Tiles start at the top-left corner, moved by the margin: shift them back.
+    layer.graphics.set_tile_offset(-target.x * parallax - wind + margin, -target.y * parallax - margin)
 
     if layer.frames_count
       layer.graphics.set_frame(Render.frame_index(now, layer.animation_start, layer.delay, layer.frames_count))

@@ -15,6 +15,11 @@
 #
 # All nodes have: set_position(x, y), set_rotation(angle), set_visible(bool),
 # is_visible() and a `label` (for debugging).
+#
+# Depth (backends with `renderer.supports_depth`, ignored otherwise):
+#  - group.set_depth(z): distance from the screen plane in pixels (positive = toward the camera)
+#  - renderer.set_view(view): perspective camera looking at the center of the screen plane
+#    ({ fov, yaw, pitch, roll } in degrees), or null for the flat (orthographic) view
 
 Render =
   backend: undefined
@@ -29,7 +34,7 @@ Render =
     throw new Error("XMoto error: unknown renderer \"#{name}\"") unless @backend
     @backend
 
-  # Resolves with a renderer: { canvas, gl, render(stage), resize(width, height), destroy() }
+  # Resolves with a renderer: { canvas, gl, supports_depth, render(stage), resize(width, height), set_view(view), destroy() }
   create_renderer: (options) ->
     @backend.create_renderer(options)
 

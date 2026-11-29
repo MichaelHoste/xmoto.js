@@ -29,6 +29,15 @@ class Constants
     x:  70.0
     y: -70.0
 
+  # Three.js only: parallax layers and sky are placed at real depths and seen by a
+  # perspective camera (false = flat rendering, like PixiJS). At rest, both look the same.
+  @depth  = true
+  @camera =        # perspective camera (angles in degrees, try ?debug=true&camera.pitch=20&camera.yaw=-25)
+    fov:   45      # vertical field of view
+    yaw:   0       # rotation around the vertical axis of the screen center (left/right)
+    pitch: 0       # rotation around the horizontal axis of the screen center (up/down)
+    roll:  0       # rotation around the view axis
+
   # MOTO PARTS
 
   @body =

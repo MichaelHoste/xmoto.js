@@ -2,6 +2,11 @@ AABB = planck.AABB
 
 class Camera
 
+  # Parallax factors are clamped to place layers at a finite depth: 0.05 is 19x
+  # farther than the level plane, 5 is 80% of the way from the plane to the camera.
+  MIN_PARALLAX = 0.05
+  MAX_PARALLAX = 5.0
+
   constructor: (level) ->
     @level   = level
     @options = level.options
@@ -48,7 +53,58 @@ class Camera
 
     @compute_aabb()
 
+  # DEPTH (Three.js)
+  #
+  # The level plane (z = 0) is seen by a perspective camera at `view_distance`.
+  # A layer moving at `parallax` times the camera speed is placed at the depth
+  # where perspective gives this exact parallax:
+  #
+  #   z = distance * (1 - 1 / parallax)   (parallax < 1 => behind, > 1 => in front)
+  #
+  # and scaled by (distance - z) / distance around the screen center, so that it
+  # keeps its size on screen. With the camera at rest, the result is identical
+  # to the flat rendering (parallax still comes from the layer positions below),
+  # but moving/rotating the camera now shows the real depth between layers.
+
+  depth_enabled: ->
+    Constants.depth && @level.renderer.supports_depth
+
+  # Distance (pixels) between the camera and the level plane
+  view_distance: ->
+    (@options.height / 2) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180)
+
+  # { z, scale } of a layer moving at `parallax` times the camera speed
+  depth_for_parallax: (parallax) ->
+    return { z: 0, scale: 1 } unless @depth_enabled()
+
+    parallax = Math.min(Math.max(parallax, MIN_PARALLAX), MAX_PARALLAX)
+    distance = @view_distance()
+    z        = distance * (1 - 1 / parallax)
+
+    { z: z, scale: (distance - z) / distance }
+
+  # Margin (pixels, on each side of the screen) needed by a screen-sized layer
+  # placed very far (the sky) to fill the view of a rotated camera.
+  screen_margin: ->
+    return 0 unless @depth_enabled()
+
+    distance   = @view_distance()
+    half_diag  = Math.sqrt(@options.width * @options.width + @options.height * @options.height) / 2
+    angles     = Math.abs(Constants.camera.yaw) + Math.abs(Constants.camera.pitch) + Math.abs(Constants.camera.roll)
+    view_angle = Math.min(Math.atan(half_diag / distance) + angles * Math.PI / 180, 85 * Math.PI / 180)
+
+    distance * Math.tan(view_angle) - Math.min(@options.width, @options.height) / 2
+
+  # A rotated camera sees more of the level: grow the culling AABBs
+  view_margin: ->
+    return 1.0 unless @depth_enabled()
+
+    angles = Math.abs(Constants.camera.yaw) + Math.abs(Constants.camera.pitch) + Math.abs(Constants.camera.roll)
+    1.0 + Math.min(2.0, angles / 15.0)
+
   update: ->
+    @level.renderer.set_view(if @depth_enabled() then Constants.camera else null)
+
     if Constants.debug_physics
       ctx = @level.debug_ctx
 
@@ -73,7 +129,7 @@ class Camera
       delta_x     = 5 # Special delta so that x parallax is exactly the same as original XMOTO
       level_left  = @level.limits.player.left + delta_x
       level_top   = @level.limits.player.top
-      aabb_factor = if Constants.debug_culling then 0.6 else 1.0
+      aabb_factor = (if Constants.debug_culling then 0.6 else 1.0) * @view_margin()
 
       for parallax, i in @level.layers.list
         scale_layer     = @level.layers.parallax_scale_layers[i]
@@ -88,7 +144,10 @@ class Camera
         effective_scale_x = z * @scale.x + (1.0 - z) * Constants.default_scale.x
         effective_scale_y = z * @scale.y + (1.0 - z) * Constants.default_scale.y
 
-        scale_layer.set_scale(effective_scale_x, -effective_scale_y)
+        # Real depth of the layer (and its perspective compensation)
+        depth = @depth_for_parallax(z)
+        scale_layer.set_depth(depth.z)
+        scale_layer.set_scale(effective_scale_x * depth.scale, -effective_scale_y * depth.scale)
 
         # Half-viewport in this parallax layer's world coords, derived from its
         # effective scale (NOT the default scale — each layer has its own zoom).
@@ -169,7 +228,7 @@ class Camera
     container.addEventListener('mousewheel',     scroll, false)
 
   compute_aabb: ->
-    factor = if Constants.debug_culling then 0.6 else 1.0
+    factor = (if Constants.debug_culling then 0.6 else 1.0) * @view_margin()
 
     size_x =   @options.width  * factor / @scale.x
     size_y = - @options.height * factor / @scale.y

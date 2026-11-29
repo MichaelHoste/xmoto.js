@@ -95,17 +95,56 @@ class ThreeRenderer
     @canvas = engine.domElement
     @gl     = engine.getContext()
 
-    @scene  = new THREE.Scene()
-    @camera = new THREE.OrthographicCamera(0, width, height, 0, -1000, 1000)
+    @scene       = new THREE.Scene()
+    @camera      = new THREE.OrthographicCamera(0, width, height, 0, -1000, 1000) # flat view
+    @perspective = new THREE.PerspectiveCamera()                                 # depth view
+    @view        = null
+
+    @supports_depth = true
 
     @resize(width, height)
 
   resize: (width, height) ->
     @engine.setSize(width, height, false) # canvas size only, CSS is managed by the page
 
+    @width  = width
+    @height = height
+
     @camera.right = width
     @camera.top   = height
     @camera.updateProjectionMatrix()
+
+  # null = flat (orthographic) view, or { fov, yaw, pitch, roll } (degrees)
+  set_view: (view) ->
+    @view = view
+
+  # The perspective camera looks at the center of the screen plane (z = 0) from
+  # the distance where this plane fills the view exactly like the flat view,
+  # then orbits around that center (yaw, pitch) and turns around its axis (roll).
+  update_perspective: ->
+    camera   = @perspective
+    view     = @view
+    radians  = Math.PI / 180
+    distance = (@height / 2) / Math.tan(view.fov / 2 * radians)
+    aspect   = @width / @height
+
+    # Depth test is disabled (draw order = scene order), so a huge far plane costs
+    # nothing and keeps the farthest layers (sky) visible with oblique views.
+    if camera.fov != view.fov || camera.aspect != aspect || camera.far != distance * 1000
+      camera.fov    = view.fov
+      camera.aspect = aspect
+      camera.near   = distance * 0.01
+      camera.far    = distance * 1000
+      camera.updateProjectionMatrix()
+
+    target = new THREE.Vector3(@width / 2, @height / 2, 0)
+    offset = new THREE.Vector3(0, 0, distance).applyEuler(new THREE.Euler(-view.pitch * radians, view.yaw * radians, 0, 'YXZ'))
+
+    camera.position.copy(target).add(offset)
+    camera.up.set(0, 1, 0)
+    camera.lookAt(target)
+    camera.rotateZ(view.roll * radians)
+    camera
 
   destroy: ->
     @scene.traverse((object) ->
@@ -121,7 +160,7 @@ class ThreeRenderer
       @scene.clear()
       @scene.add(stage.object)
 
-    @engine.render(@scene, @camera)
+    @engine.render(@scene, if @view then @update_perspective() else @camera)
 
 class ThreeNode
 
@@ -131,6 +170,10 @@ class ThreeNode
 
   set_rotation: (angle) ->
     @object.rotation.z = angle
+
+  # Distance from the screen plane in pixels (positive = toward the camera)
+  set_depth: (z) ->
+    @object.position.z = z
 
   set_visible: (visible) ->
     @object.visible = visible

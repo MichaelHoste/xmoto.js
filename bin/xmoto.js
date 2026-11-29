@@ -4,193 +4,273 @@
 
   AABB = planck.AABB;
 
-  Camera = class Camera {
-    constructor(level) {
-      this.level = level;
-      this.options = level.options;
-      // level unities * scale = pixels
-      this.scale = {
-        x: Constants.default_scale.x,
-        y: Constants.default_scale.y
-      };
-      // x and y translate on the target view
-      this.translate = {
-        x: 0,
-        y: 0
-      };
-      this.aabb = new AABB();
-    }
+  Camera = (function() {
+    var MAX_PARALLAX, MIN_PARALLAX;
 
-    init() {
-      if (Constants.manual_scale) {
-        this.init_scroll();
-      }
-      if (Constants.debug_culling) {
-        this.culling = Render.lines('culling (window)');
-        this.culling.set_alpha(0.2);
-        this.level.layers.translate_layer.add(this.culling);
-      }
-      return this.compute_aabb();
-    }
-
-    active_object() {
-      if (this.level.options.playable) {
-        return this.level.moto.body;
-      } else {
-        return this.level.ghosts.player.moto.body;
-      }
-    }
-
-    move() {
-      var speed, velocity;
-      if (Constants.automatic_scale) {
-        velocity = this.active_object().getLinearVelocity();
-        speed = Math2D.distance_between_points({
+    class Camera {
+      constructor(level) {
+        this.level = level;
+        this.options = level.options;
+        // level unities * scale = pixels
+        this.scale = {
+          x: Constants.default_scale.x,
+          y: Constants.default_scale.y
+        };
+        // x and y translate on the target view
+        this.translate = {
           x: 0,
           y: 0
-        }, velocity);
-        this.scale.x = this.scale.x * 0.995 + (Constants.default_scale.x / (1.0 + speed / 7.5)) * 0.005;
-        this.scale.y = this.scale.y * 0.995 + (Constants.default_scale.y / (1.0 + speed / 7.5)) * 0.005;
-        this.translate.x = this.translate.x * 0.97 + velocity.x / 3.0 * 0.03;
-        this.translate.y = this.translate.y * 0.99 + velocity.y / 3.0 * 0.01;
+        };
+        this.aabb = new AABB();
       }
-      return this.compute_aabb();
-    }
 
-    update() {
-      var aabb_factor, ctx, cx, cy, delta_x, effective_scale_x, effective_scale_y, half_h, half_w, hh, hw, i, l, len1, level_left, level_top, parallax, ref, scale_layer, size_x, size_y, t, translate_layer, z;
-      if (Constants.debug_physics) {
-        ctx = this.level.debug_ctx;
-        ctx.save();
-        ctx.translate(this.options.width / 2, this.options.height / 2); // Center of canvas
-        ctx.scale(this.scale.x, this.scale.y); // Scale (zoom)
-        ctx.translate(-this.target().x, -this.target().y); // Camera on moto
-        this.level.physics.draw();
-        return ctx.restore();
-      } else {
-        t = this.target();
-        // Screen center, zoom, then camera target at the center
-        this.level.layers.scale_layer.set_position(this.options.width / 2, this.options.height / 2);
-        this.level.layers.scale_layer.set_scale(this.scale.x, -this.scale.y);
-        this.level.layers.translate_layer.set_position(-t.x, -t.y);
-        // Containers for parallax scale/translate transforms
-        delta_x = 5; // Special delta so that x parallax is exactly the same as original XMOTO
-        level_left = this.level.limits.player.left + delta_x;
-        level_top = this.level.limits.player.top;
-        aabb_factor = Constants.debug_culling ? 0.6 : 1.0;
-        ref = this.level.layers.list;
-        for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
-          parallax = ref[i];
-          scale_layer = this.level.layers.parallax_scale_layers[i];
-          translate_layer = this.level.layers.parallax_translate_layers[i];
-          scale_layer.set_position(this.options.width / 2, this.options.height / 2);
-          // Blend between the camera's current scale and the default scale based on
-          // parallax depth (z). z=1 (parallax=1,1) follows the camera zoom like the
-          // main level; z=0 (distant parallax) keeps a constant default scale.
-          z = (parallax.x + parallax.y) / 2.0;
-          effective_scale_x = z * this.scale.x + (1.0 - z) * Constants.default_scale.x;
-          effective_scale_y = z * this.scale.y + (1.0 - z) * Constants.default_scale.y;
-          scale_layer.set_scale(effective_scale_x, -effective_scale_y);
-          // Half-viewport in this parallax layer's world coords, derived from its
-          // effective scale (NOT the default scale — each layer has its own zoom).
-          half_w = this.options.width / (2.0 * effective_scale_x);
-          half_h = this.options.height / (2.0 * Math.abs(effective_scale_y));
-          // Centre of the parallax viewport, in world coords.
-          // Anchored to the level's top-left corner so that parallax=1 matches the
-          // main level (centre = target) and parallax=0 stays frozen there.
-          // The Y has an extra (1-parallax.y) * half_h correction because parallax
-          // layers anchor at the viewport TOP edge, not its centre.
-          cx = level_left + parallax.x * (t.x - level_left);
-          cy = level_top + parallax.y * (t.y - level_top) - half_h * (1.0 - parallax.y);
-          translate_layer.set_position(-cx, -cy);
-          // Per-layer AABB in world coords, used by blocks/edges for visibility culling.
-          // Centre matches the parallax viewport centre; size matches its effective scale.
-          hw = half_w * aabb_factor;
-          hh = half_h * aabb_factor;
-          if (parallax.camera_aabb == null) {
-            parallax.camera_aabb = new AABB();
-          }
-          parallax.camera_aabb.lowerBound.set(cx - hw, cy - hh);
-          parallax.camera_aabb.upperBound.set(cx + hw, cy + hh);
+      init() {
+        if (Constants.manual_scale) {
+          this.init_scroll();
         }
-        // Opaque culling to see where sprites are "filtered out"
         if (Constants.debug_culling) {
-          size_x = this.options.width / this.scale.x * 0.6;
-          size_y = this.options.height / -this.scale.y * 0.6;
-          this.culling.clear();
-          this.culling.rect(-size_x / 2, -size_y / 2, size_x, size_y);
-          this.culling.fill(0x333333);
-          return this.culling.set_position(t.x, t.y);
+          this.culling = Render.lines('culling (window)');
+          this.culling.set_alpha(0.2);
+          this.level.layers.translate_layer.add(this.culling);
+        }
+        return this.compute_aabb();
+      }
+
+      active_object() {
+        if (this.level.options.playable) {
+          return this.level.moto.body;
+        } else {
+          return this.level.ghosts.player.moto.body;
         }
       }
-    }
 
-    // must be something with x and y values
-    target() {
-      var adjusted_position, options, position;
-      options = this.level.options;
-      position = this.active_object().getPosition();
-      return adjusted_position = {
-        x: position.x + this.translate.x,
-        y: position.y + this.translate.y + 0.25
-      };
-    }
+      move() {
+        var speed, velocity;
+        if (Constants.automatic_scale) {
+          velocity = this.active_object().getLinearVelocity();
+          speed = Math2D.distance_between_points({
+            x: 0,
+            y: 0
+          }, velocity);
+          this.scale.x = this.scale.x * 0.995 + (Constants.default_scale.x / (1.0 + speed / 7.5)) * 0.005;
+          this.scale.y = this.scale.y * 0.995 + (Constants.default_scale.y / (1.0 + speed / 7.5)) * 0.005;
+          this.translate.x = this.translate.x * 0.97 + velocity.x / 3.0 * 0.03;
+          this.translate.y = this.translate.y * 0.99 + velocity.y / 3.0 * 0.01;
+        }
+        return this.compute_aabb();
+      }
 
-    // If there are some issues on other systems than MacOS,
-    // check this to find a solution : http://stackoverflow.com/questions/5527601/normalizing-mousewheel-speed-across-browsers
-    init_scroll() {
-      var container, scroll;
-      scroll = (event) => {
-        var delta, max_limit_x, max_limit_y, min_limit_x, min_limit_y;
-        if (event.wheelDelta) {
-          delta = event.wheelDelta / 40;
-        } else if (event.detail) {
-          delta = -event.detail;
+      // DEPTH (Three.js)
+
+      // The level plane (z = 0) is seen by a perspective camera at `view_distance`.
+      // A layer moving at `parallax` times the camera speed is placed at the depth
+      // where perspective gives this exact parallax:
+
+      //   z = distance * (1 - 1 / parallax)   (parallax < 1 => behind, > 1 => in front)
+
+      // and scaled by (distance - z) / distance around the screen center, so that it
+      // keeps its size on screen. With the camera at rest, the result is identical
+      // to the flat rendering (parallax still comes from the layer positions below),
+      // but moving/rotating the camera now shows the real depth between layers.
+      depth_enabled() {
+        return Constants.depth && this.level.renderer.supports_depth;
+      }
+
+      // Distance (pixels) between the camera and the level plane
+      view_distance() {
+        return (this.options.height / 2) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180);
+      }
+
+      // { z, scale } of a layer moving at `parallax` times the camera speed
+      depth_for_parallax(parallax) {
+        var distance, z;
+        if (!this.depth_enabled()) {
+          return {
+            z: 0,
+            scale: 1
+          };
+        }
+        parallax = Math.min(Math.max(parallax, MIN_PARALLAX), MAX_PARALLAX);
+        distance = this.view_distance();
+        z = distance * (1 - 1 / parallax);
+        return {
+          z: z,
+          scale: (distance - z) / distance
+        };
+      }
+
+      // Margin (pixels, on each side of the screen) needed by a screen-sized layer
+      // placed very far (the sky) to fill the view of a rotated camera.
+      screen_margin() {
+        var angles, distance, half_diag, view_angle;
+        if (!this.depth_enabled()) {
+          return 0;
+        }
+        distance = this.view_distance();
+        half_diag = Math.sqrt(this.options.width * this.options.width + this.options.height * this.options.height) / 2;
+        angles = Math.abs(Constants.camera.yaw) + Math.abs(Constants.camera.pitch) + Math.abs(Constants.camera.roll);
+        view_angle = Math.min(Math.atan(half_diag / distance) + angles * Math.PI / 180, 85 * Math.PI / 180);
+        return distance * Math.tan(view_angle) - Math.min(this.options.width, this.options.height) / 2;
+      }
+
+      // A rotated camera sees more of the level: grow the culling AABBs
+      view_margin() {
+        var angles;
+        if (!this.depth_enabled()) {
+          return 1.0;
+        }
+        angles = Math.abs(Constants.camera.yaw) + Math.abs(Constants.camera.pitch) + Math.abs(Constants.camera.roll);
+        return 1.0 + Math.min(2.0, angles / 15.0);
+      }
+
+      update() {
+        var aabb_factor, ctx, cx, cy, delta_x, depth, effective_scale_x, effective_scale_y, half_h, half_w, hh, hw, i, l, len1, level_left, level_top, parallax, ref, scale_layer, size_x, size_y, t, translate_layer, z;
+        this.level.renderer.set_view(this.depth_enabled() ? Constants.camera : null);
+        if (Constants.debug_physics) {
+          ctx = this.level.debug_ctx;
+          ctx.save();
+          ctx.translate(this.options.width / 2, this.options.height / 2); // Center of canvas
+          ctx.scale(this.scale.x, this.scale.y); // Scale (zoom)
+          ctx.translate(-this.target().x, -this.target().y); // Camera on moto
+          this.level.physics.draw();
+          return ctx.restore();
         } else {
-          delta = 0;
+          t = this.target();
+          // Screen center, zoom, then camera target at the center
+          this.level.layers.scale_layer.set_position(this.options.width / 2, this.options.height / 2);
+          this.level.layers.scale_layer.set_scale(this.scale.x, -this.scale.y);
+          this.level.layers.translate_layer.set_position(-t.x, -t.y);
+          // Containers for parallax scale/translate transforms
+          delta_x = 5; // Special delta so that x parallax is exactly the same as original XMOTO
+          level_left = this.level.limits.player.left + delta_x;
+          level_top = this.level.limits.player.top;
+          aabb_factor = (Constants.debug_culling ? 0.6 : 1.0) * this.view_margin();
+          ref = this.level.layers.list;
+          for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
+            parallax = ref[i];
+            scale_layer = this.level.layers.parallax_scale_layers[i];
+            translate_layer = this.level.layers.parallax_translate_layers[i];
+            scale_layer.set_position(this.options.width / 2, this.options.height / 2);
+            // Blend between the camera's current scale and the default scale based on
+            // parallax depth (z). z=1 (parallax=1,1) follows the camera zoom like the
+            // main level; z=0 (distant parallax) keeps a constant default scale.
+            z = (parallax.x + parallax.y) / 2.0;
+            effective_scale_x = z * this.scale.x + (1.0 - z) * Constants.default_scale.x;
+            effective_scale_y = z * this.scale.y + (1.0 - z) * Constants.default_scale.y;
+            // Real depth of the layer (and its perspective compensation)
+            depth = this.depth_for_parallax(z);
+            scale_layer.set_depth(depth.z);
+            scale_layer.set_scale(effective_scale_x * depth.scale, -effective_scale_y * depth.scale);
+            // Half-viewport in this parallax layer's world coords, derived from its
+            // effective scale (NOT the default scale — each layer has its own zoom).
+            half_w = this.options.width / (2.0 * effective_scale_x);
+            half_h = this.options.height / (2.0 * Math.abs(effective_scale_y));
+            // Centre of the parallax viewport, in world coords.
+            // Anchored to the level's top-left corner so that parallax=1 matches the
+            // main level (centre = target) and parallax=0 stays frozen there.
+            // The Y has an extra (1-parallax.y) * half_h correction because parallax
+            // layers anchor at the viewport TOP edge, not its centre.
+            cx = level_left + parallax.x * (t.x - level_left);
+            cy = level_top + parallax.y * (t.y - level_top) - half_h * (1.0 - parallax.y);
+            translate_layer.set_position(-cx, -cy);
+            // Per-layer AABB in world coords, used by blocks/edges for visibility culling.
+            // Centre matches the parallax viewport centre; size matches its effective scale.
+            hw = half_w * aabb_factor;
+            hh = half_h * aabb_factor;
+            if (parallax.camera_aabb == null) {
+              parallax.camera_aabb = new AABB();
+            }
+            parallax.camera_aabb.lowerBound.set(cx - hw, cy - hh);
+            parallax.camera_aabb.upperBound.set(cx + hw, cy + hh);
+          }
+          // Opaque culling to see where sprites are "filtered out"
+          if (Constants.debug_culling) {
+            size_x = this.options.width / this.scale.x * 0.6;
+            size_y = this.options.height / -this.scale.y * 0.6;
+            this.culling.clear();
+            this.culling.rect(-size_x / 2, -size_y / 2, size_x, size_y);
+            this.culling.fill(0x333333);
+            return this.culling.set_position(t.x, t.y);
+          }
         }
-        // zoom / dezoom
-        this.scale.x += (this.scale.x / 200) * delta;
-        this.scale.y += (this.scale.y / 200) * delta;
-        // boundaries
-        min_limit_x = Constants.default_scale.x / 2;
-        min_limit_y = Constants.default_scale.y / 2;
-        max_limit_x = Constants.default_scale.x * 2;
-        max_limit_y = Constants.default_scale.y * 2;
-        if (this.scale.x < min_limit_x) {
-          this.scale.x = min_limit_x;
-        }
-        if (this.scale.y > min_limit_y) {
-          this.scale.y = min_limit_y;
-        }
-        if (this.scale.x > max_limit_x) {
-          this.scale.x = max_limit_x;
-        }
-        if (this.scale.y < max_limit_y) {
-          this.scale.y = max_limit_y;
-        }
-        return event.preventDefault() && false; // defensive for old browsers
-      };
-      
-      // Add scroll to game div container
-      container = $(this.level.options.container)[0];
-      container.addEventListener('DOMMouseScroll', scroll, false);
-      return container.addEventListener('mousewheel', scroll, false);
-    }
+      }
 
-    compute_aabb() {
-      var factor, half_h, half_w, size_x, size_y, t;
-      factor = Constants.debug_culling ? 0.6 : 1.0;
-      size_x = this.options.width * factor / this.scale.x;
-      size_y = -this.options.height * factor / this.scale.y;
-      t = this.target();
-      half_w = size_x / 2;
-      half_h = size_y / 2;
-      this.aabb.lowerBound.set(t.x - half_w, t.y - half_h);
-      return this.aabb.upperBound.set(t.x + half_w, t.y + half_h);
-    }
+      // must be something with x and y values
+      target() {
+        var adjusted_position, options, position;
+        options = this.level.options;
+        position = this.active_object().getPosition();
+        return adjusted_position = {
+          x: position.x + this.translate.x,
+          y: position.y + this.translate.y + 0.25
+        };
+      }
 
-  };
+      // If there are some issues on other systems than MacOS,
+      // check this to find a solution : http://stackoverflow.com/questions/5527601/normalizing-mousewheel-speed-across-browsers
+      init_scroll() {
+        var container, scroll;
+        scroll = (event) => {
+          var delta, max_limit_x, max_limit_y, min_limit_x, min_limit_y;
+          if (event.wheelDelta) {
+            delta = event.wheelDelta / 40;
+          } else if (event.detail) {
+            delta = -event.detail;
+          } else {
+            delta = 0;
+          }
+          // zoom / dezoom
+          this.scale.x += (this.scale.x / 200) * delta;
+          this.scale.y += (this.scale.y / 200) * delta;
+          // boundaries
+          min_limit_x = Constants.default_scale.x / 2;
+          min_limit_y = Constants.default_scale.y / 2;
+          max_limit_x = Constants.default_scale.x * 2;
+          max_limit_y = Constants.default_scale.y * 2;
+          if (this.scale.x < min_limit_x) {
+            this.scale.x = min_limit_x;
+          }
+          if (this.scale.y > min_limit_y) {
+            this.scale.y = min_limit_y;
+          }
+          if (this.scale.x > max_limit_x) {
+            this.scale.x = max_limit_x;
+          }
+          if (this.scale.y < max_limit_y) {
+            this.scale.y = max_limit_y;
+          }
+          return event.preventDefault() && false; // defensive for old browsers
+        };
+        
+        // Add scroll to game div container
+        container = $(this.level.options.container)[0];
+        container.addEventListener('DOMMouseScroll', scroll, false);
+        return container.addEventListener('mousewheel', scroll, false);
+      }
+
+      compute_aabb() {
+        var factor, half_h, half_w, size_x, size_y, t;
+        factor = (Constants.debug_culling ? 0.6 : 1.0) * this.view_margin();
+        size_x = this.options.width * factor / this.scale.x;
+        size_y = -this.options.height * factor / this.scale.y;
+        t = this.target();
+        half_w = size_x / 2;
+        half_h = size_y / 2;
+        this.aabb.lowerBound.set(t.x - half_w, t.y - half_h);
+        return this.aabb.upperBound.set(t.x + half_w, t.y + half_h);
+      }
+
+    };
+
+    // Parallax factors are clamped to place layers at a finite depth: 0.05 is 19x
+    // farther than the level plane, 5 is 80% of the way from the plane to the camera.
+    MIN_PARALLAX = 0.05;
+
+    MAX_PARALLAX = 5.0;
+
+    return Camera;
+
+  }).call(this);
 
   Constants = (function() {
     class Constants {
@@ -250,6 +330,18 @@
       y: -70.0
     };
 
+    // Three.js only: parallax layers and sky are placed at real depths and seen by a
+    // perspective camera (false = flat rendering, like PixiJS). At rest, both look the same.
+    Constants.depth = true;
+
+    Constants.camera = { // perspective camera (angles in degrees, try ?debug=true&camera.pitch=20&camera.yaw=-25)
+      fov: 45, // vertical field of view
+      yaw: 0, // rotation around the vertical axis of the screen center (left/right)
+      pitch: 0, // rotation around the horizontal axis of the screen center (up/down)
+      roll: 0 // rotation around the view axis
+    };
+
+    
     // MOTO PARTS
     Constants.body = {
       density: 1.5,
@@ -3251,6 +3343,12 @@
       }
 
       init_graphics() {
+        // Fixed on the root level of stage (not influenced by the camera scale/translation),
+        // placed at the deepest depth around the screen center (see update_depth)
+        this.depth_group = Render.group('sky - depth');
+        this.center_group = Render.group('sky - center');
+        this.depth_group.add(this.center_group);
+        this.level.stage.add_at(this.depth_group, 0);
         this.init_sky();
         if (this.drifted) {
           return this.init_drifting_sky();
@@ -3260,16 +3358,15 @@
       init_sky() {
         this.sky = this.create_layer(this.sky_filenames, this.zoom, this.color, 'normal', this.sky_frames_count, this.sky_delay);
         this.sky.graphics.set_label("sky");
-        return this.level.stage.add_at(this.sky.graphics, 0); // Fixed on the root level of stage (not influenced by scale/translation)
+        return this.center_group.add(this.sky.graphics);
       }
 
-      
-        // Second tiling texture drifting over the sky (moving clouds / atmosphere).
+      // Second tiling texture drifting over the sky (moving clouds / atmosphere).
       init_drifting_sky() {
         // Additive so the drift combines with the sky instead of hiding it
         this.drift = this.create_layer(this.drifted_sky_filenames, this.drift_zoom, this.drift_color, 'add', this.drifted_sky_frames_count, this.drifted_sky_delay);
         this.drift.graphics.set_label("sky drift");
-        return this.level.stage.add_at(this.drift.graphics, 1); // Just above the sky, below the game world
+        return this.center_group.add(this.drift.graphics); // Just above the sky, below the game world
       }
 
       create_layer(filenames, zoom, color, blend, frames_count, delay) {
@@ -3313,11 +3410,22 @@
           ctx.fillStyle = "#222228";
           return ctx.fill();
         } else {
+          this.update_depth();
           this.update_sky(now);
           if (this.drifted) {
             return this.update_drifting_sky(now);
           }
         }
+      }
+
+      // Deepest layer of the level (no-op in flat rendering)
+      update_depth() {
+        var depth;
+        depth = this.level.camera.depth_for_parallax(0);
+        this.depth_group.set_position(this.options.width / 2, this.options.height / 2);
+        this.depth_group.set_scale(depth.scale, depth.scale);
+        this.depth_group.set_depth(depth.z);
+        return this.center_group.set_position(-this.options.width / 2, -this.options.height / 2);
       }
 
       update_sky(now) {
@@ -3334,14 +3442,19 @@
 
       // wind_period: seconds to scroll one texture tile (undefined = no wind)
       update_layer(layer, now, wind_period) {
-        var parallax, target, tile_px, wind;
-        layer.graphics.set_size(this.options.width, this.options.height); // changes when going in/out fullscreen
+        var margin, parallax, target, tile_px, wind;
+        // Screen + margin on each side, so that a rotated camera never sees the borders
+        // (screen size changes when going in/out fullscreen)
+        margin = this.level.camera.screen_margin();
+        layer.graphics.set_position(-margin, -margin);
+        layer.graphics.set_size(this.options.width + 2 * margin, this.options.height + 2 * margin);
         target = this.level.camera.target();
         tile_px = layer.tile_size; // on-screen size of one texture tile
         parallax = this.offset * tile_px * Sky.FOV_COMPENSATION; // camera parallax factor
         wind = wind_period ? now / 1000.0 * tile_px / wind_period : 0;
-        // camera position + parallax + wind (right → left)
-        layer.graphics.set_tile_offset(-target.x * parallax - wind, -target.y * parallax);
+        // camera position + parallax + wind (right → left).
+        // Tiles start at the top-left corner, moved by the margin: shift them back.
+        layer.graphics.set_tile_offset(-target.x * parallax - wind + margin, -target.y * parallax - margin);
         if (layer.frames_count) {
           return layer.graphics.set_frame(Render.frame_index(now, layer.animation_start, layer.delay, layer.frames_count));
         }
@@ -4594,6 +4707,7 @@
       this.height = height;
       this.screen = new PIXI.Container(); // Y-up screen: origin at the bottom-left of the canvas
       this.screen.label = 'screen';
+      this.supports_depth = false;
     }
 
     resize(width, height) {
@@ -4604,6 +4718,8 @@
     destroy() {
       return this.engine.destroy();
     }
+
+    set_view(view) {} // flat only
 
     render(stage) {
       if (stage.engine.parent !== this.screen) {
@@ -4624,6 +4740,8 @@
     set_rotation(angle) {
       return this.engine.rotation = -angle;
     }
+
+    set_depth(z) {} // flat only
 
     set_visible(visible) {
       return this.engine.visible = visible;
@@ -4781,14 +4899,22 @@
       if (options.blend) {
         this.engine.blendMode = options.blend;
       }
-      this.engine.y = -height; // top-left corner at the top of the (Y-up) screen
+      this.set_position(0, 0);
+    }
+
+    // (x, y) is the bottom-left corner (PixiJS places the top-left corner)
+    set_position(x, y) {
+      this.x = x;
+      this.y = y;
+      this.engine.x = x;
+      return this.engine.y = -(y + this.engine.height);
     }
 
     set_size(width, height) {
       if (this.engine.width !== width || this.engine.height !== height) {
         this.engine.width = width;
         this.engine.height = height;
-        return this.engine.y = -height;
+        return this.set_position(this.x, this.y);
       }
     }
 
@@ -4884,6 +5010,11 @@
 
   // All nodes have: set_position(x, y), set_rotation(angle), set_visible(bool),
   // is_visible() and a `label` (for debugging).
+
+  // Depth (backends with `renderer.supports_depth`, ignored otherwise):
+  //  - group.set_depth(z): distance from the screen plane in pixels (positive = toward the camera)
+  //  - renderer.set_view(view): perspective camera looking at the center of the screen plane
+  //    ({ fov, yaw, pitch, roll } in degrees), or null for the flat (orthographic) view
   Render = {
     backend: void 0,
     backends: function() {
@@ -4900,7 +5031,7 @@
       }
       return this.backend;
     },
-    // Resolves with a renderer: { canvas, gl, render(stage), resize(width, height), destroy() }
+    // Resolves with a renderer: { canvas, gl, supports_depth, render(stage), resize(width, height), set_view(view), destroy() }
     create_renderer: function(options) {
       return this.backend.create_renderer(options);
     },
@@ -5041,15 +5172,53 @@
       this.canvas = engine.domElement;
       this.gl = engine.getContext();
       this.scene = new THREE.Scene();
-      this.camera = new THREE.OrthographicCamera(0, width, height, 0, -1000, 1000);
+      this.camera = new THREE.OrthographicCamera(0, width, height, 0, -1000, 1000); // flat view
+      this.perspective = new THREE.PerspectiveCamera(); // depth view
+      this.view = null;
+      this.supports_depth = true;
       this.resize(width, height);
     }
 
     resize(width, height) {
       this.engine.setSize(width, height, false); // canvas size only, CSS is managed by the page
+      this.width = width;
+      this.height = height;
       this.camera.right = width;
       this.camera.top = height;
       return this.camera.updateProjectionMatrix();
+    }
+
+    // null = flat (orthographic) view, or { fov, yaw, pitch, roll } (degrees)
+    set_view(view) {
+      return this.view = view;
+    }
+
+    // The perspective camera looks at the center of the screen plane (z = 0) from
+    // the distance where this plane fills the view exactly like the flat view,
+    // then orbits around that center (yaw, pitch) and turns around its axis (roll).
+    update_perspective() {
+      var aspect, camera, distance, offset, radians, target, view;
+      camera = this.perspective;
+      view = this.view;
+      radians = Math.PI / 180;
+      distance = (this.height / 2) / Math.tan(view.fov / 2 * radians);
+      aspect = this.width / this.height;
+      // Depth test is disabled (draw order = scene order), so a huge far plane costs
+      // nothing and keeps the farthest layers (sky) visible with oblique views.
+      if (camera.fov !== view.fov || camera.aspect !== aspect || camera.far !== distance * 1000) {
+        camera.fov = view.fov;
+        camera.aspect = aspect;
+        camera.near = distance * 0.01;
+        camera.far = distance * 1000;
+        camera.updateProjectionMatrix();
+      }
+      target = new THREE.Vector3(this.width / 2, this.height / 2, 0);
+      offset = new THREE.Vector3(0, 0, distance).applyEuler(new THREE.Euler(-view.pitch * radians, view.yaw * radians, 0, 'YXZ'));
+      camera.position.copy(target).add(offset);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(target);
+      camera.rotateZ(view.roll * radians);
+      return camera;
     }
 
     destroy() {
@@ -5080,7 +5249,7 @@
         this.scene.clear();
         this.scene.add(stage.object);
       }
-      return this.engine.render(this.scene, this.camera);
+      return this.engine.render(this.scene, this.view ? this.update_perspective() : this.camera);
     }
 
   };
@@ -5093,6 +5262,11 @@
 
     set_rotation(angle) {
       return this.object.rotation.z = angle;
+    }
+
+    // Distance from the screen plane in pixels (positive = toward the camera)
+    set_depth(z) {
+      return this.object.position.z = z;
     }
 
     set_visible(visible) {

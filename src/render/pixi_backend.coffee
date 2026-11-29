@@ -42,12 +42,16 @@ class PixiRenderer
     @screen       = new PIXI.Container() # Y-up screen: origin at the bottom-left of the canvas
     @screen.label = 'screen'
 
+    @supports_depth = false
+
   resize: (width, height) ->
     @engine.resize(width, height)
     @height = height
 
   destroy: ->
     @engine.destroy()
+
+  set_view: (view) -> # flat only
 
   render: (stage) ->
     @screen.addChild(stage.engine) if stage.engine.parent != @screen
@@ -62,6 +66,8 @@ class PixiNode
 
   set_rotation: (angle) ->
     @engine.rotation = -angle
+
+  set_depth: (z) -> # flat only
 
   set_visible: (visible) ->
     @engine.visible = visible
@@ -155,13 +161,21 @@ class PixiTiling extends PixiNode
     @engine = new PIXI.TilingSprite({ texture: @textures[0], width: width, height: height })
     @engine.tint      = options.tint  if options.tint?
     @engine.blendMode = options.blend if options.blend
-    @engine.y         = -height # top-left corner at the top of the (Y-up) screen
+
+    @set_position(0, 0)
+
+  # (x, y) is the bottom-left corner (PixiJS places the top-left corner)
+  set_position: (x, y) ->
+    @x = x
+    @y = y
+    @engine.x = x
+    @engine.y = -(y + @engine.height)
 
   set_size: (width, height) ->
     if @engine.width != width || @engine.height != height
       @engine.width  = width
       @engine.height = height
-      @engine.y      = -height
+      @set_position(@x, @y)
 
   # Size (in pixels) of one texture tile = texture size * scale
   set_tile_scale: (scale) ->
