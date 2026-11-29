@@ -91,6 +91,8 @@ To start web server on http://localhost:3001 :
 
     node server.js
 
+Add `?sound=false` to the URL to play without sound.
+
 Don't forget to restart the coffee command if you create new COFFEE files.
 
 ### Tests

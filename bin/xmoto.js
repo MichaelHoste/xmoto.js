@@ -2,6 +2,181 @@
 (function() {
   var AABB, Assets, BayazitDecomposition, Blocks, Camera, CameraEffects, Circle, Constants, Edges, EngineSound, Entities, Ghost, Ghosts, Infos, Input, Layers, Level, Lighting, Limits, Listeners, Math2D, Moto, MotoFlipLegacyService, MotoFlipService, Particles, Physics, PhysicsDrawingService, Polygon, Render, Replacements, Replay, ReplayConversionService, Rider, Script, Settings, Sky, SoundPlayer, Sounds, Theme, ThreeBackend, ThreeGroup, ThreeLines, ThreeMergedMesh, ThreeMesh, ThreeNode, ThreePointLight, ThreeRenderer, ThreeSpotLight, ThreeSprite, ThreeTiling, ThreeWalls, Vec2, bind_debug_button, bind_delete_params_buttons, create_form_with_url_params, display_constants, override_constants_by_url_params;
 
+  CameraEffects = (function() {
+    var CRASH_TRAUMA, FOV_MAX, FOV_PER_SPEED, FOV_SMOOTHING, LANDING_MAX, LANDING_THRESHOLD, LANDING_TRAUMA, SHAKE_ANGLE, SHAKE_OFFSET, SHAKE_ROLL, TILT_MAX_PITCH, TILT_MAX_YAW, TILT_PITCH_PER_SPEED, TILT_SMOOTHING, TILT_YAW_PER_SPEED, TRAUMA_DECAY;
+
+    class CameraEffects {
+      constructor(camera) {
+        this.camera = camera;
+        this.level = camera.level;
+        this.reset();
+      }
+
+      reset() {
+        this.time = 0;
+        this.trauma = 0;
+        this.yaw = 0;
+        this.pitch = 0;
+        this.fov = 0;
+        this.body = null;
+        this.velocity = null;
+        return this.was_dead = false;
+      }
+
+      enabled() {
+        return this.level.options.camera_effects !== false && Constants.camera_effects.enabled;
+      }
+
+      // Called on each physics step (dt in seconds)
+      step(dt) {
+        var body, dead, delta, moto, ref, strength, target_fov, target_pitch, target_yaw, velocity;
+        if (!this.enabled()) {
+          return;
+        }
+        this.time += dt;
+        body = this.camera.active_object();
+        moto = (ref = body.getUserData()) != null ? ref.moto : void 0;
+        velocity = body.getLinearVelocity();
+        // New moto (restart): no impact from the teleportation
+        if (body !== this.body) {
+          this.body = body;
+          this.velocity = {
+            x: velocity.x,
+            y: velocity.y
+          };
+          this.was_dead = false;
+        }
+        // Hard landing/impact: sudden velocity change
+        delta = Math.hypot(velocity.x - this.velocity.x, velocity.y - this.velocity.y);
+        if (delta > LANDING_THRESHOLD) {
+          this.raise_trauma(Math.min((delta - LANDING_THRESHOLD) * LANDING_TRAUMA, LANDING_MAX));
+        }
+        this.velocity.x = velocity.x;
+        this.velocity.y = velocity.y;
+        // Crash
+        dead = moto != null ? moto.dead : void 0;
+        if (dead && !this.was_dead) {
+          this.raise_trauma(CRASH_TRAUMA);
+        }
+        this.was_dead = dead;
+        this.trauma = Math.max(0, this.trauma - TRAUMA_DECAY * dt);
+        // Tilt and field of view follow the velocity (smoothed)
+        strength = Constants.camera_effects;
+        target_yaw = this.clamp(-velocity.x * TILT_YAW_PER_SPEED, TILT_MAX_YAW) * strength.tilt;
+        target_pitch = this.clamp(-velocity.y * TILT_PITCH_PER_SPEED, TILT_MAX_PITCH) * strength.tilt;
+        target_fov = Math.min(Math.hypot(velocity.x, velocity.y) * FOV_PER_SPEED, FOV_MAX) * strength.speed_fov;
+        this.yaw = this.smooth(this.yaw, target_yaw, TILT_SMOOTHING, dt);
+        this.pitch = this.smooth(this.pitch, target_pitch, TILT_SMOOTHING, dt);
+        return this.fov = this.smooth(this.fov, target_fov, FOV_SMOOTHING, dt);
+      }
+
+      raise_trauma(amount) {
+        return this.trauma = Math.max(this.trauma, Math.min(1, amount));
+      }
+
+      // View = base camera (Constants.camera) + effects
+      // { fov, yaw, pitch, roll (degrees), x, y (pixels) }
+      view() {
+        var base, shake, t, view;
+        base = Constants.camera;
+        view = {
+          fov: base.fov,
+          yaw: base.yaw,
+          pitch: base.pitch,
+          roll: base.roll,
+          x: 0,
+          y: 0
+        };
+        if (!this.enabled()) {
+          return view;
+        }
+        shake = this.trauma * this.trauma * Constants.camera_effects.shake;
+        t = this.time;
+        view.fov += this.fov;
+        view.yaw += this.yaw + shake * SHAKE_ANGLE * this.noise(t, 0);
+        view.pitch += this.pitch + shake * SHAKE_ANGLE * this.noise(t, 1);
+        view.roll += shake * SHAKE_ROLL * this.noise(t, 2);
+        view.x = shake * SHAKE_OFFSET * this.noise(t, 3);
+        view.y = shake * SHAKE_OFFSET * this.noise(t, 4);
+        return view;
+      }
+
+      // Smooth deterministic noise in [-1, 1] (one channel per value)
+      noise(t, channel) {
+        var phase;
+        phase = channel * 1.7;
+        return (Math.sin(t * 17.3 + phase) + 0.6 * Math.sin(t * 29.1 + phase * 2.3) + 0.3 * Math.sin(t * 47.9 + phase * 3.1)) / 1.9;
+      }
+
+      // Exponential smoothing with a time constant (seconds)
+      smooth(value, target, time_constant, dt) {
+        return value + (target - value) * (1 - Math.exp(-dt / time_constant));
+      }
+
+      clamp(value, max) {
+        return Math.max(-max, Math.min(max, value));
+      }
+
+    };
+
+    // Visual camera effects for the perspective (depth) view, added on top of
+    // Constants.camera. They only change how the scene is looked at: culling,
+    // sounds and parallax keep using the logical camera (Camera.target).
+
+    //  - Shake: a "trauma" value (0..1) raised by hard landings and crashes,
+    //    decaying over time. An impact raises the trauma to its own level (it
+    //    doesn't add up, so long impacts don't saturate). The shake amplitude is
+    //    trauma², so small bumps stay subtle and big impacts are strong.
+    //  - Tilt: the camera orbits a few degrees with the moto velocity, so the
+    //    layers reveal their depth while riding (looking ahead when going fast).
+    //  - Speed field of view: the field of view widens with speed while the level
+    //    plane keeps its size (dolly zoom): far layers recede, near layers grow.
+
+    // Everything is updated on physics steps (fixed 100 steps/s) with smooth
+    // deterministic noise, so effects don't depend on the frame rate.
+
+    // Shake (measured: riding/valleys change the velocity by up to ~1 m/s in one step,
+    // hard landings and impacts by 2.5 to 5 m/s)
+    LANDING_THRESHOLD = 1.0; // m/s of velocity change in one step
+
+    LANDING_TRAUMA = 0.18; // trauma per m/s above the threshold
+
+    LANDING_MAX = 0.8;
+
+    CRASH_TRAUMA = 0.9;
+
+    TRAUMA_DECAY = 1.3; // trauma lost per second
+
+    SHAKE_OFFSET = 14; // max offset (pixels)
+
+    SHAKE_ANGLE = 1.5; // max yaw/pitch (degrees)
+
+    SHAKE_ROLL = 2.5; // max roll (degrees)
+
+    
+    // Tilt
+    TILT_YAW_PER_SPEED = 0.35; // degrees per m/s of horizontal speed
+
+    TILT_PITCH_PER_SPEED = 0.30; // degrees per m/s of vertical speed
+
+    TILT_MAX_YAW = 7;
+
+    TILT_MAX_PITCH = 5;
+
+    TILT_SMOOTHING = 0.6; // seconds
+
+    
+    // Speed field of view
+    FOV_PER_SPEED = 0.5; // degrees per m/s
+
+    FOV_MAX = 12; // degrees
+
+    FOV_SMOOTHING = 0.5; // seconds
+
+    return CameraEffects;
+
+  }).call(this);
+
   AABB = planck.AABB;
 
   Camera = (function() {
@@ -391,181 +566,6 @@
     ORBIT_PIVOT_ANGLE = 4; // degrees of orbit to fully pivot on the moto
 
     return Camera;
-
-  }).call(this);
-
-  CameraEffects = (function() {
-    var CRASH_TRAUMA, FOV_MAX, FOV_PER_SPEED, FOV_SMOOTHING, LANDING_MAX, LANDING_THRESHOLD, LANDING_TRAUMA, SHAKE_ANGLE, SHAKE_OFFSET, SHAKE_ROLL, TILT_MAX_PITCH, TILT_MAX_YAW, TILT_PITCH_PER_SPEED, TILT_SMOOTHING, TILT_YAW_PER_SPEED, TRAUMA_DECAY;
-
-    class CameraEffects {
-      constructor(camera) {
-        this.camera = camera;
-        this.level = camera.level;
-        this.reset();
-      }
-
-      reset() {
-        this.time = 0;
-        this.trauma = 0;
-        this.yaw = 0;
-        this.pitch = 0;
-        this.fov = 0;
-        this.body = null;
-        this.velocity = null;
-        return this.was_dead = false;
-      }
-
-      enabled() {
-        return this.level.options.camera_effects !== false && Constants.camera_effects.enabled;
-      }
-
-      // Called on each physics step (dt in seconds)
-      step(dt) {
-        var body, dead, delta, moto, ref, strength, target_fov, target_pitch, target_yaw, velocity;
-        if (!this.enabled()) {
-          return;
-        }
-        this.time += dt;
-        body = this.camera.active_object();
-        moto = (ref = body.getUserData()) != null ? ref.moto : void 0;
-        velocity = body.getLinearVelocity();
-        // New moto (restart): no impact from the teleportation
-        if (body !== this.body) {
-          this.body = body;
-          this.velocity = {
-            x: velocity.x,
-            y: velocity.y
-          };
-          this.was_dead = false;
-        }
-        // Hard landing/impact: sudden velocity change
-        delta = Math.hypot(velocity.x - this.velocity.x, velocity.y - this.velocity.y);
-        if (delta > LANDING_THRESHOLD) {
-          this.raise_trauma(Math.min((delta - LANDING_THRESHOLD) * LANDING_TRAUMA, LANDING_MAX));
-        }
-        this.velocity.x = velocity.x;
-        this.velocity.y = velocity.y;
-        // Crash
-        dead = moto != null ? moto.dead : void 0;
-        if (dead && !this.was_dead) {
-          this.raise_trauma(CRASH_TRAUMA);
-        }
-        this.was_dead = dead;
-        this.trauma = Math.max(0, this.trauma - TRAUMA_DECAY * dt);
-        // Tilt and field of view follow the velocity (smoothed)
-        strength = Constants.camera_effects;
-        target_yaw = this.clamp(-velocity.x * TILT_YAW_PER_SPEED, TILT_MAX_YAW) * strength.tilt;
-        target_pitch = this.clamp(-velocity.y * TILT_PITCH_PER_SPEED, TILT_MAX_PITCH) * strength.tilt;
-        target_fov = Math.min(Math.hypot(velocity.x, velocity.y) * FOV_PER_SPEED, FOV_MAX) * strength.speed_fov;
-        this.yaw = this.smooth(this.yaw, target_yaw, TILT_SMOOTHING, dt);
-        this.pitch = this.smooth(this.pitch, target_pitch, TILT_SMOOTHING, dt);
-        return this.fov = this.smooth(this.fov, target_fov, FOV_SMOOTHING, dt);
-      }
-
-      raise_trauma(amount) {
-        return this.trauma = Math.max(this.trauma, Math.min(1, amount));
-      }
-
-      // View = base camera (Constants.camera) + effects
-      // { fov, yaw, pitch, roll (degrees), x, y (pixels) }
-      view() {
-        var base, shake, t, view;
-        base = Constants.camera;
-        view = {
-          fov: base.fov,
-          yaw: base.yaw,
-          pitch: base.pitch,
-          roll: base.roll,
-          x: 0,
-          y: 0
-        };
-        if (!this.enabled()) {
-          return view;
-        }
-        shake = this.trauma * this.trauma * Constants.camera_effects.shake;
-        t = this.time;
-        view.fov += this.fov;
-        view.yaw += this.yaw + shake * SHAKE_ANGLE * this.noise(t, 0);
-        view.pitch += this.pitch + shake * SHAKE_ANGLE * this.noise(t, 1);
-        view.roll += shake * SHAKE_ROLL * this.noise(t, 2);
-        view.x = shake * SHAKE_OFFSET * this.noise(t, 3);
-        view.y = shake * SHAKE_OFFSET * this.noise(t, 4);
-        return view;
-      }
-
-      // Smooth deterministic noise in [-1, 1] (one channel per value)
-      noise(t, channel) {
-        var phase;
-        phase = channel * 1.7;
-        return (Math.sin(t * 17.3 + phase) + 0.6 * Math.sin(t * 29.1 + phase * 2.3) + 0.3 * Math.sin(t * 47.9 + phase * 3.1)) / 1.9;
-      }
-
-      // Exponential smoothing with a time constant (seconds)
-      smooth(value, target, time_constant, dt) {
-        return value + (target - value) * (1 - Math.exp(-dt / time_constant));
-      }
-
-      clamp(value, max) {
-        return Math.max(-max, Math.min(max, value));
-      }
-
-    };
-
-    // Visual camera effects for the perspective (depth) view, added on top of
-    // Constants.camera. They only change how the scene is looked at: culling,
-    // sounds and parallax keep using the logical camera (Camera.target).
-
-    //  - Shake: a "trauma" value (0..1) raised by hard landings and crashes,
-    //    decaying over time. An impact raises the trauma to its own level (it
-    //    doesn't add up, so long impacts don't saturate). The shake amplitude is
-    //    trauma², so small bumps stay subtle and big impacts are strong.
-    //  - Tilt: the camera orbits a few degrees with the moto velocity, so the
-    //    layers reveal their depth while riding (looking ahead when going fast).
-    //  - Speed field of view: the field of view widens with speed while the level
-    //    plane keeps its size (dolly zoom): far layers recede, near layers grow.
-
-    // Everything is updated on physics steps (fixed 100 steps/s) with smooth
-    // deterministic noise, so effects don't depend on the frame rate.
-
-    // Shake (measured: riding/valleys change the velocity by up to ~1 m/s in one step,
-    // hard landings and impacts by 2.5 to 5 m/s)
-    LANDING_THRESHOLD = 1.0; // m/s of velocity change in one step
-
-    LANDING_TRAUMA = 0.18; // trauma per m/s above the threshold
-
-    LANDING_MAX = 0.8;
-
-    CRASH_TRAUMA = 0.9;
-
-    TRAUMA_DECAY = 1.3; // trauma lost per second
-
-    SHAKE_OFFSET = 14; // max offset (pixels)
-
-    SHAKE_ANGLE = 1.5; // max yaw/pitch (degrees)
-
-    SHAKE_ROLL = 2.5; // max roll (degrees)
-
-    
-    // Tilt
-    TILT_YAW_PER_SPEED = 0.35; // degrees per m/s of horizontal speed
-
-    TILT_PITCH_PER_SPEED = 0.30; // degrees per m/s of vertical speed
-
-    TILT_MAX_YAW = 7;
-
-    TILT_MAX_PITCH = 5;
-
-    TILT_SMOOTHING = 0.6; // seconds
-
-    
-    // Speed field of view
-    FOV_PER_SPEED = 0.5; // degrees per m/s
-
-    FOV_MAX = 12; // degrees
-
-    FOV_SMOOTHING = 0.5; // seconds
-
-    return CameraEffects;
 
   }).call(this);
 
@@ -1590,6 +1590,7 @@
       if (typeof options.lighting === 'object') {
         $.extend(Constants.lighting, options.lighting);
       }
+      SoundPlayer.set_muted(!options.sound);
       options.lit = Lighting.enabled(options); // lit materials
       renderer = window.xmoto_renderer = (await Render.create_renderer(options));
       bind_render_to_dom(renderer, options);
@@ -1616,6 +1617,8 @@
         
         // Camera effects (shake, tilt, speed field of view), see Constants.camera_effects
         camera_effects: true,
+        // Sounds and engine, can also be set with ?sound=false in the URL
+        sound: $.url().param('sound') !== 'false',
         // Merge static meshes/sprites into fewer draw calls once the level is built, see Render.optimize
         optimize: true,
         // 2.5D blocks with side walls, see Constants.extrude
@@ -7246,8 +7249,20 @@
 
   SoundPlayer = (function() {
     class SoundPlayer {
-      
-        // A single shared AudioContext across every level/game, so we don't leak a
+      // Mute/unmute everything (sound effects and engine): the shared context is
+      // suspended while muted, and user gestures don't resume it.
+      static set_muted(muted) {
+        var ctx;
+        this.muted = muted;
+        ctx = this.context();
+        if (muted) {
+          return ctx.suspend();
+        } else {
+          return ctx.resume();
+        }
+      }
+
+      // A single shared AudioContext across every level/game, so we don't leak a
       // context per `.xmoto()` load (Level has no destroy path).
       static context() {
         if (!window.__xmoto_audio_ctx) {
@@ -7261,7 +7276,7 @@
       static unlock_on_user_gesture(ctx) {
         var unlock;
         unlock = function() {
-          if (ctx.state === 'suspended') {
+          if (ctx.state === 'suspended' && !SoundPlayer.muted) {
             return ctx.resume();
           }
         };
@@ -7295,7 +7310,7 @@
       static play(name, options = {}) {
         var buffer, ctx, gain, panner, ref, ref1, source;
         buffer = this.buffers[name];
-        if (!buffer) {
+        if (!(buffer && !this.muted)) {
           return;
         }
         ctx = this.context();
@@ -7318,6 +7333,8 @@
 
     // Sound graph for each play:  buffer source -> gain (volume) -> stereo panner -> speakers
     SoundPlayer.buffers = {}; // name => AudioBuffer (kept between levels)
+
+    SoundPlayer.muted = false;
 
     return SoundPlayer;
 
