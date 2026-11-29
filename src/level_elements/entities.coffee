@@ -3,7 +3,9 @@ AABB   = planck.AABB
 
 class Entities
 
-  ANIMATION_SPEED_FACTOR = 1.6 # To make it smoother than original
+  # Animated entities play at 0.96x the theme speed (same speed as the previous
+  # PIXI.AnimatedSprite with animationSpeed = (1 / delay) / 100 * 1.6 at 60 ticks/s)
+  ANIMATION_SPEED_FACTOR = 0.96
 
   constructor: (level) ->
     @level        = level
@@ -159,42 +161,44 @@ class Entities
 
   init_sprite: (entity, container) ->
     if entity.frames_count
-      textures = []
-      for i in [0..entity.frames_count - 1]
-        textures.push(PIXI.Texture.from(@assets.get_url(@frame_name(entity, i))))
-
-      sprite = new PIXI.AnimatedSprite(textures)
-      sprite.animationSpeed = (1.0 / entity.delay) / 100 * ANIMATION_SPEED_FACTOR
-      sprite.play()
+      images = (@assets.get(@frame_name(entity, i)) for i in [0..entity.frames_count - 1])
+      entity.animation_start = performance.now()
     else if entity.file
-      sprite = PIXI.Sprite.from(@assets.get_url(entity.file))
+      images = [@assets.get(entity.file)]
 
-    if sprite
-      sprite.width     = entity.size.width
-      sprite.height    = entity.size.height
-      sprite.anchor.x  = entity.center.x / entity.size.width
-      sprite.anchor.y  = 1 - (entity.center.y / entity.size.height)
-      sprite.x         =  entity.position.x
-      sprite.y         = -entity.position.y
-      sprite.rotation  = -entity.position.angle
-      sprite.name      = entity.params.name || entity.typeid
-      sprite.blendMode = entity.blendmode
-      sprite.scale.x  *= -1 if entity.position.reversed
+    if images
+      sprite = Render.sprite(images, {
+        width:    entity.size.width
+        height:   entity.size.height
+        anchor_x: entity.center.x / entity.size.width
+        anchor_y: entity.center.y / entity.size.height
+        blend:    entity.blendmode
+      })
+      sprite.set_position(entity.position.x, entity.position.y)
+      sprite.set_rotation(entity.position.angle)
+      sprite.set_mirror(-1) if entity.position.reversed
+      sprite.set_label(entity.params.name || entity.typeid)
 
       entity.graphics = sprite # keep reference to the sprite
-      container.addChild(sprite)
+      container.add(sprite)
 
   init_culling_debug: ->
     if Constants.debug_culling
-      @culling_debug = new PIXI.Graphics()
-      @culling_debug.label = 'culling (entities)'
-      @level.layers.translate_layer.addChild(@culling_debug)
+      @culling_debug = Render.lines('culling (entities)')
+      @level.layers.translate_layer.add(@culling_debug)
 
   update: ->
     if !Constants.debug_physics
+      now = performance.now()
+
       for entity in @list
         if entity.graphics
-          entity.graphics.visible = @visible(entity)
+          visible = @visible(entity)
+          entity.graphics.set_visible(visible)
+
+          if visible && entity.frames_count
+            delay = entity.delay / ANIMATION_SPEED_FACTOR
+            entity.graphics.set_frame(Render.frame_index(now, entity.animation_start, delay, entity.frames_count))
 
     if Constants.debug_culling
       @draw_debug_culling()
@@ -203,10 +207,10 @@ class Entities
     @culling_debug.clear()
 
     for entity in @list
-      if entity.aabb && entity.graphics.visible
+      if entity.aabb && entity.graphics.is_visible()
         @culling_debug.rect(
           entity.aabb.lowerBound.x,
-          -entity.aabb.upperBound.y,
+          entity.aabb.lowerBound.y,
           entity.aabb.upperBound.x - entity.aabb.lowerBound.x,
           entity.aabb.upperBound.y - entity.aabb.lowerBound.y
         )

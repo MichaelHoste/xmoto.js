@@ -87,81 +87,67 @@ class Limits
       })
 
   init_graphics: ->
-    @textures = (PIXI.Texture.from(@assets.get_url(name)) for name in @texture_names)
-    texture.source.addressMode = 'repeat' for texture in @textures
+    images = (@assets.get(name) for name in @texture_names)
 
     if @frames_count
-      @current_frame   = 0
       @animation_start = performance.now()
 
     for wall in @walls
-      # Four corners in PIXI coords (y inverted): TL, TR, BR, BL.
+      # Four corners: TL, TR, BR, BL.
       corners = [
-        { x: wall.left,  y: -wall.top    }
-        { x: wall.right, y: -wall.top    }
-        { x: wall.right, y: -wall.bottom }
-        { x: wall.left,  y: -wall.bottom }
+        { x: wall.left,  y: wall.top    }
+        { x: wall.right, y: wall.top    }
+        { x: wall.right, y: wall.bottom }
+        { x: wall.left,  y: wall.bottom }
       ]
 
       positions = new Float32Array(8)
       uvs       = new Float32Array(8)
-      uv_scale  = 64.0 / @textures[0].source.width # Same world-space UV formula as Blocks so the texture stays continuous
+      uv_scale  = 64.0 / images[0].width # Same world-space UV formula as Blocks so the texture stays continuous
 
       for corner, i in corners
         positions[i * 2]     = corner.x
         positions[i * 2 + 1] = corner.y
-        uvs[i * 2]           =  uv_scale * corner.x
-        uvs[i * 2 + 1]       = -uv_scale * corner.y
+        uvs[i * 2]           = uv_scale * corner.x
+        uvs[i * 2 + 1]       = uv_scale * corner.y
 
-      geometry = new PIXI.MeshGeometry({
+      wall.graphic = Render.mesh(images, {
         positions: positions
         uvs:       uvs
         indices:   new Uint32Array([0, 1, 2, 0, 2, 3])
       })
+      wall.graphic.set_label("limit (#{wall.name})")
 
-      wall.graphic = new PIXI.Mesh({
-        geometry: geometry
-        texture:  @textures[0]
-      })
-
-      wall.graphic.label = "limit (#{wall.name})"
-
-      @level.layers.static_level.addChild(wall.graphic)
+      @level.layers.static_level.add(wall.graphic)
 
   init_culling_debug: ->
     if Constants.debug_culling
-      @culling_debug = new PIXI.Graphics()
-      @culling_debug.label = 'culling (limits)'
-      @level.layers.translate_layer.addChild(@culling_debug)
+      @culling_debug = Render.lines('culling (limits)')
+      @level.layers.translate_layer.add(@culling_debug)
 
   update: ->
     now = performance.now()
 
     if !Constants.debug_physics
       for wall in @walls
-        wall.graphic.visible = @visible(wall)
+        wall.graphic.set_visible(@visible(wall))
         @update_animation(wall, now)
 
     if Constants.debug_culling
       @draw_debug_culling()
 
   update_animation: (wall, now) ->
-    if wall.graphic.visible && @frames_count
-      elapsed = (now - @animation_start) / 1000.0
-      frame   = Math.floor(elapsed / @delay) % @frames_count
-
-      if frame != @current_frame
-        @current_frame       = frame
-        wall.graphic.texture = @textures[frame]
+    if wall.graphic.is_visible() && @frames_count
+      wall.graphic.set_frame(Render.frame_index(now, @animation_start, @delay, @frames_count))
 
   draw_debug_culling: ->
     @culling_debug.clear()
 
     for wall in @walls
-      if wall.graphic.visible
+      if wall.graphic.is_visible()
         @culling_debug.rect(
           wall.aabb.lowerBound.x,
-          -wall.aabb.upperBound.y,
+          wall.aabb.lowerBound.y,
           wall.aabb.upperBound.x - wall.aabb.lowerBound.x,
           wall.aabb.upperBound.y - wall.aabb.lowerBound.y
         )

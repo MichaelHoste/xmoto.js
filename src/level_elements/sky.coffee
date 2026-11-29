@@ -108,60 +108,33 @@ class Sky
     @init_drifting_sky() if @drifted
 
   init_sky: ->
-    textures = (PIXI.Texture.from(@assets.get_url(name)) for name in @sky_filenames)
-    @sprite  = new PIXI.TilingSprite({ texture: textures[0], width: @options.width, height: @options.height })
+    @sky = @create_layer(@sky_filenames, @zoom, @color, 'normal', @sky_frames_count, @sky_delay)
+    @sky.graphics.set_label("sky")
 
-    if @sky_frames_count
-      @sprite.textures        = textures
-      @sprite.frames_count    = @sky_frames_count
-      @sprite.delay           = @sky_delay
-      @sprite.current_frame   = 0
-      @sprite.animation_start = performance.now()
-
-    @sprite.label = "sky"
-
-    @sprite.position.x = 0
-    @sprite.position.y = 0
-
-    # XMoto maps 1/zoom tiles across the canvas width
-    tile_scale          = @zoom * @options.width / @sprite.texture.width
-    @sprite.tileScale.x = tile_scale
-    @sprite.tileScale.y = tile_scale
-
-    # Add tint to sprite (alpha is ignored in original code)
-    @sprite.tint = (@color.r << 16) + (@color.g << 8) + @color.b
-
-    @level.stage.addChildAt(@sprite, 0) # Fixed on the root level of stage (not influenced by scale/translation)
+    @level.stage.add_at(@sky.graphics, 0) # Fixed on the root level of stage (not influenced by scale/translation)
 
   # Second tiling texture drifting over the sky (moving clouds / atmosphere).
   init_drifting_sky: ->
-    textures      = (PIXI.Texture.from(@assets.get_url(name)) for name in @drifted_sky_filenames)
-    @drift_sprite = new PIXI.TilingSprite({ texture: textures[0], width: @options.width, height: @options.height })
-
-    if @drifted_sky_frames_count
-      @drift_sprite.textures        = textures
-      @drift_sprite.frames_count    = @drifted_sky_frames_count
-      @drift_sprite.delay           = @drifted_sky_delay
-      @drift_sprite.current_frame   = 0
-      @drift_sprite.animation_start = performance.now()
-
-    @drift_sprite.label = "sky drift"
-
-    @drift_sprite.position.x = 0
-    @drift_sprite.position.y = 0
-
-    # XMoto maps 1/zoom tiles across the canvas width
-    tile_scale                = @drift_zoom * @options.width / @drift_sprite.texture.width
-    @drift_sprite.tileScale.x = tile_scale
-    @drift_sprite.tileScale.y = tile_scale
-
-    # Add tint to sprite (alpha is ignored in original code)
-    @drift_sprite.tint = (@drift_color.r << 16) + (@drift_color.g << 8) + @drift_color.b
-
     # Additive so the drift combines with the sky instead of hiding it
-    @drift_sprite.blendMode = 'add'
+    @drift = @create_layer(@drifted_sky_filenames, @drift_zoom, @drift_color, 'add', @drifted_sky_frames_count, @drifted_sky_delay)
+    @drift.graphics.set_label("sky drift")
 
-    @level.stage.addChildAt(@drift_sprite, 1) # Just above the sky, below the game world
+    @level.stage.add_at(@drift.graphics, 1) # Just above the sky, below the game world
+
+  create_layer: (filenames, zoom, color, blend, frames_count, delay) ->
+    images = (@assets.get(name) for name in filenames)
+
+    layer =
+      # Tint (alpha is ignored in original code)
+      graphics:        Render.tiling(images, @options.width, @options.height, { tint: Render.color(color), blend: blend })
+      tile_size:       zoom * @options.width # XMoto maps 1/zoom tiles across the canvas width
+      texture_width:   images[0].width
+      frames_count:    frames_count
+      delay:           delay
+      animation_start: performance.now()
+
+    layer.graphics.set_tile_scale(layer.tile_size / layer.texture_width)
+    layer
 
   update: ->
     ctx = @level.debug_ctx
@@ -182,51 +155,28 @@ class Sky
       @update_drifting_sky(now) if @drifted
 
   update_sky: (now) ->
-    # Only when going in/out fullscreen (avoid some internal computations)
-    @sprite.width  = @options.width  if @sprite.width  != @options.width
-    @sprite.height = @options.height if @sprite.height != @options.height
-
-    target   = @level.camera.target()
-    tile_px  = @sprite.tileScale.x * @sprite.texture.width # on-screen size of one texture tile
-    parallax = @offset * tile_px * Sky.FOV_COMPENSATION    # camera parallax factor
-
     # Only skies that are drifted get the constant "wind". Classic skies just track the camera.
-    if @drifted
-      wind = now / 1000.0 * tile_px / Sky.SKY_WIND
-    else
-      wind = 0
-
-    @sprite.tilePosition.x = -target.x * parallax - wind # camera position + parallax + wind (right → left)
-    @sprite.tilePosition.y =  target.y * parallax        # camera position + parallax
-
-    @update_animation(@sprite, now) if @sprite.frames_count
+    wind_period = if @drifted then Sky.SKY_WIND else undefined
+    @update_layer(@sky, now, wind_period)
 
   update_drifting_sky: (now) ->
-    # Only when going in/out fullscreen (avoid some internal computations)
-    @drift_sprite.width  = @options.width  if @drift_sprite.width  != @options.width
-    @drift_sprite.height = @options.height if @drift_sprite.height != @options.height
+    # Drifted skies always have the wind
+    @update_layer(@drift, now, Sky.DRIFT_WIND)
+
+  # wind_period: seconds to scroll one texture tile (undefined = no wind)
+  update_layer: (layer, now, wind_period) ->
+    layer.graphics.set_size(@options.width, @options.height) # changes when going in/out fullscreen
 
     target   = @level.camera.target()
-    tile_px  = @drift_sprite.tileScale.x * @drift_sprite.texture.width # on-screen size of one texture tile
-    parallax = @offset * tile_px * Sky.FOV_COMPENSATION                # camera parallax factor
+    tile_px  = layer.tile_size                           # on-screen size of one texture tile
+    parallax = @offset * tile_px * Sky.FOV_COMPENSATION  # camera parallax factor
+    wind     = if wind_period then now / 1000.0 * tile_px / wind_period else 0
 
-    # Drifted skies always have the wind
-    wind = now / 1000.0 * tile_px / Sky.DRIFT_WIND
+    # camera position + parallax + wind (right → left)
+    layer.graphics.set_tile_offset(-target.x * parallax - wind, -target.y * parallax)
 
-    @drift_sprite.tilePosition.x = -target.x * parallax - wind # camera position + parallax + wind (right → left)
-    @drift_sprite.tilePosition.y =  target.y * parallax        # camera position + parallax
-
-    @update_animation(@drift_sprite, now) if @drift_sprite.frames_count
-
-  # Swap an animated sky layer to its current time-based frame
-  # The animation state lives on custom attributes of sprite, like Blocks (not perfect! Refactor?)
-  update_animation: (sprite, now) ->
-    elapsed = (now - sprite.animation_start) / 1000.0
-    frame   = Math.floor(elapsed / sprite.delay) % sprite.frames_count
-
-    if frame != sprite.current_frame
-      sprite.current_frame = frame
-      sprite.texture       = sprite.textures[frame]
+    if layer.frames_count
+      layer.graphics.set_frame(Render.frame_index(now, layer.animation_start, layer.delay, layer.frames_count))
 
   texture_names: (texture_params) ->
     for frame_i in [0..texture_params.frames_count - 1]

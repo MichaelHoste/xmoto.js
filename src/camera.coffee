@@ -23,10 +23,9 @@ class Camera
       @init_scroll()
 
     if Constants.debug_culling
-      @culling = new PIXI.Graphics()
-      @culling.label = 'culling (window)'
-      @culling.alpha = 0.2
-      @level.layers.translate_layer.addChild(@culling)
+      @culling = Render.lines('culling (window)')
+      @culling.set_alpha(0.2)
+      @level.layers.translate_layer.add(@culling)
 
     @compute_aabb()
 
@@ -65,14 +64,10 @@ class Camera
     else
       t = @target()
 
-      @level.layers.scale_layer.x = @options.width  / 2
-      @level.layers.scale_layer.y = @options.height / 2
-
-      @level.layers.scale_layer.scale.x = @scale.x
-      @level.layers.scale_layer.scale.y = -@scale.y
-
-      @level.layers.translate_layer.x = -t.x
-      @level.layers.translate_layer.y = t.y
+      # Screen center, zoom, then camera target at the center
+      @level.layers.scale_layer.set_position(@options.width / 2, @options.height / 2)
+      @level.layers.scale_layer.set_scale(@scale.x, -@scale.y)
+      @level.layers.translate_layer.set_position(-t.x, -t.y)
 
       # Containers for parallax scale/translate transforms
       delta_x     = 5 # Special delta so that x parallax is exactly the same as original XMOTO
@@ -84,8 +79,7 @@ class Camera
         scale_layer     = @level.layers.parallax_scale_layers[i]
         translate_layer = @level.layers.parallax_translate_layers[i]
 
-        scale_layer.x = @options.width  / 2
-        scale_layer.y = @options.height / 2
+        scale_layer.set_position(@options.width / 2, @options.height / 2)
 
         # Blend between the camera's current scale and the default scale based on
         # parallax depth (z). z=1 (parallax=1,1) follows the camera zoom like the
@@ -94,25 +88,25 @@ class Camera
         effective_scale_x = z * @scale.x + (1.0 - z) * Constants.default_scale.x
         effective_scale_y = z * @scale.y + (1.0 - z) * Constants.default_scale.y
 
-        scale_layer.scale.x =  effective_scale_x
-        scale_layer.scale.y = -effective_scale_y
+        scale_layer.set_scale(effective_scale_x, -effective_scale_y)
 
         # Half-viewport in this parallax layer's world coords, derived from its
         # effective scale (NOT the default scale — each layer has its own zoom).
         half_w = @options.width  / (2.0 * effective_scale_x)
         half_h = @options.height / (2.0 * Math.abs(effective_scale_y))
 
+        # Centre of the parallax viewport, in world coords.
         # Anchored to the level's top-left corner so that parallax=1 matches the
-        # main level (translate=(-t.x, t.y)) and parallax=0 stays frozen there.
+        # main level (centre = target) and parallax=0 stays frozen there.
         # The Y has an extra (1-parallax.y) * half_h correction because parallax
         # layers anchor at the viewport TOP edge, not its centre.
-        translate_layer.x = -(level_left + parallax.x * (t.x - level_left))
-        translate_layer.y =   level_top  + parallax.y * (t.y - level_top) - half_h * (1.0 - parallax.y)
+        cx = level_left + parallax.x * (t.x - level_left)
+        cy = level_top  + parallax.y * (t.y - level_top) - half_h * (1.0 - parallax.y)
+
+        translate_layer.set_position(-cx, -cy)
 
         # Per-layer AABB in world coords, used by blocks/edges for visibility culling.
         # Centre matches the parallax viewport centre; size matches its effective scale.
-        cx = -translate_layer.x
-        cy =  translate_layer.y
         hw = half_w * aabb_factor
         hh = half_h * aabb_factor
 
@@ -128,9 +122,7 @@ class Camera
         @culling.clear()
         @culling.rect(-size_x/2, -size_y/2, size_x, size_y)
         @culling.fill(0x333333)
-
-        @culling.x = t.x
-        @culling.y = -t.y
+        @culling.set_position(t.x, t.y)
 
   # must be something with x and y values
   target: ->

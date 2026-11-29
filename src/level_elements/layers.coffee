@@ -43,35 +43,25 @@ class Layers
 
   # Layers for easier camera control
   init_camera_layers: ->
-    @scale_layer     = new PIXI.Container()
-    @translate_layer = new PIXI.Container()
-
-    @scale_layer.label     = 'level - scale'
-    @translate_layer.label = 'level - translate'
+    @scale_layer     = Render.group('level - scale')
+    @translate_layer = Render.group('level - translate')
 
   # Static level layers
   init_static_layers: ->
-    @static_background = new PIXI.Container() # entity.z < 0 or blocks with background="true"
-    @static_level      = new PIXI.Container() # entity.z = 0 or blocks with classic blocks
-    @static_foreground = new PIXI.Container() # entity.z > 0 or blocks with islayer="true" and no layerid
-
-    @static_background.label = 'background'
-    @static_level.label      = 'level'
-    @static_foreground.label = 'foreground'
+    @static_background = Render.group('background') # entity.z < 0 or blocks with background="true"
+    @static_level      = Render.group('level')      # entity.z = 0 or blocks with classic blocks
+    @static_foreground = Render.group('foreground') # entity.z > 0 or blocks with islayer="true" and no layerid
 
   init_parallax_layers: ->
     for parallax_data in @list
-      scale_layer      = new PIXI.Container()
-      translate_layer  = new PIXI.Container()
-      parallax_layer   = new PIXI.Container()
+      scale_layer     = Render.group("#{parallax_data.name} - scale")
+      translate_layer = Render.group("#{parallax_data.name} - translate")
+      parallax_layer  = Render.group("#{parallax_data.name}")
 
-      scale_layer.label       = "#{parallax_data.name} - scale"
-      translate_layer.label   = "#{parallax_data.name} - translate"
-      parallax_layer.label    = "#{parallax_data.name}"
       parallax_layer.parallax = true
 
-      scale_layer.addChild(translate_layer)
-      translate_layer.addChild(parallax_layer)
+      scale_layer.add(translate_layer)
+      translate_layer.add(parallax_layer)
 
       @parallax_scale_layers.push(scale_layer)
       @parallax_translate_layers.push(translate_layer)
@@ -92,17 +82,17 @@ class Layers
 
     for parallax, i in @list
       if !parallax.frontlayer
-        @level.stage.addChild(@parallax_scale_layers[i])
+        @level.stage.add(@parallax_scale_layers[i])
 
-    @level.stage.addChild(@scale_layer)
-    @scale_layer.addChild(@translate_layer)
-    @translate_layer.addChild(@static_background)
-    @translate_layer.addChild(@static_level)
-    @translate_layer.addChild(@static_foreground)
+    @level.stage.add(@scale_layer)
+    @scale_layer.add(@translate_layer)
+    @translate_layer.add(@static_background)
+    @translate_layer.add(@static_level)
+    @translate_layer.add(@static_foreground)
 
     for parallax, i in @list
       if parallax.frontlayer
-        @level.stage.addChild(@parallax_scale_layers[i])
+        @level.stage.add(@parallax_scale_layers[i])
 
   layer_for_block: (block) ->
     if block.position.background

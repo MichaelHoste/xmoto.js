@@ -119,63 +119,41 @@ class Blocks
     for block in @blocks
       block.aabb = @compute_aabb(block)
 
-      # Build polygon in world PIXI coordinates (y inverted)
-      block.points = block.vertices.map((v) ->
-        new PIXI.Point(v.absolute_x, -v.absolute_y)
-      )
-
-      # Load block texture(s)
       if block.frames_count
-        block.textures        = (PIXI.Texture.from(@assets.get_url(name)) for name in block.texture_names)
         block.current_frame   = 0
         block.animation_start = now
-        texture.source.addressMode = 'repeat' for texture in block.textures
-      else
-        block.texture = PIXI.Texture.from(@assets.get_url(block.texture_name))
-        block.texture.source.addressMode = 'repeat'
 
-      block.graphics       = @build_mesh(block)
-      block.graphics.label = block.id
+      block.graphics = @build_mesh(block)
+      block.graphics.set_label(block.id)
 
-      @level.layers.layer_for_block(block).addChild(block.graphics)
+      @level.layers.layer_for_block(block).add(block.graphics)
 
   # Every block (static or animated) is rendered as a Mesh (faster!).
-  # Animated blocks swap mesh.texture between frame textures
+  # Animated blocks switch between frame textures
   build_mesh: (block) ->
-    texture  = if block.frames_count then block.textures[0] else block.texture
-    source   = texture.source
-    uv_scale = block.usetexture.scale * 64.0 / source.width
+    texture_names = if block.frames_count then block.texture_names else [block.texture_name]
+    images        = (@assets.get(name) for name in texture_names)
+    uv_scale      = block.usetexture.scale * 64.0 / images[0].width
 
-    positions = new Float32Array(block.points.length * 2)
-    uvs       = new Float32Array(block.points.length * 2)
+    positions = new Float32Array(block.vertices.length * 2)
+    uvs       = new Float32Array(block.vertices.length * 2)
 
-    for point, i in block.points
-      positions[i * 2]     = point.x
-      positions[i * 2 + 1] = point.y
-      uvs[i * 2]           =  uv_scale * point.x
-      uvs[i * 2 + 1]       = -uv_scale * point.y
+    for vertex, i in block.vertices
+      positions[i * 2]     = vertex.absolute_x
+      positions[i * 2 + 1] = vertex.absolute_y
+      uvs[i * 2]           = uv_scale * vertex.absolute_x
+      uvs[i * 2 + 1]       = uv_scale * vertex.absolute_y
 
     indices = new Uint32Array(
       earcut(positions) # Polygon Triangulation
     )
 
-    geometry = new PIXI.MeshGeometry({
-      positions: positions
-      uvs:       uvs
-      indices:   indices
+    color = block.usetexture.color
+
+    Render.mesh(images, { positions: positions, uvs: uvs, indices: indices }, {
+      tint:  Render.color(color)
+      alpha: color.a / 255.0
     })
-
-    mesh = new PIXI.Mesh({
-      geometry: geometry
-      texture:  texture
-    })
-
-    # Add tint to mesh
-    color      = block.usetexture.color
-    mesh.tint  = (color.r << 16) + (color.g << 8) + color.b
-    mesh.alpha = color.a / 255.0
-
-    mesh
 
   # One Graphic is created in each block layer (parallax or static)
   # for drawing culling rectangles. It's because parallax layers
@@ -188,10 +166,9 @@ class Blocks
         layer = @level.layers.layer_for_block(block)
 
         if !@culling_debug_graphics[layer.label]
-          graphics          = new PIXI.Graphics()
-          graphics.label    = "culling (blocks - #{layer.label})"
+          graphics          = Render.lines("culling (blocks - #{layer.label})")
           graphics.parallax = layer.parallax # needed for later
-          layer.addChild(graphics)
+          layer.add(graphics)
 
           @culling_debug_graphics[layer.label] = graphics
 
@@ -200,22 +177,17 @@ class Blocks
       now = performance.now()
 
       for block in @blocks
-        block.graphics.visible = @visible(block)
+        block.graphics.set_visible(@visible(block))
         block.edges.update()
 
-        if block.frames_count && block.graphics.visible
+        if block.frames_count && block.graphics.is_visible()
           @update_animation(block, now)
 
     if Constants.debug_culling
       @draw_debug_culling()
 
   update_animation: (block, now) ->
-    elapsed = (now - block.animation_start) / 1000.0
-    frame   = Math.floor(elapsed / block.delay) % block.frames_count
-
-    if frame != block.current_frame
-      block.current_frame    = frame
-      block.graphics.texture = block.textures[frame]
+    block.graphics.set_frame(Render.frame_index(now, block.animation_start, block.delay, block.frames_count))
 
   draw_debug_culling: ->
     culling_debugs = Object.values(@culling_debug_graphics)
@@ -224,20 +196,20 @@ class Blocks
       culling_debug.clear()
 
     for block in @blocks
-      if block.aabb && block.graphics.visible
+      if block.aabb && block.graphics.is_visible()
         layer         = @level.layers.layer_for_block(block)
         culling_debug = @culling_debug_graphics[layer.label]
         culling_debug.rect(
           block.aabb.lowerBound.x,
-          -block.aabb.upperBound.y,
+          block.aabb.lowerBound.y,
           block.aabb.upperBound.x - block.aabb.lowerBound.x,
           block.aabb.upperBound.y - block.aabb.lowerBound.y
         )
 
-    # Parallax layers use a fixed 1px stroke (pixelLine) to stay readable
+    # Parallax layers use a fixed 1px stroke (pixel_line) to stay readable
     for calling_debug in Object.values(@culling_debug_graphics)
       if calling_debug.parallax
-        calling_debug.stroke(color: 0xC7C778, alpha: 0.7, pixelLine: true)
+        calling_debug.stroke(color: 0xC7C778, alpha: 0.7, pixel_line: true)
       else
         line_width = 0.04 * Constants.default_scale.x / @level.camera.scale.x
         calling_debug.stroke(width: line_width, color: 0xC7C778, alpha: 0.7)

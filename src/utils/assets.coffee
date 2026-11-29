@@ -69,9 +69,6 @@ class Assets
 
     Assets.images[item.src].then((image) =>
       @resources[item.id] = { url: item.src, image: image }
-
-      # Transitional (PixiJS): make `PIXI.Texture.from(url)` find the image
-      PIXI.Cache.set(item.src, PIXI.Texture.from(image)) if !PIXI.Cache.has(item.src)
     )
 
   # Get an image by its name ("id")
