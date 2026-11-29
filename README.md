@@ -164,9 +164,12 @@ widen the field of view with speed. Their strength can be changed (or set to 0)
 with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
 in debug mode. They are disabled in the visual tests.
 
-With Three.js every mesh is a draw call (PixiJS batched them automatically),
-so once a level is built, consecutive blocks/edges/limits of a layer that look
-the same are merged into one mesh (`ThreeBackend.optimize`).
+With Three.js every mesh/sprite is a draw call (PixiJS batched them
+automatically), so once a level is built, consecutive blocks, edges, limits and
+static sprites (entities) of a layer that share textures are merged into one
+mesh (`ThreeBackend.optimize`). Tints are vertex colors, and hidden members of
+a merged mesh (culled blocks, picked strawberries) are collapsed, so visibility
+stays exact.
 
 Three.js only ships ES modules, so `lib/three-0.187.0.min.js` is a global
 `THREE` build made with esbuild:

@@ -43,7 +43,8 @@ Render =
     new @backend.Group(label)
 
   # images: array of images (several images = animation frames)
-  # options: width, height, anchor_x, anchor_y (0..1 from bottom-left), blend ('normal' or 'add')
+  # options: width, height, anchor_x, anchor_y (0..1 from bottom-left), blend ('normal' or 'add'),
+  #          static (true if it never moves once the level is built: can be batched)
   sprite: (images, options = {}) ->
     new @backend.Sprite(images, options)
 

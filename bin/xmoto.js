@@ -2838,7 +2838,8 @@
             height: entity.size.height,
             anchor_x: entity.center.x / entity.size.width,
             anchor_y: entity.center.y / entity.size.height,
-            blend: entity.blendmode
+            blend: entity.blendmode,
+            static: true // never moves: can be batched with similar sprites
           });
           sprite.set_position(entity.position.x, entity.position.y);
           sprite.set_rotation(entity.position.angle);
@@ -5262,7 +5263,8 @@
       return new this.backend.Group(label);
     },
     // images: array of images (several images = animation frames)
-    // options: width, height, anchor_x, anchor_y (0..1 from bottom-left), blend ('normal' or 'add')
+    // options: width, height, anchor_x, anchor_y (0..1 from bottom-left), blend ('normal' or 'add'),
+    //          static (true if it never moves once the level is built: can be batched)
     sprite: function(images, options = {}) {
       return new this.backend.Sprite(images, options);
     },
@@ -5361,7 +5363,8 @@
         return texture;
       })();
     },
-    // options: tint (0xRRGGBB), alpha (0..1), blend ('normal' or 'add')
+    // options: tint (0xRRGGBB), alpha (0..1), blend ('normal' or 'add'),
+    //          vertex_colors (tint and alpha come from a premultiplied rgba "color" attribute)
     material: function(texture, options = {}) {
       var material, ref, ref1;
       material = new THREE.MeshBasicMaterial({
@@ -5369,7 +5372,9 @@
         transparent: true,
         depthTest: false,
         depthWrite: false,
-        side: THREE.DoubleSide // mirrored sprites have reversed triangles
+        side: THREE.DoubleSide, // mirrored sprites have reversed triangles
+        forceSinglePass: true, // Three.js draws transparent double-sided objects twice (back, then front faces) otherwise
+        vertexColors: !!options.vertex_colors
       });
       material.blending = THREE.CustomBlending;
       material.blendEquation = THREE.AddEquation;
@@ -5383,16 +5388,13 @@
       material.color.setHex(tint).multiplyScalar(alpha);
       return material.opacity = alpha;
     },
-    // Draw calls: each mesh is one draw call, while PixiJS batched everything
-    // automatically. Once the level is built, consecutive meshes (blocks, edges,
-    // limits) of a group that look the same (textures, tint, alpha, blend) are
-    // merged into one mesh. Draw order is kept: the meshes are consecutive and
-    // their triangles are drawn in the same order.
-
-    // The merged mesh is drawn when at least one of its meshes is visible (the
-    // game still culls each block), so merging never adds draw calls. Its
-    // off-screen triangles are clipped by the GPU, much cheaper than one draw
-    // call per block.
+    // Draw calls: each mesh/sprite is one draw call, while PixiJS batched
+    // everything automatically. Once the level is built, consecutive nodes of a
+    // group that never move and look the same (same merge key: textures and blend;
+    // mesh tints are vertex colors) are merged into one mesh: blocks, edges, limits and static
+    // sprites (entities). Draw order is kept: the nodes are consecutive and their
+    // triangles are drawn in the same order. Visibility stays exact (see
+    // ThreeMergedMesh), so merging never adds draw calls.
 
     // The children list of each group is rebuilt in one pass (levels can have
     // thousands of meshes in one group).
@@ -5401,15 +5403,15 @@
       children = [];
       run = [];
       flush = () => {
-        var l, len1, merged, mesh;
+        var l, len1, merged, node;
         if (run.length > 1) {
           merged = this.merge(run);
           merged.object.parent = group.object;
           children.push(merged.object); // same place in the draw order as the run
         } else {
           for (l = 0, len1 = run.length; l < len1; l++) {
-            mesh = run[l];
-            children.push(mesh.object);
+            node = run[l];
+            children.push(node.object);
           }
         }
         return run = [];
@@ -5418,8 +5420,8 @@
       for (l = 0, len1 = ref.length; l < len1; l++) {
         object = ref[l];
         node = object.userData.node;
-        if (node instanceof ThreeMesh) {
-          if (run.length && run[0].key !== node.key) {
+        if (node != null ? node.merge_key : void 0) {
+          if (run.length && run[0].merge_key !== node.merge_key) {
             flush();
           }
           run.push(node);
@@ -5434,16 +5436,37 @@
       flush();
       return group.object.children = children;
     },
-    merge: function(meshes) {
-      var l, len1, merged, mesh;
-      merged = new ThreeMergedMesh(meshes);
-      for (l = 0, len1 = meshes.length; l < len1; l++) {
-        mesh = meshes[l];
-        mesh.object.parent = null;
-        mesh.object.geometry.dispose();
-        mesh.merged_into = merged;
+    merge: function(nodes) {
+      var l, len1, merged, node;
+      merged = new ThreeMergedMesh(nodes);
+      for (l = 0, len1 = nodes.length; l < len1; l++) {
+        node = nodes[l];
+        node.object.parent = null;
+        if (node instanceof ThreeMesh) { // (sprites share the unit quad)
+          node.object.geometry.dispose();
+        }
+        node.merged_into = merged;
       }
       return merged;
+    },
+    // Nodes with the same key look the same
+    merge_key: function(textures, options) {
+      var texture;
+      return [
+        ((function() {
+          var l,
+        len1,
+        results;
+          results = [];
+          for (l = 0, len1 = textures.length; l < len1; l++) {
+            texture = textures[l];
+            results.push(texture.uuid);
+          }
+          return results;
+        })()).join(','),
+        options.blend || 'normal',
+        !!options.vertex_colors
+      ].join('|');
     },
     // Unit square (0,0)-(1,1) with PixiJS-style uvs (v = 0 at the top), shared by all sprites
     unit_quad: function() {
@@ -5562,8 +5585,15 @@
       return this.object.position.z = z;
     }
 
+    // When the node is merged (see ThreeBackend.optimize), its object is no longer
+    // drawn but keeps its logical visibility, forwarded to the merged mesh.
     set_visible(visible) {
-      return this.object.visible = visible;
+      var ref;
+      if (visible === this.object.visible) {
+        return;
+      }
+      this.object.visible = visible;
+      return (ref = this.merged_into) != null ? ref.set_member_visible(this, visible) : void 0;
     }
 
     is_visible() {
@@ -5610,6 +5640,9 @@
   ThreeSprite = class ThreeSprite extends ThreeNode {
     // The group is placed on the anchor (position, rotation, mirror) and the
     // quad inside is offset by the anchor and scaled to the sprite size.
+
+    // options.static: the sprite never moves once the level is built (entities),
+    // so it can be merged with similar sprites (see ThreeBackend.optimize)
     constructor(images, options) {
       var image, ref, ref1, ref2, ref3;
       super();
@@ -5631,6 +5664,12 @@
       this.quad = new THREE.Mesh(ThreeBackend.unit_quad(), this.material);
       this.object = new THREE.Group();
       this.object.add(this.quad);
+      this.object.userData.node = this;
+      if (options.static) {
+        this.merge_key = ThreeBackend.merge_key(this.textures, {
+          blend: options.blend
+        });
+      }
       this.set_size((ref2 = options.width) != null ? ref2 : images[0].width, (ref3 = options.height) != null ? ref3 : images[0].height);
     }
 
@@ -5645,17 +5684,39 @@
     }
 
     set_frame(frame) {
+      var ref;
       if (frame !== this.frame) {
         this.frame = frame;
-        return this.material.map = this.textures[frame];
+        this.material.map = this.textures[frame];
+        return (ref = this.merged_into) != null ? ref.set_frame(frame) : void 0;
       }
+    }
+
+    // Quad corners in the coordinates of the parent group
+    merge_data() {
+      var geometry, i, l, matrix, point, positions;
+      this.object.updateMatrix();
+      this.quad.updateMatrix();
+      matrix = this.object.matrix.clone().multiply(this.quad.matrix);
+      geometry = ThreeBackend.unit_quad();
+      positions = new Float32Array(geometry.attributes.position.array);
+      point = new THREE.Vector3();
+      for (i = l = 0; l < 4; i = ++l) {
+        point.fromArray(positions, i * 3).applyMatrix4(matrix);
+        point.toArray(positions, i * 3);
+      }
+      return {
+        positions: positions,
+        uvs: geometry.attributes.uv.array,
+        indices: geometry.index.array
+      };
     }
 
   };
 
   ThreeMesh = class ThreeMesh extends ThreeNode {
     constructor(images, geometry, options) {
-      var buffer, count, i, image, l, positions, ref, ref1, ref2, texture;
+      var alpha, buffer, colors, count, i, image, l, m, positions, ref, ref1, ref2, ref3, tint;
       super();
       this.textures = (function() {
         var l, len1, results;
@@ -5673,41 +5734,33 @@
         positions[i * 3] = geometry.positions[i * 2];
         positions[i * 3 + 1] = geometry.positions[i * 2 + 1];
       }
+      // Tint and alpha are vertex colors (premultiplied rgba), so that meshes with
+      // the same texture but different tints can be merged
+      alpha = (ref1 = options.alpha) != null ? ref1 : 1;
+      tint = new THREE.Color((ref2 = options.tint) != null ? ref2 : 0xFFFFFF).multiplyScalar(alpha);
+      colors = new Float32Array(count * 4);
+      for (i = m = 0, ref3 = count; (0 <= ref3 ? m < ref3 : m > ref3); i = 0 <= ref3 ? ++m : --m) {
+        colors[i * 4] = tint.r;
+        colors[i * 4 + 1] = tint.g;
+        colors[i * 4 + 2] = tint.b;
+        colors[i * 4 + 3] = alpha;
+      }
       buffer = new THREE.BufferGeometry();
       buffer.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       buffer.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geometry.uvs), 2));
+      buffer.setAttribute('color', new THREE.BufferAttribute(colors, 4));
       buffer.setIndex(new THREE.BufferAttribute(new Uint32Array(geometry.indices), 1));
-      this.material = ThreeBackend.material(this.textures[0], options);
+      this.material = ThreeBackend.material(this.textures[0], {
+        blend: options.blend,
+        vertex_colors: true
+      });
       this.object = new THREE.Mesh(buffer, this.material);
       this.object.userData.node = this;
-      // Meshes with the same key look the same and can be merged (see ThreeBackend.optimize)
-      this.key = [
-        ((function() {
-          var len1,
-        m,
-        ref1,
-        results;
-          ref1 = this.textures;
-          results = [];
-          for (m = 0, len1 = ref1.length; m < len1; m++) {
-            texture = ref1[m];
-            results.push(texture.uuid);
-          }
-          return results;
-        }).call(this)).join(','),
-        (ref1 = options.tint) != null ? ref1 : 0xFFFFFF,
-        (ref2 = options.alpha) != null ? ref2 : 1,
-        options.blend || 'normal'
-      ].join('|');
-    }
-
-    set_visible(visible) {
-      var ref;
-      if (visible === this.object.visible) {
-        return;
-      }
-      this.object.visible = visible;
-      return (ref = this.merged_into) != null ? ref.mesh_visibility_changed(visible) : void 0;
+      // Meshes never move: they can always be merged (see ThreeBackend.optimize)
+      this.merge_key = ThreeBackend.merge_key(this.textures, {
+        blend: options.blend,
+        vertex_colors: true
+      });
     }
 
     set_frame(frame) {
@@ -5719,68 +5772,118 @@
       }
     }
 
+    merge_data() {
+      var geometry;
+      geometry = this.object.geometry;
+      return {
+        positions: geometry.attributes.position.array,
+        uvs: geometry.attributes.uv.array,
+        colors: geometry.attributes.color.array,
+        indices: geometry.index.array
+      };
+    }
+
   };
 
-  // Mesh made of several ThreeMesh with the same key (consecutive in draw order).
-  // The original meshes stay usable by the game but are no longer drawn: their
-  // visibility and animation frame changes are forwarded here.
+  // One mesh made of several sprites/meshes with the same merge key, consecutive
+  // in draw order. The merged nodes stay usable by the game but are no longer
+  // drawn: their animation frame and visibility changes are forwarded here.
+
+  // Visibility is exact: a hidden member (culled, or a picked strawberry) has its
+  // vertices collapsed into one point (zero-area triangles, nothing is drawn) and
+  // only that part of the buffer is uploaded again. The merged mesh itself is
+  // hidden when all its members are.
   ThreeMergedMesh = class ThreeMergedMesh extends ThreeNode {
-    constructor(meshes) {
-      var buffer, count, geometry, i, index, index_offset, indices, l, len1, len2, m, mesh, o, positions, ref, source, uvs, vertex_offset, vertices;
+    constructor(members) {
+      var buffer, colors, count, data, datas, i, index, index_offset, indices, j, l, len1, len2, len3, m, member, o, positions, q, ref, uvs, vertex_offset, vertices;
       super();
-      this.textures = meshes[0].textures;
-      this.frame = meshes[0].frame;
-      this.material = meshes[0].material;
-      this.visible_meshes = ((function() {
+      this.textures = members[0].textures;
+      this.frame = members[0].frame;
+      this.material = members[0].material;
+      datas = (function() {
         var l, len1, results;
         results = [];
-        for (l = 0, len1 = meshes.length; l < len1; l++) {
-          mesh = meshes[l];
-          if (mesh.object.visible) {
-            results.push(mesh);
-          }
+        for (l = 0, len1 = members.length; l < len1; l++) {
+          member = members[l];
+          results.push(member.merge_data());
         }
         return results;
-      })()).length;
+      })();
       vertices = 0;
       indices = 0;
-      for (l = 0, len1 = meshes.length; l < len1; l++) {
-        mesh = meshes[l];
-        vertices += mesh.object.geometry.attributes.position.count;
-        indices += mesh.object.geometry.index.count;
+      for (l = 0, len1 = datas.length; l < len1; l++) {
+        data = datas[l];
+        vertices += data.positions.length / 3;
+        indices += data.indices.length;
       }
       positions = new Float32Array(vertices * 3);
       uvs = new Float32Array(vertices * 2);
+      if (datas[0].colors) {
+        colors = new Float32Array(vertices * 4);
+      }
       index = new Uint32Array(indices);
+      this.ranges = new Map(); // member => { start, count } (vertices)
       vertex_offset = 0;
       index_offset = 0;
-      for (m = 0, len2 = meshes.length; m < len2; m++) {
-        mesh = meshes[m];
-        geometry = mesh.object.geometry;
-        count = geometry.attributes.position.count;
-        positions.set(geometry.attributes.position.array, vertex_offset * 3);
-        uvs.set(geometry.attributes.uv.array, vertex_offset * 2);
-        source = geometry.index.array;
-        for (i = o = 0, ref = source.length; (0 <= ref ? o < ref : o > ref); i = 0 <= ref ? ++o : --o) {
-          index[index_offset + i] = source[i] + vertex_offset;
+      for (i = m = 0, len2 = datas.length; m < len2; i = ++m) {
+        data = datas[i];
+        count = data.positions.length / 3;
+        positions.set(data.positions, vertex_offset * 3);
+        uvs.set(data.uvs, vertex_offset * 2);
+        if (colors) {
+          colors.set(data.colors, vertex_offset * 4);
         }
+        for (j = o = 0, ref = data.indices.length; (0 <= ref ? o < ref : o > ref); j = 0 <= ref ? ++o : --o) {
+          index[index_offset + j] = data.indices[j] + vertex_offset;
+        }
+        this.ranges.set(members[i], {
+          start: vertex_offset,
+          count: count
+        });
         vertex_offset += count;
-        index_offset += source.length;
+        index_offset += data.indices.length;
       }
+      this.original = new Float32Array(positions); // to restore hidden members
+      this.positions = new THREE.BufferAttribute(positions, 3);
       buffer = new THREE.BufferGeometry();
-      buffer.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      buffer.setAttribute('position', this.positions);
       buffer.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      if (colors) {
+        buffer.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+      }
       buffer.setIndex(new THREE.BufferAttribute(index, 1));
+      buffer.computeBoundingSphere(); // with every member visible (collapsed ones stay inside)
       this.object = new THREE.Mesh(buffer, this.material);
       this.object.userData.node = this;
-      this.object.visible = this.visible_meshes > 0;
-      this.set_label(`merged (${meshes.length} meshes)`);
+      this.set_label(`merged (${members.length})`);
+      this.visible_members = members.length;
+      for (q = 0, len3 = members.length; q < len3; q++) {
+        member = members[q];
+        if (!member.object.visible) {
+          this.set_member_visible(member, false);
+        }
+      }
     }
 
-    // Drawn if at least one of the meshes is visible
-    mesh_visibility_changed(visible) {
-      this.visible_meshes += visible ? 1 : -1;
-      return this.object.visible = this.visible_meshes > 0;
+    set_member_visible(member, visible) {
+      var array, end, i, l, range, ref, ref1, start;
+      range = this.ranges.get(member);
+      array = this.positions.array;
+      start = range.start * 3;
+      end = (range.start + range.count) * 3;
+      if (visible) {
+        array.set(this.original.subarray(start, end), start);
+      } else {
+        for (i = l = ref = start, ref1 = end; l < ref1; i = l += 3) {
+          array[i] = array[start];
+          array[i + 1] = array[start + 1];
+          array[i + 2] = array[start + 2];
+        }
+      }
+      this.positions.addUpdateRange(start, end - start);
+      this.positions.needsUpdate = true;
+      this.visible_members += visible ? 1 : -1;
+      return this.object.visible = this.visible_members > 0;
     }
 
     set_frame(frame) {
@@ -5948,7 +6051,8 @@
         opacity: alpha * this.alpha,
         depthTest: false,
         depthWrite: false,
-        side: THREE.DoubleSide
+        side: THREE.DoubleSide,
+        forceSinglePass: true
       };
       material = type === THREE.Mesh ? new THREE.MeshBasicMaterial(options) : new THREE.LineBasicMaterial(options);
       object = new type(geometry, material);

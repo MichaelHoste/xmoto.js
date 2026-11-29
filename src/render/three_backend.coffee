@@ -56,14 +56,17 @@ ThreeBackend =
       texture.needsUpdate = true
       texture
 
-  # options: tint (0xRRGGBB), alpha (0..1), blend ('normal' or 'add')
+  # options: tint (0xRRGGBB), alpha (0..1), blend ('normal' or 'add'),
+  #          vertex_colors (tint and alpha come from a premultiplied rgba "color" attribute)
   material: (texture, options = {}) ->
     material = new THREE.MeshBasicMaterial({
-      map:         texture
-      transparent: true
-      depthTest:   false
-      depthWrite:  false
-      side:        THREE.DoubleSide # mirrored sprites have reversed triangles
+      map:             texture
+      transparent:     true
+      depthTest:       false
+      depthWrite:      false
+      side:            THREE.DoubleSide # mirrored sprites have reversed triangles
+      forceSinglePass: true             # Three.js draws transparent double-sided objects twice (back, then front faces) otherwise
+      vertexColors:    !!options.vertex_colors
     })
 
     material.blending      = THREE.CustomBlending
@@ -79,16 +82,13 @@ ThreeBackend =
     material.color.setHex(tint).multiplyScalar(alpha)
     material.opacity = alpha
 
-  # Draw calls: each mesh is one draw call, while PixiJS batched everything
-  # automatically. Once the level is built, consecutive meshes (blocks, edges,
-  # limits) of a group that look the same (textures, tint, alpha, blend) are
-  # merged into one mesh. Draw order is kept: the meshes are consecutive and
-  # their triangles are drawn in the same order.
-  #
-  # The merged mesh is drawn when at least one of its meshes is visible (the
-  # game still culls each block), so merging never adds draw calls. Its
-  # off-screen triangles are clipped by the GPU, much cheaper than one draw
-  # call per block.
+  # Draw calls: each mesh/sprite is one draw call, while PixiJS batched
+  # everything automatically. Once the level is built, consecutive nodes of a
+  # group that never move and look the same (same merge key: textures and blend;
+  # mesh tints are vertex colors) are merged into one mesh: blocks, edges, limits and static
+  # sprites (entities). Draw order is kept: the nodes are consecutive and their
+  # triangles are drawn in the same order. Visibility stays exact (see
+  # ThreeMergedMesh), so merging never adds draw calls.
   #
   # The children list of each group is rebuilt in one pass (levels can have
   # thousands of meshes in one group).
@@ -102,14 +102,14 @@ ThreeBackend =
         merged.object.parent = group.object
         children.push(merged.object)  # same place in the draw order as the run
       else
-        children.push(mesh.object) for mesh in run
+        children.push(node.object) for node in run
       run = []
 
     for object in group.object.children
       node = object.userData.node
 
-      if node instanceof ThreeMesh
-        flush() if run.length && run[0].key != node.key
+      if node?.merge_key
+        flush() if run.length && run[0].merge_key != node.merge_key
         run.push(node)
       else
         flush()
@@ -119,15 +119,19 @@ ThreeBackend =
     flush()
     group.object.children = children
 
-  merge: (meshes) ->
-    merged = new ThreeMergedMesh(meshes)
+  merge: (nodes) ->
+    merged = new ThreeMergedMesh(nodes)
 
-    for mesh in meshes
-      mesh.object.parent = null
-      mesh.object.geometry.dispose()
-      mesh.merged_into = merged
+    for node in nodes
+      node.object.parent = null
+      node.object.geometry.dispose() if node instanceof ThreeMesh # (sprites share the unit quad)
+      node.merged_into = merged
 
     merged
+
+  # Nodes with the same key look the same
+  merge_key: (textures, options) ->
+    [(texture.uuid for texture in textures).join(','), options.blend || 'normal', !!options.vertex_colors].join('|')
 
   # Unit square (0,0)-(1,1) with PixiJS-style uvs (v = 0 at the top), shared by all sprites
   unit_quad: ->
@@ -226,8 +230,12 @@ class ThreeNode
   set_depth: (z) ->
     @object.position.z = z
 
+  # When the node is merged (see ThreeBackend.optimize), its object is no longer
+  # drawn but keeps its logical visibility, forwarded to the merged mesh.
   set_visible: (visible) ->
+    return if visible == @object.visible
     @object.visible = visible
+    @merged_into?.set_member_visible(this, visible)
 
   is_visible: ->
     @object.visible
@@ -263,6 +271,9 @@ class ThreeSprite extends ThreeNode
 
   # The group is placed on the anchor (position, rotation, mirror) and the
   # quad inside is offset by the anchor and scaled to the sprite size.
+  #
+  # options.static: the sprite never moves once the level is built (entities),
+  # so it can be merged with similar sprites (see ThreeBackend.optimize)
   constructor: (images, options) ->
     super()
     @textures = (ThreeBackend.texture(image) for image in images)
@@ -275,6 +286,9 @@ class ThreeSprite extends ThreeNode
 
     @object = new THREE.Group()
     @object.add(@quad)
+    @object.userData.node = this
+
+    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend }) if options.static
 
     @set_size(options.width ? images[0].width, options.height ? images[0].height)
 
@@ -290,6 +304,23 @@ class ThreeSprite extends ThreeNode
     if frame != @frame
       @frame        = frame
       @material.map = @textures[frame]
+      @merged_into?.set_frame(frame)
+
+  # Quad corners in the coordinates of the parent group
+  merge_data: ->
+    @object.updateMatrix()
+    @quad.updateMatrix()
+    matrix = @object.matrix.clone().multiply(@quad.matrix)
+
+    geometry  = ThreeBackend.unit_quad()
+    positions = new Float32Array(geometry.attributes.position.array)
+    point     = new THREE.Vector3()
+
+    for i in [0...4]
+      point.fromArray(positions, i * 3).applyMatrix4(matrix)
+      point.toArray(positions, i * 3)
+
+    { positions: positions, uvs: geometry.attributes.uv.array, indices: geometry.index.array }
 
 class ThreeMesh extends ThreeNode
 
@@ -304,22 +335,29 @@ class ThreeMesh extends ThreeNode
       positions[i * 3]     = geometry.positions[i * 2]
       positions[i * 3 + 1] = geometry.positions[i * 2 + 1]
 
+    # Tint and alpha are vertex colors (premultiplied rgba), so that meshes with
+    # the same texture but different tints can be merged
+    alpha  = options.alpha ? 1
+    tint   = new THREE.Color(options.tint ? 0xFFFFFF).multiplyScalar(alpha)
+    colors = new Float32Array(count * 4)
+    for i in [0...count]
+      colors[i * 4]     = tint.r
+      colors[i * 4 + 1] = tint.g
+      colors[i * 4 + 2] = tint.b
+      colors[i * 4 + 3] = alpha
+
     buffer = new THREE.BufferGeometry()
     buffer.setAttribute('position', new THREE.BufferAttribute(positions, 3))
     buffer.setAttribute('uv',       new THREE.BufferAttribute(new Float32Array(geometry.uvs), 2))
+    buffer.setAttribute('color',    new THREE.BufferAttribute(colors, 4))
     buffer.setIndex(new THREE.BufferAttribute(new Uint32Array(geometry.indices), 1))
 
-    @material = ThreeBackend.material(@textures[0], options)
+    @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true })
     @object   = new THREE.Mesh(buffer, @material)
     @object.userData.node = this
 
-    # Meshes with the same key look the same and can be merged (see ThreeBackend.optimize)
-    @key = [(texture.uuid for texture in @textures).join(','), options.tint ? 0xFFFFFF, options.alpha ? 1, options.blend || 'normal'].join('|')
-
-  set_visible: (visible) ->
-    return if visible == @object.visible
-    @object.visible = visible
-    @merged_into?.mesh_visibility_changed(visible)
+    # Meshes never move: they can always be merged (see ThreeBackend.optimize)
+    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true })
 
   set_frame: (frame) ->
     if frame != @frame
@@ -327,58 +365,90 @@ class ThreeMesh extends ThreeNode
       @material.map = @textures[frame]
       @merged_into?.set_frame(frame)
 
-# Mesh made of several ThreeMesh with the same key (consecutive in draw order).
-# The original meshes stay usable by the game but are no longer drawn: their
-# visibility and animation frame changes are forwarded here.
+  merge_data: ->
+    geometry = @object.geometry
+    { positions: geometry.attributes.position.array, uvs: geometry.attributes.uv.array, colors: geometry.attributes.color.array, indices: geometry.index.array }
+
+# One mesh made of several sprites/meshes with the same merge key, consecutive
+# in draw order. The merged nodes stay usable by the game but are no longer
+# drawn: their animation frame and visibility changes are forwarded here.
+#
+# Visibility is exact: a hidden member (culled, or a picked strawberry) has its
+# vertices collapsed into one point (zero-area triangles, nothing is drawn) and
+# only that part of the buffer is uploaded again. The merged mesh itself is
+# hidden when all its members are.
 class ThreeMergedMesh extends ThreeNode
 
-  constructor: (meshes) ->
+  constructor: (members) ->
     super()
-    @textures = meshes[0].textures
-    @frame    = meshes[0].frame
-    @material = meshes[0].material
+    @textures = members[0].textures
+    @frame    = members[0].frame
+    @material = members[0].material
 
-    @visible_meshes = (mesh for mesh in meshes when mesh.object.visible).length
-
+    datas    = (member.merge_data() for member in members)
     vertices = 0
     indices  = 0
-    for mesh in meshes
-      vertices += mesh.object.geometry.attributes.position.count
-      indices  += mesh.object.geometry.index.count
+    for data in datas
+      vertices += data.positions.length / 3
+      indices  += data.indices.length
 
     positions = new Float32Array(vertices * 3)
     uvs       = new Float32Array(vertices * 2)
+    colors    = new Float32Array(vertices * 4) if datas[0].colors
     index     = new Uint32Array(indices)
+    @ranges   = new Map() # member => { start, count } (vertices)
 
     vertex_offset = 0
     index_offset  = 0
-    for mesh in meshes
-      geometry = mesh.object.geometry
-      count    = geometry.attributes.position.count
+    for data, i in datas
+      count = data.positions.length / 3
 
-      positions.set(geometry.attributes.position.array, vertex_offset * 3)
-      uvs.set(geometry.attributes.uv.array, vertex_offset * 2)
+      positions.set(data.positions, vertex_offset * 3)
+      uvs.set(data.uvs, vertex_offset * 2)
+      colors.set(data.colors, vertex_offset * 4) if colors
+      index[index_offset + j] = data.indices[j] + vertex_offset for j in [0...data.indices.length]
 
-      source = geometry.index.array
-      index[index_offset + i] = source[i] + vertex_offset for i in [0...source.length]
-
+      @ranges.set(members[i], { start: vertex_offset, count: count })
       vertex_offset += count
-      index_offset  += source.length
+      index_offset  += data.indices.length
+
+    @original  = new Float32Array(positions) # to restore hidden members
+    @positions = new THREE.BufferAttribute(positions, 3)
 
     buffer = new THREE.BufferGeometry()
-    buffer.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    buffer.setAttribute('position', @positions)
     buffer.setAttribute('uv',       new THREE.BufferAttribute(uvs, 2))
+    buffer.setAttribute('color',    new THREE.BufferAttribute(colors, 4)) if colors
     buffer.setIndex(new THREE.BufferAttribute(index, 1))
+    buffer.computeBoundingSphere() # with every member visible (collapsed ones stay inside)
 
     @object = new THREE.Mesh(buffer, @material)
     @object.userData.node = this
-    @object.visible       = @visible_meshes > 0
-    @set_label("merged (#{meshes.length} meshes)")
+    @set_label("merged (#{members.length})")
 
-  # Drawn if at least one of the meshes is visible
-  mesh_visibility_changed: (visible) ->
-    @visible_meshes += if visible then 1 else -1
-    @object.visible  = @visible_meshes > 0
+    @visible_members = members.length
+    for member in members when !member.object.visible
+      @set_member_visible(member, false)
+
+  set_member_visible: (member, visible) ->
+    range = @ranges.get(member)
+    array = @positions.array
+    start = range.start * 3
+    end   = (range.start + range.count) * 3
+
+    if visible
+      array.set(@original.subarray(start, end), start)
+    else
+      for i in [start...end] by 3
+        array[i]     = array[start]
+        array[i + 1] = array[start + 1]
+        array[i + 2] = array[start + 2]
+
+    @positions.addUpdateRange(start, end - start)
+    @positions.needsUpdate = true
+
+    @visible_members += if visible then 1 else -1
+    @object.visible   = @visible_members > 0
 
   set_frame: (frame) ->
     if frame != @frame
@@ -501,7 +571,7 @@ class ThreeLines extends ThreeNode
     geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
 
-    options  = { color: color, transparent: true, opacity: alpha * @alpha, depthTest: false, depthWrite: false, side: THREE.DoubleSide }
+    options  = { color: color, transparent: true, opacity: alpha * @alpha, depthTest: false, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }
     material = if type == THREE.Mesh then new THREE.MeshBasicMaterial(options) else new THREE.LineBasicMaterial(options)
 
     object = new type(geometry, material)

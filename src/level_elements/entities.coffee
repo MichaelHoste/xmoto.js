@@ -173,6 +173,7 @@ class Entities
         anchor_x: entity.center.x / entity.size.width
         anchor_y: entity.center.y / entity.size.height
         blend:    entity.blendmode
+        static:   true # never moves: can be batched with similar sprites
       })
       sprite.set_position(entity.position.x, entity.position.y)
       sprite.set_rotation(entity.position.angle)
