@@ -20,15 +20,16 @@ Render =
   backend: undefined
 
   backends: ->
-    pixi: PixiBackend
+    pixi:  PixiBackend
+    three: ThreeBackend
 
-  # Select the backend by name ('pixi')
+  # Select the backend by name ('pixi' or 'three')
   use: (name) ->
     @backend = @backends()[name]
     throw new Error("XMoto error: unknown renderer \"#{name}\"") unless @backend
     @backend
 
-  # Resolves with a renderer: { canvas, gl, render(stage), resize(width, height) }
+  # Resolves with a renderer: { canvas, gl, render(stage), resize(width, height), destroy() }
   create_renderer: (options) ->
     @backend.create_renderer(options)
 

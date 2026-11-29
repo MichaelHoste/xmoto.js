@@ -1,0 +1,352 @@
+# Three.js implementation of the rendering layer (see render.coffee).
+#
+# "Flat" mode: an orthographic camera looks at the screen in pixels (Y-up,
+# origin at the bottom-left of the canvas), and the camera/parallax layers
+# are groups with the same position/scale math as before. Rendering matches
+# the previous PixiJS renderer:
+#
+#  - Draw order is the order of the scene graph (painter's algorithm):
+#    `sortObjects = false`, every material is "transparent" (one render list)
+#    and depth test/write are disabled.
+#  - No color management (colors and textures are used as-is, like PixiJS).
+#  - Textures are premultiplied on upload and blended as premultiplied
+#    (ONE, ONE_MINUS_SRC_ALPHA), like PixiJS. The tint is premultiplied by
+#    the alpha, so `color * texture` stays premultiplied.
+#  - UVs follow the PixiJS convention: v = 0 is the top of the image (flipY = false).
+#  - Linear filtering, no mipmaps.
+
+ThreeBackend =
+  name: 'three'
+
+  create_renderer: (options) ->
+    THREE.ColorManagement.enabled = false
+
+    engine = new THREE.WebGLRenderer({
+      antialias:       true
+      powerPreference: 'high-performance'
+    })
+    engine.outputColorSpace = THREE.LinearSRGBColorSpace
+    engine.sortObjects      = false
+    engine.setClearColor(0xFFFFFF, 1)
+
+    new ThreeRenderer(engine, options.width, options.height)
+
+  # One texture per image (and per wrapping mode)
+  textures: new Map()
+
+  texture: (image, repeat = false) ->
+    cache = @textures.get(image)
+    @textures.set(image, cache = {}) unless cache
+
+    key = if repeat then 'repeat' else 'clamp'
+
+    cache[key] ?= do ->
+      texture = new THREE.Texture(image)
+      texture.flipY            = false
+      texture.premultiplyAlpha = true
+      texture.generateMipmaps  = false
+      texture.minFilter        = THREE.LinearFilter
+      texture.magFilter        = THREE.LinearFilter
+      texture.colorSpace       = THREE.NoColorSpace
+
+      if repeat
+        texture.wrapS = THREE.RepeatWrapping
+        texture.wrapT = THREE.RepeatWrapping
+
+      texture.needsUpdate = true
+      texture
+
+  # options: tint (0xRRGGBB), alpha (0..1), blend ('normal' or 'add')
+  material: (texture, options = {}) ->
+    material = new THREE.MeshBasicMaterial({
+      map:         texture
+      transparent: true
+      depthTest:   false
+      depthWrite:  false
+      side:        THREE.DoubleSide # mirrored sprites have reversed triangles
+    })
+
+    material.blending      = THREE.CustomBlending
+    material.blendEquation = THREE.AddEquation
+    material.blendSrc      = THREE.OneFactor
+    material.blendDst      = if options.blend == 'add' then THREE.OneFactor else THREE.OneMinusSrcAlphaFactor
+
+    ThreeBackend.set_tint(material, options.tint ? 0xFFFFFF, options.alpha ? 1)
+    material
+
+  # Premultiplied tint: rgb * alpha
+  set_tint: (material, tint, alpha) ->
+    material.color.setHex(tint).multiplyScalar(alpha)
+    material.opacity = alpha
+
+  # Unit square (0,0)-(1,1) with PixiJS-style uvs (v = 0 at the top), shared by all sprites
+  unit_quad: ->
+    @_unit_quad ?= do ->
+      geometry = new THREE.BufferGeometry()
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0,  1, 0, 0,  1, 1, 0,  0, 1, 0], 3))
+      geometry.setAttribute('uv',       new THREE.Float32BufferAttribute([0, 1,     1, 1,     1, 0,     0, 0], 2))
+      geometry.setIndex([0, 1, 2, 0, 2, 3])
+      geometry
+
+class ThreeRenderer
+
+  constructor: (engine, width, height) ->
+    @engine = engine
+    @canvas = engine.domElement
+    @gl     = engine.getContext()
+
+    @scene  = new THREE.Scene()
+    @camera = new THREE.OrthographicCamera(0, width, height, 0, -1000, 1000)
+
+    @resize(width, height)
+
+  resize: (width, height) ->
+    @engine.setSize(width, height, false) # canvas size only, CSS is managed by the page
+
+    @camera.right = width
+    @camera.top   = height
+    @camera.updateProjectionMatrix()
+
+  destroy: ->
+    @scene.traverse((object) ->
+      object.geometry?.dispose() unless object.geometry == ThreeBackend._unit_quad
+      object.material?.dispose()
+    )
+    texture.dispose() for texture in Object.values(cache) for cache from ThreeBackend.textures.values()
+    @engine.dispose()
+    @engine.forceContextLoss()
+
+  render: (stage) ->
+    if stage.object.parent != @scene
+      @scene.clear()
+      @scene.add(stage.object)
+
+    @engine.render(@scene, @camera)
+
+class ThreeNode
+
+  set_position: (x, y) ->
+    @object.position.x = x
+    @object.position.y = y
+
+  set_rotation: (angle) ->
+    @object.rotation.z = angle
+
+  set_visible: (visible) ->
+    @object.visible = visible
+
+  is_visible: ->
+    @object.visible
+
+  set_label: (label) ->
+    @label       = label
+    @object.name = label
+
+class ThreeGroup extends ThreeNode
+
+  constructor: (label) ->
+    super()
+    @object = new THREE.Group()
+    @set_label(label)
+
+  add: (child) ->
+    @object.add(child.object)
+
+  add_at: (child, index) ->
+    @object.add(child.object)
+    children = @object.children
+    children.splice(children.indexOf(child.object), 1)
+    children.splice(index, 0, child.object)
+
+  remove: (child) ->
+    @object.remove(child.object)
+
+  set_scale: (x, y) ->
+    @object.scale.set(x, y, 1)
+
+class ThreeSprite extends ThreeNode
+
+  # The group is placed on the anchor (position, rotation, mirror) and the
+  # quad inside is offset by the anchor and scaled to the sprite size.
+  constructor: (images, options) ->
+    super()
+    @textures = (ThreeBackend.texture(image) for image in images)
+    @frame    = 0
+    @anchor_x = options.anchor_x ? 0.5
+    @anchor_y = options.anchor_y ? 0.5
+
+    @material = ThreeBackend.material(@textures[0], { blend: options.blend })
+    @quad     = new THREE.Mesh(ThreeBackend.unit_quad(), @material)
+
+    @object = new THREE.Group()
+    @object.add(@quad)
+
+    @set_size(options.width ? images[0].width, options.height ? images[0].height)
+
+  set_size: (width, height) ->
+    @quad.scale.set(width, height, 1)
+    @quad.position.set(-@anchor_x * width, -@anchor_y * height, 0)
+
+  # 1 = normal, -1 = horizontally mirrored
+  set_mirror: (mirror) ->
+    @object.scale.x = mirror
+
+  set_frame: (frame) ->
+    if frame != @frame
+      @frame        = frame
+      @material.map = @textures[frame]
+
+class ThreeMesh extends ThreeNode
+
+  constructor: (images, geometry, options) ->
+    super()
+    @textures = (ThreeBackend.texture(image, true) for image in images)
+    @frame    = 0
+
+    count     = geometry.positions.length / 2
+    positions = new Float32Array(count * 3)
+    for i in [0...count]
+      positions[i * 3]     = geometry.positions[i * 2]
+      positions[i * 3 + 1] = geometry.positions[i * 2 + 1]
+
+    buffer = new THREE.BufferGeometry()
+    buffer.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    buffer.setAttribute('uv',       new THREE.BufferAttribute(new Float32Array(geometry.uvs), 2))
+    buffer.setIndex(new THREE.BufferAttribute(new Uint32Array(geometry.indices), 1))
+
+    @material = ThreeBackend.material(@textures[0], options)
+    @object   = new THREE.Mesh(buffer, @material)
+
+  set_frame: (frame) ->
+    if frame != @frame
+      @frame        = frame
+      @material.map = @textures[frame]
+
+class ThreeTiling extends ThreeNode
+
+  # Screen-sized quad whose uvs are computed like a PixiJS TilingSprite:
+  # tiles start at the top-left corner, shifted by the tile offset.
+  constructor: (images, width, height, options) ->
+    super()
+    @textures    = (ThreeBackend.texture(image, true) for image in images)
+    @frame       = 0
+    @tile_scale  = 1
+    @tile_offset = { x: 0, y: 0 }
+
+    @positions = new THREE.Float32BufferAttribute(new Float32Array(12), 3)
+    @uvs       = new THREE.Float32BufferAttribute(new Float32Array(8),  2)
+
+    buffer = new THREE.BufferGeometry()
+    buffer.setAttribute('position', @positions)
+    buffer.setAttribute('uv',       @uvs)
+    buffer.setIndex([0, 1, 2, 0, 2, 3])
+
+    @material = ThreeBackend.material(@textures[0], { tint: options.tint, blend: options.blend })
+    @object   = new THREE.Mesh(buffer, @material)
+    @object.frustumCulled = false
+
+    @set_size(width, height)
+
+  set_size: (width, height) ->
+    return if width == @width && height == @height
+
+    @width  = width
+    @height = height
+
+    # bottom-left, bottom-right, top-right, top-left
+    @positions.array.set([0, 0, 0,  width, 0, 0,  width, height, 0,  0, height, 0])
+    @positions.needsUpdate = true
+    @update_uvs()
+
+  # Size (in pixels) of one texture tile = texture size * scale
+  set_tile_scale: (scale) ->
+    @tile_scale = scale
+    @update_uvs()
+
+  # Offset (in pixels) of the tiles from the top-left corner (positive y = up)
+  set_tile_offset: (x, y) ->
+    return if x == @tile_offset.x && y == @tile_offset.y
+
+    @tile_offset.x = x
+    @tile_offset.y = y
+    @update_uvs()
+
+  set_frame: (frame) ->
+    if frame != @frame
+      @frame        = frame
+      @material.map = @textures[frame]
+      @update_uvs()
+
+  update_uvs: ->
+    return unless @width
+
+    image  = @textures[@frame].image
+    tile_w = image.width  * @tile_scale
+    tile_h = image.height * @tile_scale
+
+    # Pixels from the top-left corner (Y-down) => uvs
+    left   = (0       - @tile_offset.x) / tile_w
+    right  = (@width  - @tile_offset.x) / tile_w
+    top    = (0       + @tile_offset.y) / tile_h
+    bottom = (@height + @tile_offset.y) / tile_h
+
+    @uvs.array.set([left, bottom,  right, bottom,  right, top,  left, top])
+    @uvs.needsUpdate = true
+
+class ThreeLines extends ThreeNode
+
+  # Debug rectangles, rebuilt on each frame (clear, rect..., stroke/fill).
+  # Lines are always 1px wide (WebGL limitation).
+  constructor: (label) ->
+    super()
+    @object = new THREE.Group()
+    @rects  = []
+    @alpha  = 1
+    @set_label(label)
+
+  clear: ->
+    for child in @object.children.slice()
+      @object.remove(child)
+      child.geometry.dispose()
+      child.material.dispose()
+    @rects = []
+
+  # (x, y) is the bottom-left corner
+  rect: (x, y, width, height) ->
+    @rects.push([x, y, x + width, y + height])
+
+  fill: (color, alpha = 1) ->
+    positions = []
+    for [x0, y0, x1, y1] in @rects
+      positions.push(x0, y0, 0,  x1, y0, 0,  x1, y1, 0,  x0, y0, 0,  x1, y1, 0,  x0, y1, 0)
+
+    @add_object(THREE.Mesh, positions, color, alpha)
+
+  # options: color, alpha (width and pixel_line are ignored: always 1px)
+  stroke: (options) ->
+    positions = []
+    for [x0, y0, x1, y1] in @rects
+      positions.push(x0, y0, 0,  x1, y0, 0,   x1, y0, 0,  x1, y1, 0,
+                     x1, y1, 0,  x0, y1, 0,   x0, y1, 0,  x0, y0, 0)
+
+    @add_object(THREE.LineSegments, positions, options.color, options.alpha ? 1)
+
+  set_alpha: (alpha) ->
+    @alpha = alpha
+
+  add_object: (type, positions, color, alpha) ->
+    geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+
+    options  = { color: color, transparent: true, opacity: alpha * @alpha, depthTest: false, depthWrite: false, side: THREE.DoubleSide }
+    material = if type == THREE.Mesh then new THREE.MeshBasicMaterial(options) else new THREE.LineBasicMaterial(options)
+
+    object = new type(geometry, material)
+    object.frustumCulled = false
+    @object.add(object)
+
+ThreeBackend.Group  = ThreeGroup
+ThreeBackend.Sprite = ThreeSprite
+ThreeBackend.Mesh   = ThreeMesh
+ThreeBackend.Tiling = ThreeTiling
+ThreeBackend.Lines  = ThreeLines

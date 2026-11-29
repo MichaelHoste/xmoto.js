@@ -2,10 +2,13 @@ $.xmoto = (level_filename, options = {}) ->
   initialize = ->
     options = load_options(options)
 
-    Render.use(options.renderer)
-    renderer = await Render.create_renderer(options)
-
     window.cancelAnimationFrame(window.game_loop)
+
+    # Release the previous level's renderer (GPU memory and WebGL context)
+    window.xmoto_renderer?.destroy()
+
+    Render.use(options.renderer)
+    renderer = window.xmoto_renderer = await Render.create_renderer(options)
 
     bind_render_to_dom(renderer, options)
     main_loop(level_filename, renderer, options)
@@ -30,8 +33,8 @@ $.xmoto = (level_filename, options = {}) ->
       # Zoom
       zoom: Constants.default_scale.x # Zoom of camera
 
-      # Rendering engine ('pixi'), can also be set with ?renderer= in the URL
-      renderer: $.url().param('renderer') || 'pixi'
+      # Rendering engine ('pixi' or 'three'), can also be set with ?renderer= in the URL
+      renderer: $.url().param('renderer') || 'three'
 
       # Paths
       levels_path:  '/data/Levels'  # Path where are the levels (ex. /data/Levels/l1.lvl)

@@ -21,8 +21,8 @@ module.exports = defineConfig({
 
   expect: {
     toHaveScreenshot: {
-      threshold:         0.1,   // per-pixel color tolerance (0..1)
-      maxDiffPixelRatio: 0.001, // share of pixels allowed to differ
+      threshold:         0.1, // per-pixel color tolerance (0..1)
+      maxDiffPixelRatio: process.env.VISUAL_MAX_DIFF_RATIO ? Number(process.env.VISUAL_MAX_DIFF_RATIO) : 0.001, // share of pixels allowed to differ
     },
   },
 

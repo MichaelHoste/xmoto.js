@@ -46,6 +46,9 @@ class PixiRenderer
     @engine.resize(width, height)
     @height = height
 
+  destroy: ->
+    @engine.destroy()
+
   render: (stage) ->
     @screen.addChild(stage.engine) if stage.engine.parent != @screen
     @screen.y = @height

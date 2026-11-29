@@ -71,10 +71,11 @@ function installDeterminism() {
 
 // Load a level in test/level_loader.html and wait until it is initialized.
 // Resolves with the list of errors (uncaught exceptions / rejections).
-async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout = 30000 } = {}) {
+// XMOTO_RENDERER=pixi|three selects the rendering engine (game default otherwise).
+async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout = 30000, renderer = process.env.XMOTO_RENDERER } = {}) {
   await page.goto('/test/level_loader.html', { waitUntil: 'load' });
 
-  return page.evaluate(([level, width, height, timeout]) => new Promise((resolve) => {
+  return page.evaluate(([level, width, height, timeout, renderer]) => new Promise((resolve) => {
     const errors = [];
     window.addEventListener('error', (e) => errors.push(e.message || String(e)));
     window.addEventListener('unhandledrejection', (e) => errors.push('unhandledrejection: ' + ((e.reason && e.reason.message) || e.reason)));
@@ -83,7 +84,9 @@ async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout 
     loading.style.display = 'block'; // the game hides it once the level is initialized
 
     try {
-      $.xmoto(level, { width, height, playable: true });
+      const options = { width, height, playable: true };
+      if (renderer) options.renderer = renderer;
+      $.xmoto(level, options);
     } catch (e) {
       errors.push('throw: ' + (e.message || e));
     }
@@ -97,7 +100,7 @@ async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout 
         resolve({ errors });
       }
     }, 20);
-  }), [level, width, height, timeout]);
+  }), [level, width, height, timeout, renderer]);
 }
 
 // Draw one frame at the given clock time (ms). Physics runs 100 steps/s, so

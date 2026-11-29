@@ -39,7 +39,13 @@ class Edges
     runs = @extract_runs(@block.vertices)
 
     for run in runs
-      theme        = @edge_params(run.texture)
+      theme = @edge_params(run.texture)
+
+      # Some theme edges have no scale/depth (ex. "rock_edge"): they can't be drawn
+      if isNaN(theme.scale) || isNaN(theme.depth)
+        console.error("XMoto error: edge \"#{run.texture}\" has no scale/depth in the theme and is ignored.")
+        continue
+
       polygon      = @build_edge_polygon(@block.vertices, run, theme)
       polygon.aabb = @compute_aabb(polygon)
       @polygons.push(polygon)

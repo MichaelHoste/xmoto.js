@@ -4,7 +4,7 @@ XMoto.js
 [DEMO](http://js.xmoto.io)
 
 This project is a HTML5 Port of [XMoto](http://xmoto.tuxfamily.org/) using
-[CoffeeScript](http://coffeescript.org), [PixiJS 8.18.1](http://www.pixijs.com) and [Planck.js 1.5](https://piqnt.com/planck.js/).
+[CoffeeScript](http://coffeescript.org), [Three.js r187](https://threejs.org) and [Planck.js 1.5](https://piqnt.com/planck.js/).
 
 [![Image](http://js.xmoto.io/image.jpg)](http://js.xmoto.io)
 
@@ -129,6 +129,21 @@ times. Reference numbers are in `test/perf_baseline.json`.
 Use this link to compare screen 1/1 with original X-Moto (same zoom/resolution):
 
     http://localhost:3001/?level=943&debug=true&automatic_scale=false&manual_scale=false&default_scale.x=90&default_scale.y=-90&width=1024&height=768
+
+### Rendering
+
+All drawing goes through a thin rendering layer (`src/render/render.coffee`)
+in Y-up world coordinates, with one backend per engine:
+
+ * `three_backend.coffee`: Three.js (default)
+ * `pixi_backend.coffee`: PixiJS, kept for comparison during the migration
+   (add `?renderer=pixi` to the URL, or `XMOTO_RENDERER=pixi` for the tests)
+
+Three.js only ships ES modules, so `lib/three-0.187.0.min.js` is a global
+`THREE` build made with esbuild:
+
+    npm pack three@0.187.0 && tar xzf three-0.187.0.tgz
+    npx esbuild package/build/three.module.js --bundle --minify --format=iife --global-name=THREE --outfile=lib/three-0.187.0.min.js
 
 ### Technical informations
 
