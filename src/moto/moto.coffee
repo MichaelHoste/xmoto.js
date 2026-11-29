@@ -109,8 +109,13 @@ class Moto
 
   # Small red light at the rear of the moto: a glow (always) and a red light on
   # its surroundings (lit rendering)
+  # Blinks when the rider crashes, then turns off
+  TAILLIGHT_BLINKS      = 4    # number of blinks
+  TAILLIGHT_BLINK_STEPS = 18   # physics steps per half blink (100 steps/s)
+
   init_taillight: ->
-    @taillight_glow = Render.sprite([Render.glow('255, 20, 10')], { width: 0.9, height: 0.9, blend: 'add', lit: false })
+    # Small and a bit stretched, behind the moto: like a light trail
+    @taillight_glow = Render.sprite([Render.glow('255, 20, 10')], { width: 0.5, height: 0.32, blend: 'add', lit: false })
     @taillight_glow.set_label('taillight glow')
     @level.layers.static_level.add(@taillight_glow)
 
@@ -356,13 +361,26 @@ class Moto
       @headlight.set_intensity(if @dead then 0 else @level.lighting.headlight_intensity())
 
     if @taillight_glow
-      rear = Math2D.rotate_point({ x: -0.72 * @mirror, y: 0.1 }, part.getAngle(), part.getPosition()) # rear of the body
+      angle   = part.getAngle()
+      rear    = Math2D.rotate_point({ x: -0.88 * @mirror, y: 0.1 }, angle, part.getPosition()) # just behind the rear of the body
+      shining = @taillight_on()
+
       @taillight_glow.set_position(rear.x, rear.y)
-      @taillight_glow.set_visible(visible && !@dead)
+      @taillight_glow.set_rotation(angle)
+      @taillight_glow.set_visible(visible && shining)
 
       if @taillight
         @taillight.set_position(rear.x, rear.y)
-        @taillight.set_intensity(if @dead then 0 else 0.6 * Constants.lighting.taillight * @level.lighting.headlight_intensity())
+        @taillight.set_intensity(if shining then 0.6 * Constants.lighting.taillight * @level.lighting.headlight_intensity() else 0)
+
+  # On while riding; after a crash it blinks TAILLIGHT_BLINKS times, then stays off
+  # (timed with physics steps)
+  taillight_on: ->
+    return true unless @dead
+
+    @death_step ?= @level.physics.steps
+    half_blinks  = Math.floor((@level.physics.steps - @death_step) / TAILLIGHT_BLINK_STEPS)
+    half_blinks < 2 * TAILLIGHT_BLINKS && half_blinks % 2 == 1
 
   update_left_axle: (part, part_constants, visible) ->
     axle_thickness = 0.09

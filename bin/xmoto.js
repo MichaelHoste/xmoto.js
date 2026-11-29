@@ -4284,515 +4284,545 @@
 
   AABB = planck.AABB;
 
-  Moto = class Moto {
-    constructor(level, ghost = false) {
-      this.level = level;
-      this.assets = level.assets;
-      this.world = level.physics.world;
-      this.mirror = 1; // 1 = right-oriented, -1 = left-oriented
-      this.dead = false;
-      this.ghost = ghost;
-      this.rider = new Rider(level, this);
-    }
+  Moto = (function() {
+    var TAILLIGHT_BLINKS, TAILLIGHT_BLINK_STEPS;
 
-    destroy() {
-      this.rider.destroy();
-      // physics
-      this.world.destroyBody(this.body);
-      this.world.destroyBody(this.left_wheel);
-      this.world.destroyBody(this.right_wheel);
-      this.world.destroyBody(this.left_axle);
-      this.world.destroyBody(this.right_axle);
-      // graphics
-      this.level.layers.static_level.remove(this.body_sprite);
-      this.level.layers.static_level.remove(this.left_wheel_sprite);
-      this.level.layers.static_level.remove(this.right_wheel_sprite);
-      this.level.layers.static_level.remove(this.left_axle_sprite);
-      this.level.layers.static_level.remove(this.right_axle_sprite);
-      if (this.headlight) {
-        this.level.layers.static_level.remove(this.headlight);
+    class Moto {
+      constructor(level, ghost = false) {
+        this.level = level;
+        this.assets = level.assets;
+        this.world = level.physics.world;
+        this.mirror = 1; // 1 = right-oriented, -1 = left-oriented
+        this.dead = false;
+        this.ghost = ghost;
+        this.rider = new Rider(level, this);
       }
-      if (this.taillight) {
-        this.level.layers.static_level.remove(this.taillight);
-      }
-      if (this.taillight_glow) {
-        return this.level.layers.static_level.remove(this.taillight_glow);
-      }
-    }
 
-    load_assets() {
-      var l, len1, part, parts;
-      parts = [Constants.body, Constants.left_wheel, Constants.right_wheel, Constants.left_axle, Constants.right_axle];
-      for (l = 0, len1 = parts.length; l < len1; l++) {
-        part = parts[l];
-        if (this.ghost) {
-          this.assets.moto.push(part.ghost_texture);
+      destroy() {
+        this.rider.destroy();
+        // physics
+        this.world.destroyBody(this.body);
+        this.world.destroyBody(this.left_wheel);
+        this.world.destroyBody(this.right_wheel);
+        this.world.destroyBody(this.left_axle);
+        this.world.destroyBody(this.right_axle);
+        // graphics
+        this.level.layers.static_level.remove(this.body_sprite);
+        this.level.layers.static_level.remove(this.left_wheel_sprite);
+        this.level.layers.static_level.remove(this.right_wheel_sprite);
+        this.level.layers.static_level.remove(this.left_axle_sprite);
+        this.level.layers.static_level.remove(this.right_axle_sprite);
+        if (this.headlight) {
+          this.level.layers.static_level.remove(this.headlight);
+        }
+        if (this.taillight) {
+          this.level.layers.static_level.remove(this.taillight);
+        }
+        if (this.taillight_glow) {
+          return this.level.layers.static_level.remove(this.taillight_glow);
+        }
+      }
+
+      load_assets() {
+        var l, len1, part, parts;
+        parts = [Constants.body, Constants.left_wheel, Constants.right_wheel, Constants.left_axle, Constants.right_axle];
+        for (l = 0, len1 = parts.length; l < len1; l++) {
+          part = parts[l];
+          if (this.ghost) {
+            this.assets.moto.push(part.ghost_texture);
+          } else {
+            this.assets.moto.push(part.texture);
+          }
+        }
+        return this.rider.load_assets();
+      }
+
+      init() {
+        this.init_physics();
+        return this.init_graphics();
+      }
+
+      init_physics() {
+        this.player_start = this.level.entities.player_start;
+        this.body = this.create_body();
+        this.left_wheel = this.create_wheel(Constants.left_wheel);
+        this.right_wheel = this.create_wheel(Constants.right_wheel);
+        this.left_axle = this.create_axle(Constants.left_axle);
+        this.right_axle = this.create_axle(Constants.right_axle);
+        this.left_revolute_joint = this.create_revolute_joint(this.left_axle, this.left_wheel);
+        this.right_revolute_joint = this.create_revolute_joint(this.right_axle, this.right_wheel);
+        this.left_prismatic_joint = this.create_prismatic_joint(this.left_axle, Constants.left_suspension);
+        this.right_prismatic_joint = this.create_prismatic_joint(this.right_axle, Constants.right_suspension);
+        return this.rider.init_physics();
+      }
+
+      init_graphics() {
+        var asset_name, l, len1, part, ref, sprite, sprite_options;
+        // Body and wheels are centered on their physics body
+        sprite_options = {
+          body: {
+            width: Constants.body.texture_size.x,
+            height: Constants.body.texture_size.y
+          },
+          left_wheel: {
+            width: 2 * Constants.left_wheel.radius,
+            height: 2 * Constants.left_wheel.radius
+          },
+          right_wheel: {
+            width: 2 * Constants.right_wheel.radius,
+            height: 2 * Constants.right_wheel.radius
+          },
+          left_axle: {
+            anchor_x: 0.0 // size is computed on each update
+          },
+          right_axle: {
+            anchor_x: 0.0
+          }
+        };
+        ref = ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle'];
+        // Create and add sprites to the scene
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          part = ref[l];
+          if (this.ghost) {
+            asset_name = Constants[part].ghost_texture;
+          } else {
+            asset_name = Constants[part].texture;
+          }
+          sprite = Render.sprite([this.assets.get(asset_name)], sprite_options[part]);
+          sprite.set_label(part);
+          this[`${part}_sprite`] = sprite;
+          this.level.layers.static_level.add(sprite);
+        }
+        if (!this.ghost && this.level.lighting.headlight_intensity() > 0) {
+          this.init_headlight();
+        }
+        this.rider.init_graphics();
+        if (!this.ghost && this.level.lighting.enabled() && Constants.lighting.taillight > 0) { // glow over the rider
+          return this.init_taillight();
+        }
+      }
+
+      
+        // Spot light at the front of the moto, lighting the ground ahead
+      init_headlight() {
+        var distance;
+        // High enough in front of the level plane for its light to hit the ground
+        // (a light close to the plane would only graze it)
+        distance = this.level.camera.view_distance();
+        this.headlight = Render.spot_light({
+          height: distance * 0.3, // pixels in front of the level plane
+          reach: {
+            x: 5.0,
+            y: -1.5 // point lit on the plane
+          },
+          range: distance * 1.2, // fades out before the far parallax layers
+          angle: 28,
+          penumbra: 0.9,
+          color: 0xFFF2D0
+        });
+        this.headlight.set_label('headlight');
+        return this.level.layers.static_level.add(this.headlight);
+      }
+
+      init_taillight() {
+        // Small and a bit stretched, behind the moto: like a light trail
+        this.taillight_glow = Render.sprite([Render.glow('255, 20, 10')], {
+          width: 0.5,
+          height: 0.32,
+          blend: 'add',
+          lit: false
+        });
+        this.taillight_glow.set_label('taillight glow');
+        this.level.layers.static_level.add(this.taillight_glow);
+        if (this.level.lighting.headlight_intensity() > 0) { // same light as the headlight (strong in dark levels)
+          this.taillight = Render.point_light({
+            height: 25, // pixels in front of the level plane
+            range: this.level.camera.view_distance() * 0.25,
+            color: 0xFF2010
+          });
+          this.taillight.set_label('taillight');
+          return this.level.layers.static_level.add(this.taillight);
+        }
+      }
+
+      move(input = this.level.input) {
+        var air_density, back_force, biker_force, drag_force, moto_acceleration, object_penetration, rigidity, squared_speed, v;
+        moto_acceleration = Constants.moto_acceleration;
+        biker_force = Constants.biker_force;
+        if (!this.dead) {
+          // Accelerate
+          if (input.up) {
+            this.left_wheel.applyTorque(-this.mirror * moto_acceleration);
+          }
+          // Brakes
+          if (input.down) {
+            // block wheels
+            this.right_wheel.setAngularVelocity(0);
+            this.left_wheel.setAngularVelocity(0);
+          }
+          // Back wheeling
+          if ((input.left && this.mirror === 1) || (input.right && this.mirror === -1)) {
+            this.wheeling(biker_force);
+          }
+          // Front wheeling
+          if ((input.right && this.mirror === 1) || (input.left && this.mirror === -1)) {
+            biker_force = -biker_force * 0.8; // a bit less force for front wheeling
+            this.wheeling(biker_force);
+          }
+          if (input.space) {
+            this.flip();
+          }
+        }
+        if (!input.up && !input.down) {
+          // Engine brake
+          v = this.left_wheel.getAngularVelocity();
+          this.left_wheel.applyTorque(Math.abs(v) >= 0.2 ? -v / 10 : 0);
+          // Friction on right wheel
+          v = this.right_wheel.getAngularVelocity();
+          this.right_wheel.applyTorque(Math.abs(v) >= 0.2 ? -v / 100 : 0);
+        }
+        // Left wheel suspension
+        back_force = Constants.left_suspension.back_force;
+        rigidity = Constants.left_suspension.rigidity;
+        this.left_prismatic_joint.setMaxMotorForce(rigidity + Math.abs(rigidity * 100 * Math.pow(this.left_prismatic_joint.getJointTranslation(), 2)));
+        this.left_prismatic_joint.setMotorSpeed(-back_force * this.left_prismatic_joint.getJointTranslation());
+        // Right wheel suspension
+        back_force = Constants.right_suspension.back_force;
+        rigidity = Constants.right_suspension.rigidity;
+        this.right_prismatic_joint.setMaxMotorForce(rigidity + Math.abs(rigidity * 100 * Math.pow(this.right_prismatic_joint.getJointTranslation(), 2)));
+        this.right_prismatic_joint.setMotorSpeed(-back_force * this.right_prismatic_joint.getJointTranslation());
+        // Drag (air resistance)
+        air_density = Constants.air_density;
+        object_penetration = 0.025;
+        squared_speed = Math.pow(this.body.getLinearVelocity().x, 2);
+        drag_force = air_density * squared_speed * object_penetration;
+        this.body.setLinearDamping(drag_force);
+        // Limitation of wheel rotation speed (and by extension, of moto)
+        if (this.right_wheel.getAngularVelocity() > Constants.max_moto_speed) {
+          this.right_wheel.setAngularVelocity(Constants.max_moto_speed);
+        } else if (this.right_wheel.getAngularVelocity() < -Constants.max_moto_speed) {
+          this.right_wheel.setAngularVelocity(-Constants.max_moto_speed);
+        }
+        if (this.left_wheel.getAngularVelocity() > Constants.max_moto_speed) {
+          return this.left_wheel.setAngularVelocity(Constants.max_moto_speed);
+        } else if (this.left_wheel.getAngularVelocity() < -Constants.max_moto_speed) {
+          return this.left_wheel.setAngularVelocity(-Constants.max_moto_speed);
+        }
+      }
+
+      // # Detection of drifting
+      // rotation_speed = -(@left_wheel.getAngularVelocity()*Math.PI/180)*2*Math.PI*Constants.left_wheel.radius
+      // linear_speed   = @left_wheel.getLinearVelocity().x/10
+      // if linear_speed > 0 and rotation_speed > 1.5*linear_speed
+      //   @level.particles.create()
+      wheeling(force) {
+        var force_leg, force_torso, moto_angle;
+        moto_angle = this.mirror * this.body.getAngle();
+        this.body.applyTorque(this.mirror * force * 0.50);
+        force_torso = Math2D.rotate_point({
+          x: this.mirror * (-force),
+          y: 0
+        }, moto_angle, {
+          x: 0,
+          y: 0
+        });
+        force_torso.y = this.mirror * force_torso.y;
+        this.rider.torso.applyForce(force_torso, this.rider.torso.getWorldCenter());
+        force_leg = Math2D.rotate_point({
+          x: this.mirror * force,
+          y: 0
+        }, moto_angle, {
+          x: 0,
+          y: 0
+        });
+        force_leg.y = this.mirror * force_leg.y;
+        return this.rider.lower_leg.applyForce(force_leg, this.rider.lower_leg.getWorldCenter());
+      }
+
+      flip() {
+        if (!this.dead) {
+          return MotoFlipService.run(this);
+        }
+      }
+
+      sound_options() {
+        var position;
+        position = this.rider.torso.getPosition();
+        return {
+          pan: this.level.sounds.pan(position),
+          volume: this.level.sounds.volume(position)
+        };
+      }
+
+      create_body() {
+        var position, user_data, vertices;
+        position = {
+          x: this.player_start.x + this.mirror * Constants.body.position.x,
+          y: this.player_start.y + Constants.body.position.y
+        };
+        vertices = Constants.body.vertices.map((vertex) => {
+          return {
+            x: this.mirror * vertex.x,
+            y: vertex.y
+          };
+        });
+        user_data = {
+          name: 'moto',
+          type: this.ghost ? 'ghost' : 'player',
+          moto: this
+        };
+        return this.level.physics.create_polygon(vertices, position, 0, 'dynamic', user_data, {
+          density: Constants.body.density,
+          restitution: Constants.body.restitution,
+          friction: Constants.body.friction,
+          is_sensor: !Constants.body.collisions,
+          filter_group_index: -1 // parts of moto/rider don't collide with themselves
+        });
+      }
+
+      create_wheel(part_constants) {
+        var position, user_data;
+        position = {
+          x: this.player_start.x + this.mirror * part_constants.position.x,
+          y: this.player_start.y + part_constants.position.y
+        };
+        user_data = {
+          name: 'moto',
+          type: this.ghost ? 'ghost' : 'player',
+          moto: this
+        };
+        return this.level.physics.create_circle(part_constants.radius, position, 0, 'dynamic', user_data, {
+          density: Constants.body.density,
+          restitution: Constants.body.restitution,
+          friction: Constants.body.friction,
+          is_sensor: !Constants.body.collisions,
+          filter_group_index: -1 // parts of moto/rider don't collide with themselves
+        });
+      }
+
+      create_axle(part_constants) {
+        var position, user_data, vertices;
+        position = {
+          x: this.player_start.x + this.mirror * part_constants.position.x,
+          y: this.player_start.y + part_constants.position.y
+        };
+        vertices = part_constants.vertices.map((vertex) => {
+          return {
+            x: this.mirror * vertex.x,
+            y: vertex.y
+          };
+        });
+        user_data = {
+          name: 'moto',
+          type: this.ghost ? 'ghost' : 'player',
+          moto: this
+        };
+        return this.level.physics.create_polygon(vertices, position, 0, 'dynamic', user_data, {
+          density: part_constants.density,
+          restitution: part_constants.restitution,
+          friction: part_constants.friction,
+          is_sensor: !part_constants.collisions,
+          filter_group_index: -1 // parts of moto/rider don't collide with themselves
+        });
+      }
+
+      create_revolute_joint(axle, wheel) {
+        var joint, opts;
+        // TODO? https://piqnt.com/planck.js/docs/api/interfaces/RevoluteJointOpt.html#interface-revolutejointopt
+        opts = {};
+        //maxMotorTorque: 10 # The maximum motor torque used to achieve the desired motor speed
+        //motorSpeed:      0 # The desired motor speed. Usually in radians per second.
+        //enableMotor: true  # A flag to enable the joint motor.
+        joint = new planck.RevoluteJoint(opts, axle, wheel, wheel.getWorldCenter());
+        return this.world.createJoint(joint);
+      }
+
+      create_prismatic_joint(axle, part_constants) {
+        var angle, axis, joint, opts;
+        angle = part_constants.angle;
+        axis = {
+          x: this.mirror * angle.x,
+          y: angle.y
+        };
+        opts = {
+          enableLimit: true,
+          lowerTranslation: part_constants.lower_translation,
+          upperTranslation: part_constants.upper_translation,
+          enableMotor: true,
+          collideConnected: false
+        };
+        joint = new planck.PrismaticJoint(opts, this.body, axle, axle.getWorldCenter(), axis);
+        return this.world.createJoint(joint);
+      }
+
+      update() {
+        var visible;
+        this.aabb = this.compute_aabb();
+        if (!Constants.debug_physics) {
+          visible = this.visible();
+          this.update_wheel(this.left_wheel, Constants.left_wheel, visible);
+          this.update_wheel(this.right_wheel, Constants.right_wheel, visible);
+          this.update_left_axle(this.left_axle, Constants.left_axle, visible);
+          this.update_right_axle(this.right_axle, Constants.right_axle, visible);
+          this.update_body(this.body, Constants.body, visible);
+          return this.rider.update(visible);
+        }
+      }
+
+      update_wheel(part, part_constants, visible) {
+        var position, wheel_sprite;
+        if (part_constants.position.x < 0) {
+          wheel_sprite = this.left_wheel_sprite;
         } else {
-          this.assets.moto.push(part.texture);
+          wheel_sprite = this.right_wheel_sprite;
+        }
+        wheel_sprite.set_visible(visible);
+        if (visible) {
+          position = part.getPosition();
+          wheel_sprite.set_position(position.x, position.y);
+          wheel_sprite.set_rotation(part.getAngle());
+          return wheel_sprite.set_mirror(this.mirror);
         }
       }
-      return this.rider.load_assets();
-    }
 
-    init() {
-      this.init_physics();
-      return this.init_graphics();
-    }
-
-    init_physics() {
-      this.player_start = this.level.entities.player_start;
-      this.body = this.create_body();
-      this.left_wheel = this.create_wheel(Constants.left_wheel);
-      this.right_wheel = this.create_wheel(Constants.right_wheel);
-      this.left_axle = this.create_axle(Constants.left_axle);
-      this.right_axle = this.create_axle(Constants.right_axle);
-      this.left_revolute_joint = this.create_revolute_joint(this.left_axle, this.left_wheel);
-      this.right_revolute_joint = this.create_revolute_joint(this.right_axle, this.right_wheel);
-      this.left_prismatic_joint = this.create_prismatic_joint(this.left_axle, Constants.left_suspension);
-      this.right_prismatic_joint = this.create_prismatic_joint(this.right_axle, Constants.right_suspension);
-      return this.rider.init_physics();
-    }
-
-    init_graphics() {
-      var asset_name, l, len1, part, ref, sprite, sprite_options;
-      // Body and wheels are centered on their physics body
-      sprite_options = {
-        body: {
-          width: Constants.body.texture_size.x,
-          height: Constants.body.texture_size.y
-        },
-        left_wheel: {
-          width: 2 * Constants.left_wheel.radius,
-          height: 2 * Constants.left_wheel.radius
-        },
-        right_wheel: {
-          width: 2 * Constants.right_wheel.radius,
-          height: 2 * Constants.right_wheel.radius
-        },
-        left_axle: {
-          anchor_x: 0.0 // size is computed on each update
-        },
-        right_axle: {
-          anchor_x: 0.0
+      update_body(part, part_constants, visible) {
+        var angle, light, position, rear, shining;
+        this.body_sprite.set_visible(visible);
+        if (visible) {
+          position = part.getPosition();
+          this.body_sprite.set_position(position.x, position.y);
+          this.body_sprite.set_rotation(part.getAngle());
+          this.body_sprite.set_mirror(this.mirror);
         }
-      };
-      ref = ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle'];
-      // Create and add sprites to the scene
-      for (l = 0, len1 = ref.length; l < len1; l++) {
-        part = ref[l];
-        if (this.ghost) {
-          asset_name = Constants[part].ghost_texture;
-        } else {
-          asset_name = Constants[part].texture;
+        if (this.headlight) {
+          angle = part.getAngle();
+          light = Math2D.rotate_point({
+            x: 0.55 * this.mirror,
+            y: 0.15
+          }, angle, part.getPosition()); // front of the body
+          this.headlight.set_position(light.x, light.y);
+          this.headlight.set_rotation(angle);
+          this.headlight.set_mirror(this.mirror);
+          this.headlight.set_intensity(this.dead ? 0 : this.level.lighting.headlight_intensity());
         }
-        sprite = Render.sprite([this.assets.get(asset_name)], sprite_options[part]);
-        sprite.set_label(part);
-        this[`${part}_sprite`] = sprite;
-        this.level.layers.static_level.add(sprite);
+        if (this.taillight_glow) {
+          angle = part.getAngle();
+          rear = Math2D.rotate_point({
+            x: -0.88 * this.mirror,
+            y: 0.1
+          }, angle, part.getPosition()); // just behind the rear of the body
+          shining = this.taillight_on();
+          this.taillight_glow.set_position(rear.x, rear.y);
+          this.taillight_glow.set_rotation(angle);
+          this.taillight_glow.set_visible(visible && shining);
+          if (this.taillight) {
+            this.taillight.set_position(rear.x, rear.y);
+            return this.taillight.set_intensity(shining ? 0.6 * Constants.lighting.taillight * this.level.lighting.headlight_intensity() : 0);
+          }
+        }
       }
-      if (!this.ghost && this.level.lighting.headlight_intensity() > 0) {
-        this.init_headlight();
-      }
-      this.rider.init_graphics();
-      if (!this.ghost && this.level.lighting.enabled() && Constants.lighting.taillight > 0) { // glow over the rider
-        return this.init_taillight();
-      }
-    }
 
-    
-      // Spot light at the front of the moto, lighting the ground ahead
-    init_headlight() {
-      var distance;
-      // High enough in front of the level plane for its light to hit the ground
-      // (a light close to the plane would only graze it)
-      distance = this.level.camera.view_distance();
-      this.headlight = Render.spot_light({
-        height: distance * 0.3, // pixels in front of the level plane
-        reach: {
-          x: 5.0,
-          y: -1.5 // point lit on the plane
-        },
-        range: distance * 1.2, // fades out before the far parallax layers
-        angle: 28,
-        penumbra: 0.9,
-        color: 0xFFF2D0
-      });
-      this.headlight.set_label('headlight');
-      return this.level.layers.static_level.add(this.headlight);
-    }
+      // On while riding; after a crash it blinks TAILLIGHT_BLINKS times, then stays off
+      // (timed with physics steps)
+      taillight_on() {
+        var half_blinks;
+        if (!this.dead) {
+          return true;
+        }
+        if (this.death_step == null) {
+          this.death_step = this.level.physics.steps;
+        }
+        half_blinks = Math.floor((this.level.physics.steps - this.death_step) / TAILLIGHT_BLINK_STEPS);
+        return half_blinks < 2 * TAILLIGHT_BLINKS && half_blinks % 2 === 1;
+      }
+
+      update_left_axle(part, part_constants, visible) {
+        var axle_position, axle_thickness, texture, wheel_position;
+        axle_thickness = 0.09;
+        wheel_position = this.left_wheel.getPosition();
+        wheel_position = {
+          x: wheel_position.x - this.mirror * axle_thickness / 2.0,
+          y: wheel_position.y - 0.025
+        };
+        // Position relative to center of body
+        axle_position = {
+          x: -0.17 * this.mirror,
+          y: -0.30
+        };
+        texture = this.ghost ? part_constants.ghost_texture : part_constants.texture;
+        return this.update_axle_common(wheel_position, axle_position, axle_thickness, texture, 'left', visible);
+      }
+
+      update_right_axle(part, part_constants, visible) {
+        var axle_position, axle_thickness, texture, wheel_position;
+        axle_thickness = 0.07;
+        wheel_position = this.right_wheel.getPosition();
+        wheel_position = {
+          x: wheel_position.x + this.mirror * axle_thickness / 2.0 - this.mirror * 0.03,
+          y: wheel_position.y - 0.045
+        };
+        // Position relative to center of body
+        axle_position = {
+          x: 0.52 * this.mirror,
+          y: 0.025
+        };
+        texture = this.ghost ? part_constants.ghost_texture : part_constants.texture;
+        return this.update_axle_common(wheel_position, axle_position, axle_thickness, texture, 'right', visible);
+      }
+
+      update_axle_common(wheel_position, axle_position, axle_thickness, texture, side, visible) {
+        var angle, axle_adjusted_position, axle_sprite, body_angle, body_position, distance;
+        axle_sprite = this[`${side}_axle_sprite`];
+        axle_sprite.set_visible(visible);
+        if (visible) {
+          body_position = this.body.getPosition();
+          body_angle = this.body.getAngle();
+          // Adjusted position depending of rotation of body
+          axle_adjusted_position = Math2D.rotate_point(axle_position, body_angle, body_position);
+          // Distance
+          distance = Math2D.distance_between_points(wheel_position, axle_adjusted_position);
+          // Angle
+          angle = Math2D.angle_between_points(axle_adjusted_position, wheel_position) + this.mirror * Math.PI / 2;
+          axle_sprite.set_mirror(this.mirror);
+          axle_sprite.set_size(distance, axle_thickness);
+          axle_sprite.set_position(wheel_position.x, wheel_position.y);
+          return axle_sprite.set_rotation(angle);
+        }
+      }
+
+      // estimation of aabb of moto + rider (based on wheels and head)
+      compute_aabb() {
+        var aabb, lower1, lower2, lower3, upper1, upper2, upper3;
+        // lower position of wheels or head (in case or looping)
+        lower1 = this.left_wheel.getFixtureList().getAABB(0).lowerBound;
+        lower2 = this.right_wheel.getFixtureList().getAABB(0).lowerBound;
+        lower3 = this.rider.head.getFixtureList().getAABB(0).lowerBound;
+        // upper position of wheels or head (in case or looping)
+        upper1 = this.left_wheel.getFixtureList().getAABB(0).upperBound;
+        upper2 = this.right_wheel.getFixtureList().getAABB(0).upperBound;
+        upper3 = this.rider.head.getFixtureList().getAABB(0).upperBound;
+        aabb = new AABB();
+        aabb.lowerBound.set(Math.min(lower1.x, lower2.x, lower3.x), Math.min(lower1.y, lower2.y, lower3.y));
+        aabb.upperBound.set(Math.max(upper1.x, upper2.x, upper3.x), Math.max(upper1.y, upper2.y, upper3.y));
+        return aabb;
+      }
+
+      visible() {
+        return AABB.testOverlap(this.aabb, this.level.camera.aabb);
+      }
+
+    };
 
     // Small red light at the rear of the moto: a glow (always) and a red light on
     // its surroundings (lit rendering)
-    init_taillight() {
-      this.taillight_glow = Render.sprite([Render.glow('255, 20, 10')], {
-        width: 0.9,
-        height: 0.9,
-        blend: 'add',
-        lit: false
-      });
-      this.taillight_glow.set_label('taillight glow');
-      this.level.layers.static_level.add(this.taillight_glow);
-      if (this.level.lighting.headlight_intensity() > 0) { // same light as the headlight (strong in dark levels)
-        this.taillight = Render.point_light({
-          height: 25, // pixels in front of the level plane
-          range: this.level.camera.view_distance() * 0.25,
-          color: 0xFF2010
-        });
-        this.taillight.set_label('taillight');
-        return this.level.layers.static_level.add(this.taillight);
-      }
-    }
+    // Blinks when the rider crashes, then turns off
+    TAILLIGHT_BLINKS = 4; // number of blinks
 
-    move(input = this.level.input) {
-      var air_density, back_force, biker_force, drag_force, moto_acceleration, object_penetration, rigidity, squared_speed, v;
-      moto_acceleration = Constants.moto_acceleration;
-      biker_force = Constants.biker_force;
-      if (!this.dead) {
-        // Accelerate
-        if (input.up) {
-          this.left_wheel.applyTorque(-this.mirror * moto_acceleration);
-        }
-        // Brakes
-        if (input.down) {
-          // block wheels
-          this.right_wheel.setAngularVelocity(0);
-          this.left_wheel.setAngularVelocity(0);
-        }
-        // Back wheeling
-        if ((input.left && this.mirror === 1) || (input.right && this.mirror === -1)) {
-          this.wheeling(biker_force);
-        }
-        // Front wheeling
-        if ((input.right && this.mirror === 1) || (input.left && this.mirror === -1)) {
-          biker_force = -biker_force * 0.8; // a bit less force for front wheeling
-          this.wheeling(biker_force);
-        }
-        if (input.space) {
-          this.flip();
-        }
-      }
-      if (!input.up && !input.down) {
-        // Engine brake
-        v = this.left_wheel.getAngularVelocity();
-        this.left_wheel.applyTorque(Math.abs(v) >= 0.2 ? -v / 10 : 0);
-        // Friction on right wheel
-        v = this.right_wheel.getAngularVelocity();
-        this.right_wheel.applyTorque(Math.abs(v) >= 0.2 ? -v / 100 : 0);
-      }
-      // Left wheel suspension
-      back_force = Constants.left_suspension.back_force;
-      rigidity = Constants.left_suspension.rigidity;
-      this.left_prismatic_joint.setMaxMotorForce(rigidity + Math.abs(rigidity * 100 * Math.pow(this.left_prismatic_joint.getJointTranslation(), 2)));
-      this.left_prismatic_joint.setMotorSpeed(-back_force * this.left_prismatic_joint.getJointTranslation());
-      // Right wheel suspension
-      back_force = Constants.right_suspension.back_force;
-      rigidity = Constants.right_suspension.rigidity;
-      this.right_prismatic_joint.setMaxMotorForce(rigidity + Math.abs(rigidity * 100 * Math.pow(this.right_prismatic_joint.getJointTranslation(), 2)));
-      this.right_prismatic_joint.setMotorSpeed(-back_force * this.right_prismatic_joint.getJointTranslation());
-      // Drag (air resistance)
-      air_density = Constants.air_density;
-      object_penetration = 0.025;
-      squared_speed = Math.pow(this.body.getLinearVelocity().x, 2);
-      drag_force = air_density * squared_speed * object_penetration;
-      this.body.setLinearDamping(drag_force);
-      // Limitation of wheel rotation speed (and by extension, of moto)
-      if (this.right_wheel.getAngularVelocity() > Constants.max_moto_speed) {
-        this.right_wheel.setAngularVelocity(Constants.max_moto_speed);
-      } else if (this.right_wheel.getAngularVelocity() < -Constants.max_moto_speed) {
-        this.right_wheel.setAngularVelocity(-Constants.max_moto_speed);
-      }
-      if (this.left_wheel.getAngularVelocity() > Constants.max_moto_speed) {
-        return this.left_wheel.setAngularVelocity(Constants.max_moto_speed);
-      } else if (this.left_wheel.getAngularVelocity() < -Constants.max_moto_speed) {
-        return this.left_wheel.setAngularVelocity(-Constants.max_moto_speed);
-      }
-    }
+    TAILLIGHT_BLINK_STEPS = 18; // physics steps per half blink (100 steps/s)
 
-    // # Detection of drifting
-    // rotation_speed = -(@left_wheel.getAngularVelocity()*Math.PI/180)*2*Math.PI*Constants.left_wheel.radius
-    // linear_speed   = @left_wheel.getLinearVelocity().x/10
-    // if linear_speed > 0 and rotation_speed > 1.5*linear_speed
-    //   @level.particles.create()
-    wheeling(force) {
-      var force_leg, force_torso, moto_angle;
-      moto_angle = this.mirror * this.body.getAngle();
-      this.body.applyTorque(this.mirror * force * 0.50);
-      force_torso = Math2D.rotate_point({
-        x: this.mirror * (-force),
-        y: 0
-      }, moto_angle, {
-        x: 0,
-        y: 0
-      });
-      force_torso.y = this.mirror * force_torso.y;
-      this.rider.torso.applyForce(force_torso, this.rider.torso.getWorldCenter());
-      force_leg = Math2D.rotate_point({
-        x: this.mirror * force,
-        y: 0
-      }, moto_angle, {
-        x: 0,
-        y: 0
-      });
-      force_leg.y = this.mirror * force_leg.y;
-      return this.rider.lower_leg.applyForce(force_leg, this.rider.lower_leg.getWorldCenter());
-    }
+    return Moto;
 
-    flip() {
-      if (!this.dead) {
-        return MotoFlipService.run(this);
-      }
-    }
-
-    sound_options() {
-      var position;
-      position = this.rider.torso.getPosition();
-      return {
-        pan: this.level.sounds.pan(position),
-        volume: this.level.sounds.volume(position)
-      };
-    }
-
-    create_body() {
-      var position, user_data, vertices;
-      position = {
-        x: this.player_start.x + this.mirror * Constants.body.position.x,
-        y: this.player_start.y + Constants.body.position.y
-      };
-      vertices = Constants.body.vertices.map((vertex) => {
-        return {
-          x: this.mirror * vertex.x,
-          y: vertex.y
-        };
-      });
-      user_data = {
-        name: 'moto',
-        type: this.ghost ? 'ghost' : 'player',
-        moto: this
-      };
-      return this.level.physics.create_polygon(vertices, position, 0, 'dynamic', user_data, {
-        density: Constants.body.density,
-        restitution: Constants.body.restitution,
-        friction: Constants.body.friction,
-        is_sensor: !Constants.body.collisions,
-        filter_group_index: -1 // parts of moto/rider don't collide with themselves
-      });
-    }
-
-    create_wheel(part_constants) {
-      var position, user_data;
-      position = {
-        x: this.player_start.x + this.mirror * part_constants.position.x,
-        y: this.player_start.y + part_constants.position.y
-      };
-      user_data = {
-        name: 'moto',
-        type: this.ghost ? 'ghost' : 'player',
-        moto: this
-      };
-      return this.level.physics.create_circle(part_constants.radius, position, 0, 'dynamic', user_data, {
-        density: Constants.body.density,
-        restitution: Constants.body.restitution,
-        friction: Constants.body.friction,
-        is_sensor: !Constants.body.collisions,
-        filter_group_index: -1 // parts of moto/rider don't collide with themselves
-      });
-    }
-
-    create_axle(part_constants) {
-      var position, user_data, vertices;
-      position = {
-        x: this.player_start.x + this.mirror * part_constants.position.x,
-        y: this.player_start.y + part_constants.position.y
-      };
-      vertices = part_constants.vertices.map((vertex) => {
-        return {
-          x: this.mirror * vertex.x,
-          y: vertex.y
-        };
-      });
-      user_data = {
-        name: 'moto',
-        type: this.ghost ? 'ghost' : 'player',
-        moto: this
-      };
-      return this.level.physics.create_polygon(vertices, position, 0, 'dynamic', user_data, {
-        density: part_constants.density,
-        restitution: part_constants.restitution,
-        friction: part_constants.friction,
-        is_sensor: !part_constants.collisions,
-        filter_group_index: -1 // parts of moto/rider don't collide with themselves
-      });
-    }
-
-    create_revolute_joint(axle, wheel) {
-      var joint, opts;
-      // TODO? https://piqnt.com/planck.js/docs/api/interfaces/RevoluteJointOpt.html#interface-revolutejointopt
-      opts = {};
-      //maxMotorTorque: 10 # The maximum motor torque used to achieve the desired motor speed
-      //motorSpeed:      0 # The desired motor speed. Usually in radians per second.
-      //enableMotor: true  # A flag to enable the joint motor.
-      joint = new planck.RevoluteJoint(opts, axle, wheel, wheel.getWorldCenter());
-      return this.world.createJoint(joint);
-    }
-
-    create_prismatic_joint(axle, part_constants) {
-      var angle, axis, joint, opts;
-      angle = part_constants.angle;
-      axis = {
-        x: this.mirror * angle.x,
-        y: angle.y
-      };
-      opts = {
-        enableLimit: true,
-        lowerTranslation: part_constants.lower_translation,
-        upperTranslation: part_constants.upper_translation,
-        enableMotor: true,
-        collideConnected: false
-      };
-      joint = new planck.PrismaticJoint(opts, this.body, axle, axle.getWorldCenter(), axis);
-      return this.world.createJoint(joint);
-    }
-
-    update() {
-      var visible;
-      this.aabb = this.compute_aabb();
-      if (!Constants.debug_physics) {
-        visible = this.visible();
-        this.update_wheel(this.left_wheel, Constants.left_wheel, visible);
-        this.update_wheel(this.right_wheel, Constants.right_wheel, visible);
-        this.update_left_axle(this.left_axle, Constants.left_axle, visible);
-        this.update_right_axle(this.right_axle, Constants.right_axle, visible);
-        this.update_body(this.body, Constants.body, visible);
-        return this.rider.update(visible);
-      }
-    }
-
-    update_wheel(part, part_constants, visible) {
-      var position, wheel_sprite;
-      if (part_constants.position.x < 0) {
-        wheel_sprite = this.left_wheel_sprite;
-      } else {
-        wheel_sprite = this.right_wheel_sprite;
-      }
-      wheel_sprite.set_visible(visible);
-      if (visible) {
-        position = part.getPosition();
-        wheel_sprite.set_position(position.x, position.y);
-        wheel_sprite.set_rotation(part.getAngle());
-        return wheel_sprite.set_mirror(this.mirror);
-      }
-    }
-
-    update_body(part, part_constants, visible) {
-      var angle, light, position, rear;
-      this.body_sprite.set_visible(visible);
-      if (visible) {
-        position = part.getPosition();
-        this.body_sprite.set_position(position.x, position.y);
-        this.body_sprite.set_rotation(part.getAngle());
-        this.body_sprite.set_mirror(this.mirror);
-      }
-      if (this.headlight) {
-        angle = part.getAngle();
-        light = Math2D.rotate_point({
-          x: 0.55 * this.mirror,
-          y: 0.15
-        }, angle, part.getPosition()); // front of the body
-        this.headlight.set_position(light.x, light.y);
-        this.headlight.set_rotation(angle);
-        this.headlight.set_mirror(this.mirror);
-        this.headlight.set_intensity(this.dead ? 0 : this.level.lighting.headlight_intensity());
-      }
-      if (this.taillight_glow) {
-        rear = Math2D.rotate_point({
-          x: -0.72 * this.mirror,
-          y: 0.1
-        }, part.getAngle(), part.getPosition()); // rear of the body
-        this.taillight_glow.set_position(rear.x, rear.y);
-        this.taillight_glow.set_visible(visible && !this.dead);
-        if (this.taillight) {
-          this.taillight.set_position(rear.x, rear.y);
-          return this.taillight.set_intensity(this.dead ? 0 : 0.6 * Constants.lighting.taillight * this.level.lighting.headlight_intensity());
-        }
-      }
-    }
-
-    update_left_axle(part, part_constants, visible) {
-      var axle_position, axle_thickness, texture, wheel_position;
-      axle_thickness = 0.09;
-      wheel_position = this.left_wheel.getPosition();
-      wheel_position = {
-        x: wheel_position.x - this.mirror * axle_thickness / 2.0,
-        y: wheel_position.y - 0.025
-      };
-      // Position relative to center of body
-      axle_position = {
-        x: -0.17 * this.mirror,
-        y: -0.30
-      };
-      texture = this.ghost ? part_constants.ghost_texture : part_constants.texture;
-      return this.update_axle_common(wheel_position, axle_position, axle_thickness, texture, 'left', visible);
-    }
-
-    update_right_axle(part, part_constants, visible) {
-      var axle_position, axle_thickness, texture, wheel_position;
-      axle_thickness = 0.07;
-      wheel_position = this.right_wheel.getPosition();
-      wheel_position = {
-        x: wheel_position.x + this.mirror * axle_thickness / 2.0 - this.mirror * 0.03,
-        y: wheel_position.y - 0.045
-      };
-      // Position relative to center of body
-      axle_position = {
-        x: 0.52 * this.mirror,
-        y: 0.025
-      };
-      texture = this.ghost ? part_constants.ghost_texture : part_constants.texture;
-      return this.update_axle_common(wheel_position, axle_position, axle_thickness, texture, 'right', visible);
-    }
-
-    update_axle_common(wheel_position, axle_position, axle_thickness, texture, side, visible) {
-      var angle, axle_adjusted_position, axle_sprite, body_angle, body_position, distance;
-      axle_sprite = this[`${side}_axle_sprite`];
-      axle_sprite.set_visible(visible);
-      if (visible) {
-        body_position = this.body.getPosition();
-        body_angle = this.body.getAngle();
-        // Adjusted position depending of rotation of body
-        axle_adjusted_position = Math2D.rotate_point(axle_position, body_angle, body_position);
-        // Distance
-        distance = Math2D.distance_between_points(wheel_position, axle_adjusted_position);
-        // Angle
-        angle = Math2D.angle_between_points(axle_adjusted_position, wheel_position) + this.mirror * Math.PI / 2;
-        axle_sprite.set_mirror(this.mirror);
-        axle_sprite.set_size(distance, axle_thickness);
-        axle_sprite.set_position(wheel_position.x, wheel_position.y);
-        return axle_sprite.set_rotation(angle);
-      }
-    }
-
-    // estimation of aabb of moto + rider (based on wheels and head)
-    compute_aabb() {
-      var aabb, lower1, lower2, lower3, upper1, upper2, upper3;
-      // lower position of wheels or head (in case or looping)
-      lower1 = this.left_wheel.getFixtureList().getAABB(0).lowerBound;
-      lower2 = this.right_wheel.getFixtureList().getAABB(0).lowerBound;
-      lower3 = this.rider.head.getFixtureList().getAABB(0).lowerBound;
-      // upper position of wheels or head (in case or looping)
-      upper1 = this.left_wheel.getFixtureList().getAABB(0).upperBound;
-      upper2 = this.right_wheel.getFixtureList().getAABB(0).upperBound;
-      upper3 = this.rider.head.getFixtureList().getAABB(0).upperBound;
-      aabb = new AABB();
-      aabb.lowerBound.set(Math.min(lower1.x, lower2.x, lower3.x), Math.min(lower1.y, lower2.y, lower3.y));
-      aabb.upperBound.set(Math.max(upper1.x, upper2.x, upper3.x), Math.max(upper1.y, upper2.y, upper3.y));
-      return aabb;
-    }
-
-    visible() {
-      return AABB.testOverlap(this.aabb, this.level.camera.aabb);
-    }
-
-  };
+  }).call(this);
 
   Circle = planck.Circle;
 
