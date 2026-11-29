@@ -18,11 +18,10 @@
 //   node test/perf.js --no-effects           # without camera effects
 //   node test/perf.js --no-optimize          # without renderer optimizations (mesh merging)
 //   node test/perf.js --save                 # store results in test/perf_baseline.json
-//   XMOTO_RENDERER=pixi node test/perf.js    # renderer (default: game default)
 //
-// - Draw calls don't depend on machine speed: the most useful number when
-//   comparing two renderers (PixiJS batching can vary slightly with the
-//   GPU's number of texture units).
+// - Draw calls don't depend on machine speed: the most useful number to
+//   compare two commits. (test/perf_baseline.json also keeps the last
+//   measurements of the former PixiJS renderer, for comparison.)
 // - cpu ms   = game update + render calls (JavaScript side)
 // - frame ms = cpu ms + waiting for the GPU to finish the frame.
 //   With SwiftShader the GPU work runs on the CPU, so only compare timings
@@ -207,7 +206,7 @@ async function main() {
   const browser = await chromium.launch({ headless: true, args: args.gpu ? gpu_args : CHROMIUM_ARGS });
 
   const results = [];
-  let engine;
+  const engine  = 'three';
 
   try {
     const context = await browser.newContext({ baseURL: `http://localhost:${args.port}`, viewport: { width: 1000, height: 800 } });
@@ -224,7 +223,6 @@ async function main() {
       }
 
       const info = await page.evaluate(() => ({ blocks: window.level.blocks.blocks.length, entities: window.level.entities.list.length, layers: window.level.layers.list.length }));
-      engine = await page.evaluate(() => (window.level.renderer.scene ? 'three' : 'pixi'));
       await installMeasure(page);
 
       let measures;

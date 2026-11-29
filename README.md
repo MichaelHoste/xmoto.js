@@ -120,7 +120,8 @@ Only update the references when a visual change is intended.
 Rides 7 levels with the throttle held for 5 seconds (camera effects on, like
 in the game) and reports WebGL draw calls, CPU time and frame time. The ride
 is deterministic, so draw calls can be compared between commits and renderers.
-Reference numbers are in `test/perf_baseline.json`. Draw calls are exact;
+Reference numbers are in `test/perf_baseline.json` (with the last numbers of
+the former PixiJS renderer, for comparison). Draw calls are exact;
 timings depend on what else the machine is doing, so compare timings measured
 back to back.
 
@@ -128,7 +129,6 @@ back to back.
     yarn test:perf --gpu                 # real GPU
     yarn test:perf --scenario=path       # camera path through the level instead of a ride
     yarn test:perf --no-optimize         # without mesh merging
-    XMOTO_RENDERER=pixi yarn test:perf   # PixiJS renderer
     yarn test:perf --save                # update test/perf_baseline.json
 
 See `test/perf.js` for all the options.
@@ -142,11 +142,10 @@ Use this link to compare screen 1/1 with original X-Moto (same zoom/resolution):
 ### Rendering
 
 All drawing goes through a thin rendering layer (`src/render/render.coffee`)
-in Y-up world coordinates, with one backend per engine:
-
- * `three_backend.coffee`: Three.js (default)
- * `pixi_backend.coffee`: PixiJS, kept for comparison during the migration
-   (add `?renderer=pixi` to the URL, or `XMOTO_RENDERER=pixi` for the tests)
+in Y-up world coordinates, implemented with Three.js in
+`src/render/three_backend.coffee`. XMoto.js was first rendered with PixiJS: the
+Three.js backend reproduces its rendering (the reference screenshots of the
+visual tests were made with it, Three.js matches them within a few pixels).
 
 With Three.js, parallax layers and the sky are placed at real depths and seen
 by a perspective camera (`Constants.depth`, see `src/camera.coffee`). At rest
@@ -164,8 +163,7 @@ widen the field of view with speed. Their strength can be changed (or set to 0)
 with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
 in debug mode. They are disabled in the visual tests.
 
-With Three.js every mesh/sprite is a draw call (PixiJS batched them
-automatically), so once a level is built, consecutive blocks, edges, limits and
+With Three.js every mesh/sprite is a draw call, so once a level is built, consecutive blocks, edges, limits and
 static sprites (entities) of a layer that share textures are merged into one
 mesh (`ThreeBackend.optimize`). Tints are vertex colors, and hidden members of
 a merged mesh (culled blocks, picked strawberries) are collapsed, so visibility

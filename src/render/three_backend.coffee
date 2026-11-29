@@ -1,10 +1,11 @@
 # Three.js implementation of the rendering layer (see render.coffee).
 #
-# "Flat" mode: an orthographic camera looks at the screen in pixels (Y-up,
-# origin at the bottom-left of the canvas), and the camera/parallax layers
-# are groups with the same position/scale math as before. Rendering matches
-# the previous PixiJS renderer:
+# XMoto.js was first rendered with PixiJS, and the choices below reproduce its
+# rendering (the reference screenshots of test/visual were made with it):
 #
+#  - The screen is in pixels (Y-up, origin at the bottom-left of the canvas),
+#    seen by an orthographic camera (flat view) or a perspective camera (depth
+#    view, see set_view). Camera and parallax layers are groups.
 #  - Draw order is the order of the scene graph (painter's algorithm):
 #    `sortObjects = false`, every material is "transparent" (one render list)
 #    and depth test/write are disabled.
@@ -153,8 +154,6 @@ class ThreeRenderer
     @camera      = new THREE.OrthographicCamera(0, width, height, 0, -1000, 1000) # flat view
     @perspective = new THREE.PerspectiveCamera()                                 # depth view
     @view        = null
-
-    @supports_depth = true
 
     @resize(width, height)
 

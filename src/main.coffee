@@ -7,7 +7,6 @@ $.xmoto = (level_filename, options = {}) ->
     # Release the previous level's renderer (GPU memory and WebGL context)
     window.xmoto_renderer?.destroy()
 
-    Render.use(options.renderer)
     renderer = window.xmoto_renderer = await Render.create_renderer(options)
 
     bind_render_to_dom(renderer, options)
@@ -33,13 +32,10 @@ $.xmoto = (level_filename, options = {}) ->
       # Zoom
       zoom: Constants.default_scale.x # Zoom of camera
 
-      # Rendering engine ('pixi' or 'three'), can also be set with ?renderer= in the URL
-      renderer: $.url().param('renderer') || 'three'
-
       # Camera effects (shake, tilt, speed field of view), see Constants.camera_effects
       camera_effects: true
 
-      # Renderer optimizations once the level is built (ex. merging meshes), see Render.optimize
+      # Merge static meshes/sprites into fewer draw calls once the level is built, see Render.optimize
       optimize: true
 
       # Paths

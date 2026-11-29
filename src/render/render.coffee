@@ -1,4 +1,5 @@
-# Thin rendering layer between the game and the graphics engine.
+# Thin rendering layer between the game and the graphics engine (Three.js,
+# see three_backend.coffee). The game never uses the engine directly.
 #
 # Conventions (same as the physics world):
 #  - The Y axis points up and angles are counter-clockwise radians.
@@ -6,7 +7,7 @@
 #    of the canvas.
 #  - A texture is identified by its image (`assets.get(name)`).
 #
-# Every backend implements the same node types:
+# Node types:
 #  - Group:  container with position/scale/rotation (camera and parallax layers)
 #  - Sprite: textured rectangle with an anchor, size, mirror and animation frames
 #  - Mesh:   textured triangles with repeated texture (blocks, edges, limits)
@@ -16,60 +17,48 @@
 # All nodes have: set_position(x, y), set_rotation(angle), set_visible(bool),
 # is_visible() and a `label` (for debugging).
 #
-# Depth (backends with `renderer.supports_depth`, ignored otherwise):
+# Depth:
 #  - group.set_depth(z): distance from the screen plane in pixels (positive = toward the camera)
 #  - renderer.set_view(view): perspective camera looking at the center of the screen plane
 #    ({ fov, yaw, pitch, roll } in degrees, optional x, y offset in pixels), or null
 #    for the flat (orthographic) view
 
 Render =
-  backend: undefined
 
-  backends: ->
-    pixi:  PixiBackend
-    three: ThreeBackend
-
-  # Select the backend by name ('pixi' or 'three')
-  use: (name) ->
-    @backend = @backends()[name]
-    throw new Error("XMoto error: unknown renderer \"#{name}\"") unless @backend
-    @backend
-
-  # Resolves with a renderer: { canvas, gl, supports_depth, render(stage), resize(width, height), set_view(view), destroy() }
+  # Resolves with a renderer: { canvas, gl, render(stage), resize(width, height), set_view(view), destroy() }
   create_renderer: (options) ->
-    @backend.create_renderer(options)
+    ThreeBackend.create_renderer(options)
 
   group: (label) ->
-    new @backend.Group(label)
+    new ThreeBackend.Group(label)
 
   # images: array of images (several images = animation frames)
   # options: width, height, anchor_x, anchor_y (0..1 from bottom-left), blend ('normal' or 'add'),
   #          static (true if it never moves once the level is built: can be batched)
   sprite: (images, options = {}) ->
-    new @backend.Sprite(images, options)
+    new ThreeBackend.Sprite(images, options)
 
   # geometry: { positions: Float32Array [x0, y0, x1, y1, ...], uvs: Float32Array, indices: Uint32Array }
   # Texture is repeated outside of the [0, 1] uv range.
   # options: tint (0xRRGGBB), alpha (0..1)
   mesh: (images, geometry, options = {}) ->
-    new @backend.Mesh(images, geometry, options)
+    new ThreeBackend.Mesh(images, geometry, options)
 
   # options: tint (0xRRGGBB), blend ('normal' or 'add')
   tiling: (images, width, height, options = {}) ->
-    new @backend.Tiling(images, width, height, options)
+    new ThreeBackend.Tiling(images, width, height, options)
 
   lines: (label) ->
-    new @backend.Lines(label)
+    new ThreeBackend.Lines(label)
 
-  # Called once the level is built (engine-specific optimizations, ex. merging
-  # meshes into fewer draw calls). Nodes keep working, but meshes may no longer
-  # be hidden individually.
+  # Called once the level is built: merges static meshes/sprites into fewer
+  # draw calls. Nodes keep working as before.
   optimize: (stage) ->
-    @backend.optimize?(stage)
+    ThreeBackend.optimize(stage)
 
   # Hook for engine-specific devtools
   devtools: (stage, renderer) ->
-    @backend.devtools?(stage, renderer)
+    ThreeBackend.devtools?(stage, renderer)
 
   # Frame to display for a looping animation (times in ms, delay in seconds).
   # Some theme animations have no delay (ex. MetallicaWrecker): they stay on the first frame.

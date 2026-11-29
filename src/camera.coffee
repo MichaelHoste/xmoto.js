@@ -72,7 +72,7 @@ class Camera
   # but moving/rotating the camera now shows the real depth between layers.
 
   depth_enabled: ->
-    Constants.depth && @level.renderer.supports_depth
+    Constants.depth
 
   # Distance (pixels) between the camera and the level plane, for a field of view
   # (default: the base one, used to place the layers; effects can widen the
