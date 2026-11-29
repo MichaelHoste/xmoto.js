@@ -1,0 +1,82 @@
+[
+  {
+    "level": "l1.lvl",
+    "covers": "first level"
+  },
+  {
+    "level": "l943.lvl",
+    "covers": "README comparison with original X-Moto"
+  },
+  {
+    "level": "l1010.lvl",
+    "covers": "README demo level"
+  },
+  {
+    "level": "l14124.lvl",
+    "covers": "heavy level (135 blocks, 24435 vertices) - perf"
+  },
+  {
+    "level": "l13801.lvl",
+    "covers": "heavy level (83 blocks, 17517 vertices) - perf"
+  },
+  {
+    "level": "l12060.lvl",
+    "covers": "heavy level (328 blocks, 17406 vertices) - perf"
+  },
+  {
+    "level": "l11772.lvl",
+    "covers": "sky \"sky2\""
+  },
+  {
+    "level": "l8706.lvl",
+    "covers": "sky \"Sky3\""
+  },
+  {
+    "level": "l13524.lvl",
+    "covers": "sky \"Black\""
+  },
+  {
+    "level": "l5886.lvl",
+    "covers": "sky \"KRWNightSky\""
+  },
+  {
+    "level": "l9232.lvl",
+    "covers": "sky \"Space\""
+  },
+  {
+    "level": "l12951.lvl",
+    "covers": "sky \"Lava\""
+  },
+  {
+    "level": "l13769.lvl",
+    "covers": "sky \"Sky2Drift\""
+  },
+  {
+    "level": "l6122.lvl",
+    "covers": "sky \"fuego\""
+  },
+  {
+    "level": "l12918.lvl",
+    "covers": "layers, front_layer, layer_blocks, static_fg_blocks, animated_blocks, colored_blocks, edges, edge_materials, sky_drifted, sky_animated, sky_colored, angled, z_pos, strawberries"
+  },
+  {
+    "level": "l4278.lvl",
+    "covers": "edges, sky_animated, add_sprites, z_neg, strawberries, sized_sprites"
+  },
+  {
+    "level": "l1177.lvl",
+    "covers": "edges, sky_animated, animated_sprites, z_pos, strawberries, sized_sprites"
+  },
+  {
+    "level": "l4452.lvl",
+    "covers": "edges, sky_animated, strawberries, sized_sprites"
+  },
+  {
+    "level": "l10563.lvl",
+    "covers": "parallax layers with different x/y factors, front_layer, sky_colored"
+  },
+  {
+    "level": "l9155.lvl",
+    "covers": "parallax layers with different x/y factors, front_layer, sky_drifted, sky_animated, sky_colored"
+  }
+]

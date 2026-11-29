@@ -101,6 +101,29 @@ Load each level on a browser using Playwright and logs the failures.
 
     yarn test:levels
 
+#### Visual regression
+
+Takes 3 screenshots of 20 reference levels (`test/visual/levels.json`, picked
+to cover parallax layers, animated/drifted skies, animated blocks, edges,
+additive sprites, mirrored/rotated entities, ...) and compares them with the
+saved ones in `test/visual/screenshots/`. Time and frames are controlled by the
+test, and WebGL runs on SwiftShader (CPU), so screenshots are identical from one
+run to the next.
+
+    yarn test:visual          # compare (diffs in test/visual/report/index.html)
+    yarn test:visual:update   # save new reference screenshots
+
+Only update the references when a visual change is intended.
+
+#### Rendering performance
+
+Moves the camera through a few levels and reports WebGL draw calls and frame
+times. Reference numbers are in `test/perf_baseline.json`.
+
+    yarn test:perf            # SwiftShader (CPU WebGL)
+    yarn test:perf --gpu      # real GPU
+    yarn test:perf --save     # update test/perf_baseline.json
+
 #### Comparison with original X-Moto
 
 Use this link to compare screen 1/1 with original X-Moto (same zoom/resolution):

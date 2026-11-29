@@ -2,9 +2,13 @@
   "name": "XMoto.js",
   "private": true,
   "scripts": {
-    "test:levels": "node test/check_levels.js"
+    "test:levels": "node test/check_levels.js",
+    "test:visual": "playwright test -c test/visual",
+    "test:visual:update": "playwright test -c test/visual --update-snapshots",
+    "test:perf": "node test/perf.js"
   },
   "devDependencies": {
+    "@playwright/test": "1.61.1",
     "coffeescript": "^2.7",
     "express": "^4.17.1",
     "playwright": "^1.48"
