@@ -25,7 +25,8 @@
 
 Render =
 
-  # Resolves with a renderer: { canvas, gl, render(stage), resize(width, height), set_view(view), destroy() }
+  # Resolves with a renderer: { canvas, gl, render(stage), resize(width, height),
+  # set_view(view), set_lighting(lighting), destroy() }. options.lit: lit materials.
   create_renderer: (options) ->
     ThreeBackend.create_renderer(options)
 
@@ -40,7 +41,8 @@ Render =
 
   # geometry: { positions: Float32Array [x0, y0, x1, y1, ...], uvs: Float32Array, indices: Uint32Array }
   # Texture is repeated outside of the [0, 1] uv range.
-  # options: tint (0xRRGGBB), alpha (0..1)
+  # options: tint (0xRRGGBB), alpha (0..1), normal_map (relief strength, lit rendering only),
+  #          lit (false: not lit, ex. far parallax layers)
   mesh: (images, geometry, options = {}) ->
     new ThreeBackend.Mesh(images, geometry, options)
 
@@ -50,6 +52,12 @@ Render =
 
   lines: (label) ->
     new ThreeBackend.Lines(label)
+
+  # Spot light (lit rendering), see ThreeSpotLight
+  # options: height (pixels in front of the plane), reach { x, y } (point lit
+  # on the plane), range (pixels), angle (degrees), penumbra (0..1), color
+  spot_light: (options) ->
+    new ThreeBackend.SpotLight(options)
 
   # Called once the level is built: merges static meshes/sprites into fewer
   # draw calls. Nodes keep working as before.

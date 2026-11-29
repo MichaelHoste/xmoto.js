@@ -128,6 +128,27 @@ class Sky
 
     @center_group.add(@drift.graphics) # Just above the sky, below the game world
 
+  # Average color of the sky ({ r, g, b } 0..1, with its tint), for the fog
+  average_color: ->
+    image  = @assets.get(@sky_filenames[0])
+    canvas = document.createElement('canvas')
+    canvas.width  = 16
+    canvas.height = 16
+    context = canvas.getContext('2d', { willReadFrequently: true })
+    context.drawImage(image, 0, 0, 16, 16)
+    pixels = context.getImageData(0, 0, 16, 16).data
+
+    sum = { r: 0, g: 0, b: 0 }
+    for i in [0...pixels.length] by 4
+      sum.r += pixels[i]
+      sum.g += pixels[i + 1]
+      sum.b += pixels[i + 2]
+
+    count = pixels.length / 4
+    r: sum.r / count / 255 * @color.r / 255
+    g: sum.g / count / 255 * @color.g / 255
+    b: sum.b / count / 255 * @color.b / 255
+
   create_layer: (filenames, zoom, color, blend, frames_count, delay) ->
     images = (@assets.get(name) for name in filenames)
 

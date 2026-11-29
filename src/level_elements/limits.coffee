@@ -115,6 +115,8 @@ class Limits
         positions: positions
         uvs:       uvs
         indices:   new Uint32Array([0, 1, 2, 0, 2, 3])
+      }, {
+        normal_map: Constants.lighting.normal_maps
       })
       wall.graphic.set_label("limit (#{wall.name})")
 

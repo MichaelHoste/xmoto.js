@@ -30,6 +30,9 @@ ThreeBackend =
     engine.sortObjects      = false
     engine.setClearColor(0xFFFFFF, 1)
 
+    # Lit materials (see LIGHTING below) are chosen when the level is built
+    ThreeBackend.lit = !!options.lit
+
     new ThreeRenderer(engine, options.width, options.height)
 
   # One texture per image (and per wrapping mode)
@@ -58,9 +61,13 @@ ThreeBackend =
       texture
 
   # options: tint (0xRRGGBB), alpha (0..1), blend ('normal' or 'add'),
-  #          vertex_colors (tint and alpha come from a premultiplied rgba "color" attribute)
+  #          vertex_colors (tint and alpha come from a premultiplied rgba "color" attribute),
+  #          unlit (never lit nor fogged: sky), lit (false: not lit but fogged),
+  #          normal_map (texture, lit materials only)
   material: (texture, options = {}) ->
-    material = new THREE.MeshBasicMaterial({
+    lit = ThreeBackend.lit && !options.unlit && options.lit != false
+
+    parameters =
       map:             texture
       transparent:     true
       depthTest:       false
@@ -68,15 +75,119 @@ ThreeBackend =
       side:            THREE.DoubleSide # mirrored sprites have reversed triangles
       forceSinglePass: true             # Three.js draws transparent double-sided objects twice (back, then front faces) otherwise
       vertexColors:    !!options.vertex_colors
-    })
+      fog:             !options.unlit
+
+    if lit && options.normal_map
+      parameters.normalMap   = options.normal_map
+      parameters.normalScale = new THREE.Vector2(options.normal_scale ? 1, options.normal_scale ? 1)
+
+    material = if lit then new THREE.MeshLambertMaterial(parameters) else new THREE.MeshBasicMaterial(parameters)
 
     material.blending      = THREE.CustomBlending
     material.blendEquation = THREE.AddEquation
     material.blendSrc      = THREE.OneFactor
     material.blendDst      = if options.blend == 'add' then THREE.OneFactor else THREE.OneMinusSrcAlphaFactor
 
+    ThreeBackend.premultiplied_fog(material, options.blend == 'add') if material.fog
+
     ThreeBackend.set_tint(material, options.tint ? 0xFFFFFF, options.alpha ? 1)
     material
+
+  # LIGHTING
+  #
+  # With `lit` materials (Lambert), the scene is lit by an ambient light and a
+  # "sun" (directional light). Their intensities are set so that a flat surface
+  # (normal toward the camera) gets exactly the light of the unlit rendering:
+  # ambient + sun * cos(sun angle) = 1. Normal maps and other lights (headlight)
+  # then add relief and light on top of it.
+  #
+  # Three.js lights are physically based: a Lambert surface reflects
+  # color * intensity / PI, so intensities are multiplied by PI.
+
+  # Fog toward the fog color (atmospheric perspective), for premultiplied colors:
+  # the fog color is multiplied by the alpha (and additive materials fade out).
+  # The amount of fog is limited by `fog_max`, shared by all materials.
+  fog_max: { value: 0 }
+
+  premultiplied_fog: (material, additive) ->
+    material.onBeforeCompile = (shader) ->
+      shader.uniforms.fogMax = ThreeBackend.fog_max
+      shader.fragmentShader  = shader.fragmentShader
+        .replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\nuniform float fogMax;')
+        .replace('#include <fog_fragment>', '''
+          #ifdef USE_FOG
+            float fogFactor = smoothstep( fogNear, fogFar, vFogDepth ) * fogMax;
+            #ifdef ADDITIVE_BLENDING
+              gl_FragColor.rgb *= 1.0 - fogFactor;
+            #else
+              gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * gl_FragColor.a, fogFactor );
+            #endif
+          #endif
+        ''')
+    material.defines = { ADDITIVE_BLENDING: '' } if additive
+
+  # Normal map (tangent space) generated from an image: its brightness, stretched
+  # to the full 0..1 range (dark and bright textures get the same relief), is used
+  # as a height map. Cached per image. Texture rows go down while v goes up in the
+  # world (PixiJS convention, flipY = false): Three.js builds the tangent frame
+  # from the uvs, so the green channel follows the image rows.
+  NORMAL_MAP_STRENGTH: 2.5
+  normal_maps: new Map()
+
+  normal_map: (image) ->
+    cached = @normal_maps.get(image)
+    return cached if cached
+
+    width  = image.width
+    height = image.height
+    canvas = document.createElement('canvas')
+    canvas.width  = width
+    canvas.height = height
+    context = canvas.getContext('2d', { willReadFrequently: true })
+    context.drawImage(image, 0, 0)
+    pixels = context.getImageData(0, 0, width, height).data
+
+    heights = new Float32Array(width * height)
+    lowest  = Infinity
+    highest = -Infinity
+    for i in [0...width * height]
+      heights[i] = (0.299 * pixels[i * 4] + 0.587 * pixels[i * 4 + 1] + 0.114 * pixels[i * 4 + 2]) / 255 * pixels[i * 4 + 3] / 255
+      lowest     = Math.min(lowest,  heights[i])
+      highest    = Math.max(highest, heights[i])
+
+    range = Math.max(highest - lowest, 0.01)
+    heights[i] = (heights[i] - lowest) / range for i in [0...width * height]
+
+    data     = new Uint8Array(width * height * 4)
+    strength = @NORMAL_MAP_STRENGTH
+    for y in [0...height]
+      up   = ((y - 1 + height) % height) * width # textures repeat: wrap around
+      down = ((y + 1) % height) * width
+      row  = y * width
+      for x in [0...width]
+        left  = (x - 1 + width) % width
+        right = (x + 1) % width
+        nx = -(heights[row + right] - heights[row + left]) * strength
+        ny = -(heights[down + x]    - heights[up + x])     * strength
+        length = Math.sqrt(nx * nx + ny * ny + 1)
+
+        i = (row + x) * 4
+        data[i]     = (nx / length * 0.5 + 0.5) * 255
+        data[i + 1] = (ny / length * 0.5 + 0.5) * 255
+        data[i + 2] = (1  / length * 0.5 + 0.5) * 255
+        data[i + 3] = 255
+
+    texture = new THREE.DataTexture(data, width, height)
+    texture.wrapS           = THREE.RepeatWrapping
+    texture.wrapT           = THREE.RepeatWrapping
+    texture.minFilter       = THREE.LinearFilter
+    texture.magFilter       = THREE.LinearFilter
+    texture.generateMipmaps = false
+    texture.colorSpace      = THREE.NoColorSpace
+    texture.needsUpdate     = true
+
+    @normal_maps.set(image, texture)
+    texture
 
   # Premultiplied tint: rgb * alpha
   set_tint: (material, tint, alpha) ->
@@ -132,7 +243,26 @@ ThreeBackend =
 
   # Nodes with the same key look the same
   merge_key: (textures, options) ->
-    [(texture.uuid for texture in textures).join(','), options.blend || 'normal', !!options.vertex_colors].join('|')
+    [(texture.uuid for texture in textures).join(','), options.blend || 'normal', !!options.vertex_colors, options.normal_map?.uuid].join('|')
+
+  # Every surface is flat and faces the camera: normal (0, 0, 1) for lit
+  # materials. Triangles must face the camera too (counter-clockwise), else
+  # double-sided lit materials flip their normal.
+  normals: (count) ->
+    normals = new Float32Array(count * 3)
+    normals[i * 3 + 2] = 1 for i in [0...count]
+    new THREE.BufferAttribute(normals, 3)
+
+  # Indices with every triangle counter-clockwise (positions: x, y, z per vertex)
+  counter_clockwise: (positions, indices) ->
+    for i in [0...indices.length] by 3
+      a = indices[i] * 3
+      b = indices[i + 1] * 3
+      c = indices[i + 2] * 3
+      area = (positions[b] - positions[a]) * (positions[c + 1] - positions[a + 1]) - (positions[c] - positions[a]) * (positions[b + 1] - positions[a + 1])
+      if area < 0
+        [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]]
+    indices
 
   # Unit square (0,0)-(1,1) with PixiJS-style uvs (v = 0 at the top), shared by all sprites
   unit_quad: ->
@@ -140,6 +270,7 @@ ThreeBackend =
       geometry = new THREE.BufferGeometry()
       geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0,  1, 0, 0,  1, 1, 0,  0, 1, 0], 3))
       geometry.setAttribute('uv',       new THREE.Float32BufferAttribute([0, 1,     1, 1,     1, 0,     0, 0], 2))
+      geometry.setAttribute('normal',   ThreeBackend.normals(4))
       geometry.setIndex([0, 1, 2, 0, 2, 3])
       geometry
 
@@ -155,6 +286,10 @@ class ThreeRenderer
     @perspective = new THREE.PerspectiveCamera()                                 # depth view
     @view        = null
 
+    @ambient = new THREE.AmbientLight(0xFFFFFF, Math.PI)
+    @sun     = new THREE.DirectionalLight(0xFFFFFF, 0)
+    @scene.add(@ambient, @sun) # (only used by lit materials)
+
     @resize(width, height)
 
   resize: (width, height) ->
@@ -166,6 +301,24 @@ class ThreeRenderer
     @camera.right = width
     @camera.top   = height
     @camera.updateProjectionMatrix()
+
+  # lighting: { ambient, sun, sun_direction: { x, y, z }, fog: null or { color, near, far, max } }
+  #   ambient + sun * sun_direction.z (normalized) should be 1 for a flat surface
+  #   to look like the unlit rendering. Fog distances are from the camera, in pixels.
+  set_lighting: (lighting) ->
+    @ambient.intensity = lighting.ambient * Math.PI
+    @sun.intensity     = lighting.sun * Math.PI
+    @sun.position.set(lighting.sun_direction.x, lighting.sun_direction.y, lighting.sun_direction.z).normalize()
+
+    fog = lighting.fog
+    if fog && fog.max > 0
+      @scene.fog ?= new THREE.Fog(fog.color, fog.near, fog.far)
+      @scene.fog.color.setHex(fog.color)
+      @scene.fog.near = fog.near
+      @scene.fog.far  = fog.far
+      ThreeBackend.fog_max.value = fog.max
+    else
+      ThreeBackend.fog_max.value = 0
 
   # null = flat (orthographic) view, or { fov, yaw, pitch, roll } (degrees)
   # and optional x, y (pixels): offset of the camera and its target (shake)
@@ -211,8 +364,9 @@ class ThreeRenderer
 
   render: (stage) ->
     if stage.object.parent != @scene
-      @scene.clear()
-      @scene.add(stage.object)
+      @scene.remove(@stage) if @stage # (keeps the lights)
+      @stage = stage.object
+      @scene.add(@stage)
 
     @engine.render(@scene, if @view then @update_perspective() else @camera)
 
@@ -319,7 +473,10 @@ class ThreeSprite extends ThreeNode
       point.fromArray(positions, i * 3).applyMatrix4(matrix)
       point.toArray(positions, i * 3)
 
-    { positions: positions, uvs: geometry.attributes.uv.array, indices: geometry.index.array }
+    # Mirrored: the triangles are reversed (must stay counter-clockwise)
+    indices = ThreeBackend.counter_clockwise(positions, new Uint32Array(geometry.index.array))
+
+    { positions: positions, uvs: geometry.attributes.uv.array, indices: indices }
 
 class ThreeMesh extends ThreeNode
 
@@ -349,14 +506,19 @@ class ThreeMesh extends ThreeNode
     buffer.setAttribute('position', new THREE.BufferAttribute(positions, 3))
     buffer.setAttribute('uv',       new THREE.BufferAttribute(new Float32Array(geometry.uvs), 2))
     buffer.setAttribute('color',    new THREE.BufferAttribute(colors, 4))
-    buffer.setIndex(new THREE.BufferAttribute(new Uint32Array(geometry.indices), 1))
+    buffer.setAttribute('normal',   ThreeBackend.normals(count))
+    buffer.setIndex(new THREE.BufferAttribute(ThreeBackend.counter_clockwise(positions, new Uint32Array(geometry.indices)), 1))
 
-    @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true })
+    # Relief from normal maps (lit rendering, static textures only).
+    # options.normal_map: strength of the relief (0 = none)
+    normal_map = ThreeBackend.normal_map(images[0]) if ThreeBackend.lit && options.lit != false && options.normal_map > 0 && images.length == 1
+
+    @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true, normal_map: normal_map, normal_scale: options.normal_map, lit: options.lit })
     @object   = new THREE.Mesh(buffer, @material)
     @object.userData.node = this
 
     # Meshes never move: they can always be merged (see ThreeBackend.optimize)
-    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true })
+    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true, normal_map: normal_map })
 
   set_frame: (frame) ->
     if frame != @frame
@@ -418,6 +580,7 @@ class ThreeMergedMesh extends ThreeNode
     buffer.setAttribute('position', @positions)
     buffer.setAttribute('uv',       new THREE.BufferAttribute(uvs, 2))
     buffer.setAttribute('color',    new THREE.BufferAttribute(colors, 4)) if colors
+    buffer.setAttribute('normal',   ThreeBackend.normals(vertices))
     buffer.setIndex(new THREE.BufferAttribute(index, 1))
     buffer.computeBoundingSphere() # with every member visible (collapsed ones stay inside)
 
@@ -473,7 +636,7 @@ class ThreeTiling extends ThreeNode
     buffer.setAttribute('uv',       @uvs)
     buffer.setIndex([0, 1, 2, 0, 2, 3])
 
-    @material = ThreeBackend.material(@textures[0], { tint: options.tint, blend: options.blend })
+    @material = ThreeBackend.material(@textures[0], { tint: options.tint, blend: options.blend, unlit: true })
     @object   = new THREE.Mesh(buffer, @material)
     @object.frustumCulled = false
 
@@ -570,14 +733,37 @@ class ThreeLines extends ThreeNode
     geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
 
-    options  = { color: color, transparent: true, opacity: alpha * @alpha, depthTest: false, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }
+    options  = { color: color, transparent: true, opacity: alpha * @alpha, depthTest: false, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false }
     material = if type == THREE.Mesh then new THREE.MeshBasicMaterial(options) else new THREE.LineBasicMaterial(options)
 
     object = new type(geometry, material)
     object.frustumCulled = false
     @object.add(object)
 
+class ThreeSpotLight extends ThreeNode
+
+  # Spot light at `height` pixels in front of its position (toward the camera),
+  # lighting a point `reach` ahead (local units) on the plane. Its light fades
+  # out at `range` pixels from it (so it doesn't light far parallax layers).
+  # Only lit materials receive it.
+  constructor: (options) ->
+    super()
+    @light = new THREE.SpotLight(options.color ? 0xFFFFFF, 0, options.range, options.angle * Math.PI / 180, options.penumbra, 0)
+    @light.position.set(0, 0, options.height)
+    @light.target.position.set(options.reach.x, options.reach.y, 0)
+
+    @object = new THREE.Group()
+    @object.add(@light, @light.target)
+
+  set_intensity: (intensity) ->
+    @light.intensity = intensity * Math.PI
+
+  # 1 = toward +x, -1 = toward -x
+  set_mirror: (mirror) ->
+    @object.scale.x = mirror
+
 ThreeBackend.Group  = ThreeGroup
+ThreeBackend.SpotLight = ThreeSpotLight
 ThreeBackend.Sprite = ThreeSprite
 ThreeBackend.Mesh   = ThreeMesh
 ThreeBackend.Tiling = ThreeTiling

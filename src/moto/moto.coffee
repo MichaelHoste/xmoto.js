@@ -27,6 +27,7 @@ class Moto
     @level.layers.static_level.remove(@right_wheel_sprite)
     @level.layers.static_level.remove(@left_axle_sprite)
     @level.layers.static_level.remove(@right_axle_sprite)
+    @level.layers.static_level.remove(@headlight) if @headlight
 
   load_assets: ->
     parts = [ Constants.body, Constants.left_wheel, Constants.right_wheel,
@@ -82,7 +83,25 @@ class Moto
       @["#{part}_sprite"] = sprite
       @level.layers.static_level.add(sprite)
 
+    @init_headlight() if !@ghost && @level.lighting.headlight_intensity() > 0
+
     @rider.init_graphics()
+
+  # Spot light at the front of the moto, lighting the ground ahead
+  init_headlight: ->
+    # High enough in front of the level plane for its light to hit the ground
+    # (a light close to the plane would only graze it)
+    distance   = @level.camera.view_distance()
+    @headlight = Render.spot_light(
+      height:   distance * 0.3       # pixels in front of the level plane
+      reach:    { x: 5.0, y: -1.5 }  # point lit on the plane
+      range:    distance * 1.2       # fades out before the far parallax layers
+      angle:    28
+      penumbra: 0.9
+      color:    0xFFF2D0
+    )
+    @headlight.set_label('headlight')
+    @level.layers.static_level.add(@headlight)
 
   move: (input = @level.input) ->
     moto_acceleration = Constants.moto_acceleration
@@ -306,6 +325,15 @@ class Moto
       @body_sprite.set_position(position.x, position.y)
       @body_sprite.set_rotation(part.getAngle())
       @body_sprite.set_mirror(@mirror)
+
+    if @headlight
+      angle = part.getAngle()
+      light = Math2D.rotate_point({ x: 0.55 * @mirror, y: 0.15 }, angle, part.getPosition()) # front of the body
+
+      @headlight.set_position(light.x, light.y)
+      @headlight.set_rotation(angle)
+      @headlight.set_mirror(@mirror)
+      @headlight.set_intensity(if @dead then 0 else @level.lighting.headlight_intensity())
 
   update_left_axle: (part, part_constants, visible) ->
     axle_thickness = 0.09

@@ -17,6 +17,7 @@
 //   node test/perf.js --frames=600           # frames per level (default 300 = 5s)
 //   node test/perf.js --no-effects           # without camera effects
 //   node test/perf.js --no-optimize          # without renderer optimizations (mesh merging)
+//   node test/perf.js --no-lighting          # without lights, relief and fog
 //   node test/perf.js --save                 # store results in test/perf_baseline.json
 //
 // - Draw calls don't depend on machine speed: the most useful number to
@@ -44,7 +45,7 @@ const DEFAULT_LEVELS = [
 ];
 
 function parseArgs() {
-  const args = { levels: DEFAULT_LEVELS, frames: 300, scenario: 'ride', gpu: false, save: false, effects: true, optimize: true, port: 3102 };
+  const args = { levels: DEFAULT_LEVELS, frames: 300, scenario: 'ride', gpu: false, save: false, effects: true, optimize: true, lighting: true, port: 3102 };
   for (const arg of process.argv.slice(2)) {
     const m = arg.match(/^--([^=]+)(?:=(.*))?$/);
     if (!m) continue;
@@ -57,6 +58,7 @@ function parseArgs() {
     else if (key === 'save')       args.save     = true;
     else if (key === 'no-effects')  args.effects  = false;
     else if (key === 'no-optimize') args.optimize = false;
+    else if (key === 'no-lighting') args.lighting = false;
   }
   if (!['ride', 'path'].includes(args.scenario)) throw new Error(`unknown scenario "${args.scenario}"`);
   return args;
@@ -215,7 +217,7 @@ async function main() {
       const page = await context.newPage();
       await page.addInitScript(installDeterminism);
 
-      const { errors } = await loadLevel(page, level, { camera_effects: args.effects, optimize: args.optimize });
+      const { errors } = await loadLevel(page, level, { camera_effects: args.effects, optimize: args.optimize, lighting: args.lighting });
       if (errors.length) {
         console.log(`✗ ${level}: ${errors.join(' | ')}`);
         await page.close();
@@ -255,7 +257,7 @@ async function main() {
   }
 
   const device = args.gpu ? 'GPU' : 'SwiftShader';
-  const mode   = `${engine} / ${device} / ${args.scenario}${args.effects ? '' : ' (no effects)'}${args.optimize ? '' : ' (no optimize)'}`;
+  const mode   = `${engine} / ${device} / ${args.scenario}${args.effects ? '' : ' (no effects)'}${args.optimize ? '' : ' (no optimize)'}${args.lighting ? '' : ' (no lighting)'}`;
   console.log(`\nRendering performance: ${mode}, ${args.frames} frames per level\n`);
   console.table(results.map((r) => ({
     level:               r.level,

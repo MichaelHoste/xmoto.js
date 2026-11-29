@@ -164,8 +164,10 @@ class Camera
         effective_scale_x = z * @scale.x + (1.0 - z) * Constants.default_scale.x
         effective_scale_y = z * @scale.y + (1.0 - z) * Constants.default_scale.y
 
-        # Real depth of the layer (and its perspective compensation)
-        depth = @depth_for_parallax(z)
+        # Real depth of the layer (and its perspective compensation), from its
+        # horizontal parallax: some levels use a much smaller vertical factor to
+        # keep a layer still vertically (ex. Green Hill: x = 0.2, y = 0.02)
+        depth = @depth_for_parallax(parallax.x)
         scale_layer.set_depth(depth.z)
         scale_layer.set_scale(effective_scale_x * depth.scale, -effective_scale_y * depth.scale)
 

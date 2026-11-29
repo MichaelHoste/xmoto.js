@@ -153,6 +153,8 @@ class Blocks
     Render.mesh(images, { positions: positions, uvs: uvs, indices: indices }, {
       tint:  Render.color(color)
       alpha: color.a / 255.0
+      normal_map: Constants.lighting.normal_maps
+      lit:        !@level.layers.layer_for_block(block).parallax # far layers: no visible relief, not worth the cost
     })
 
   # One Graphic is created in each block layer (parallax or static)

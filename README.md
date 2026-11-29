@@ -163,6 +163,20 @@ widen the field of view with speed. Their strength can be changed (or set to 0)
 with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
 in debug mode. They are disabled in the visual tests.
 
+The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):
+
+ * An ambient light and a "sun" from the upper-left add up, on a flat surface,
+   to exactly the light of the unlit rendering, so levels keep their look.
+ * Block, edge and limit textures get relief from normal maps generated at
+   load time (texture brightness used as height).
+ * The moto has a headlight, strong in dark levels and subtle in bright ones.
+ * Far parallax layers fade toward the average color of the sky (fog).
+
+Try `?level=5886` (night) and `?level=943` (day). Each effect has a strength in
+debug mode (`lighting.normal_maps`, `lighting.headlight`, `lighting.fog`,
+`lighting.ambient`), or `lighting.enabled=false`. Lighting is off in the
+visual tests (`VISUAL_LIGHTING` enables it with overrides).
+
 With Three.js every mesh/sprite is a draw call, so once a level is built, consecutive blocks, edges, limits and
 static sprites (entities) of a layer that share textures are merged into one
 mesh (`ThreeBackend.optimize`). Tints are vertex colors, and hidden members of
