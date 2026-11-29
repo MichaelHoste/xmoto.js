@@ -40,6 +40,9 @@ $.xmoto = (level_filename, options = {}) ->
       # Merge static meshes/sprites into fewer draw calls once the level is built, see Render.optimize
       optimize: true
 
+      # 2.5D blocks with side walls, see Constants.extrude
+      extrude: true
+
       # Lights, relief and fog, see Constants.lighting (true, false, or an object
       # overriding Constants.lighting, ex. { fog: 0 })
       lighting: true

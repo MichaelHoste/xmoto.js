@@ -128,6 +128,36 @@ class Blocks
 
       @level.layers.layer_for_block(block).add(block.graphics)
 
+      if @extruded(block)
+        block.walls = @build_walls(block)
+        block.walls.set_label("#{block.id} (walls)")
+        @level.layers.walls.add(block.walls)
+
+  # 2.5D: blocks of the level plane (not far parallax layers) get side walls
+  # going back, seen when the camera turns (and near the screen borders)
+  extruded: (block) ->
+    @level.options.extrude != false && Constants.extrude.enabled && Constants.depth &&
+      !@level.layers.layer_for_block(block).parallax
+
+  build_walls: (block) ->
+    texture_names = if block.frames_count then block.texture_names else [block.texture_name]
+    images        = (@assets.get(name) for name in texture_names)
+
+    contour = new Float32Array(block.vertices.length * 2)
+    for vertex, i in block.vertices
+      contour[i * 2]     = vertex.absolute_x
+      contour[i * 2 + 1] = vertex.absolute_y
+
+    color = block.usetexture.color
+
+    Render.walls(images, contour, {
+      depth:           Constants.extrude.depth
+      uv_scale:        block.usetexture.scale * 64.0 / images[0].width # same as the front
+      pixels_per_unit: Constants.default_scale.x
+      tint:            Render.color(color)
+      alpha:           color.a / 255.0
+    })
+
   # Every block (static or animated) is rendered as a Mesh (faster!).
   # Animated blocks switch between frame textures
   build_mesh: (block) ->
@@ -180,10 +210,12 @@ class Blocks
 
       for block in @blocks
         block.graphics.set_visible(@visible(block))
+        block.walls?.set_visible(block.graphics.is_visible())
         block.edges.update()
 
         if block.frames_count && block.graphics.is_visible()
           @update_animation(block, now)
+          block.walls?.set_frame(block.graphics.frame)
 
     if Constants.debug_culling
       @draw_debug_culling()

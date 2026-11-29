@@ -166,6 +166,12 @@ widen the field of view with speed. Their strength can be changed (or set to 0)
 with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
 in debug mode. They are disabled in the visual tests.
 
+Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
+`THREE.ExtrudeGeometry` go back from each block (40 px), so turning the camera
+shows their thickness (top of the ground, sides of the platforms). The walls are
+drawn before every front face, and far parallax layers stay flat. Disable it in
+debug mode with `extrude.enabled=false`; it is off in the visual tests.
+
 The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):
 
  * An ambient light and a "sun" from the upper-left add up, on a flat surface,

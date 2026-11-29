@@ -54,6 +54,12 @@ Render =
   lines: (label) ->
     new ThreeBackend.Lines(label)
 
+  # Side walls of a polygon extruded toward the back (2.5D blocks), see ThreeWalls
+  # contour: Float32Array [x0, y0, x1, y1, ...] (world units)
+  # options: depth (pixels), uv_scale, pixels_per_unit, tint, alpha
+  walls: (images, contour, options = {}) ->
+    new ThreeBackend.Walls(images, contour, options)
+
   # Spot light (lit rendering), see ThreeSpotLight
   # options: height (pixels in front of the plane), reach { x, y } (point lit
   # on the plane), range (pixels), angle (degrees), penumbra (0..1), color

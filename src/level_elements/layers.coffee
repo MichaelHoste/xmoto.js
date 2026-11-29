@@ -48,6 +48,7 @@ class Layers
 
   # Static level layers
   init_static_layers: ->
+    @walls             = Render.group('walls')      # side walls of 2.5D blocks: behind every front face
     @static_background = Render.group('background') # entity.z < 0 or blocks with background="true"
     @static_level      = Render.group('level')      # entity.z = 0 or blocks with classic blocks
     @static_foreground = Render.group('foreground') # entity.z > 0 or blocks with islayer="true" and no layerid
@@ -86,6 +87,7 @@ class Layers
 
     @level.stage.add(@scale_layer)
     @scale_layer.add(@translate_layer)
+    @translate_layer.add(@walls)
     @translate_layer.add(@static_background)
     @translate_layer.add(@static_level)
     @translate_layer.add(@static_foreground)

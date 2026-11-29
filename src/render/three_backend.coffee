@@ -236,7 +236,7 @@ ThreeBackend =
 
     for node in nodes
       node.object.parent = null
-      node.object.geometry.dispose() if node instanceof ThreeMesh # (sprites share the unit quad)
+      node.object.geometry.dispose() unless node instanceof ThreeSprite # (sprites share the unit quad)
       node.merged_into = merged
 
     merged
@@ -530,6 +530,82 @@ class ThreeMesh extends ThreeNode
     geometry = @object.geometry
     { positions: geometry.attributes.position.array, uvs: geometry.attributes.uv.array, colors: geometry.attributes.color.array, indices: geometry.index.array }
 
+# Side walls of an extruded polygon (2.5D blocks), going back from the level
+# plane (z = 0) to z = -depth (pixels). Built with THREE.ExtrudeGeometry: only
+# its side walls are kept, the front of the block is its usual mesh.
+#
+# The texture continues on the walls with the same world-space uvs (u along the
+# wall, v along its depth). Walls are a bit darker than the front, so they stand
+# out even without lighting. Like meshes, walls can be merged.
+class ThreeWalls extends ThreeNode
+
+  WALL_SHADE = 0.7
+
+  # contour: Float32Array [x0, y0, x1, y1, ...] (world units)
+  # options: depth (pixels), uv_scale (uvs per world unit), pixels_per_unit (for
+  #          uvs along the depth), tint, alpha, blend
+  constructor: (images, contour, options) ->
+    super()
+    @textures = (ThreeBackend.texture(image, true) for image in images)
+    @frame    = 0
+
+    points = (new THREE.Vector2(contour[i], contour[i + 1]) for i in [0...contour.length] by 2)
+    depth  = options.depth
+    scale  = options.uv_scale
+    z_scale = scale / options.pixels_per_unit
+
+    uv_generator =
+      generateTopUV: -> [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] # caps are dropped
+      generateSideWallUV: (geometry, vertices, a, b, c, d) ->
+        # Like THREE's WorldUVGenerator: u follows the main direction of the wall
+        horizontal = Math.abs(vertices[a * 3 + 1] - vertices[b * 3 + 1]) < Math.abs(vertices[a * 3] - vertices[b * 3])
+        axis = if horizontal then 0 else 1
+        (new THREE.Vector2(vertices[i * 3 + axis] * scale, vertices[i * 3 + 2] * z_scale) for i in [a, b, c, d])
+
+    extruded = new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: depth, steps: 1, bevelEnabled: false, UVGenerator: uv_generator })
+    extruded.translate(0, 0, -depth)
+
+    walls = extruded.groups[1] # [0]: front and back caps, [1]: side walls
+    start = walls.start
+    count = walls.count
+
+    positions = extruded.attributes.position.array.slice(start * 3, (start + count) * 3)
+    normals   = extruded.attributes.normal.array.slice(start * 3, (start + count) * 3)
+    uvs       = extruded.attributes.uv.array.slice(start * 2, (start + count) * 2)
+    extruded.dispose()
+
+    alpha  = options.alpha ? 1
+    tint   = new THREE.Color(options.tint ? 0xFFFFFF).multiplyScalar(alpha * WALL_SHADE)
+    colors = new Float32Array(count * 4)
+    for i in [0...count]
+      colors[i * 4]     = tint.r
+      colors[i * 4 + 1] = tint.g
+      colors[i * 4 + 2] = tint.b
+      colors[i * 4 + 3] = alpha
+
+    buffer = new THREE.BufferGeometry()
+    buffer.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    buffer.setAttribute('normal',   new THREE.BufferAttribute(normals, 3))
+    buffer.setAttribute('uv',       new THREE.BufferAttribute(uvs, 2))
+    buffer.setAttribute('color',    new THREE.BufferAttribute(colors, 4))
+    buffer.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: count }, (_, i) -> i), 1))
+
+    @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true })
+    @object   = new THREE.Mesh(buffer, @material)
+    @object.userData.node = this
+
+    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true }) + '|walls'
+
+  set_frame: (frame) ->
+    if frame != @frame
+      @frame        = frame
+      @material.map = @textures[frame]
+      @merged_into?.set_frame(frame)
+
+  merge_data: ->
+    geometry = @object.geometry
+    { positions: geometry.attributes.position.array, uvs: geometry.attributes.uv.array, colors: geometry.attributes.color.array, normals: geometry.attributes.normal.array, indices: geometry.index.array }
+
 # One mesh made of several sprites/meshes with the same merge key, consecutive
 # in draw order. The merged nodes stay usable by the game but are no longer
 # drawn: their animation frame and visibility changes are forwarded here.
@@ -580,7 +656,11 @@ class ThreeMergedMesh extends ThreeNode
     buffer.setAttribute('position', @positions)
     buffer.setAttribute('uv',       new THREE.BufferAttribute(uvs, 2))
     buffer.setAttribute('color',    new THREE.BufferAttribute(colors, 4)) if colors
-    buffer.setAttribute('normal',   ThreeBackend.normals(vertices))
+    normals = ThreeBackend.normals(vertices) # (0, 0, 1) unless the members have their own (walls)
+    for data, i in datas when data.normals
+      normals.array.set(data.normals, @ranges.get(members[i]).start * 3)
+
+    buffer.setAttribute('normal',   normals)
     buffer.setIndex(new THREE.BufferAttribute(index, 1))
     buffer.computeBoundingSphere() # with every member visible (collapsed ones stay inside)
 
@@ -779,6 +859,7 @@ class ThreePointLight extends ThreeNode
 
 ThreeBackend.Group  = ThreeGroup
 ThreeBackend.PointLight = ThreePointLight
+ThreeBackend.Walls  = ThreeWalls
 ThreeBackend.SpotLight = ThreeSpotLight
 ThreeBackend.Sprite = ThreeSprite
 ThreeBackend.Mesh   = ThreeMesh
