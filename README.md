@@ -4,7 +4,7 @@ XMoto.js
 [DEMO](http://js.xmoto.io)
 
 This project is a HTML5 Port of [XMoto](http://xmoto.tuxfamily.org/) using
-[CoffeeScript](http://coffeescript.org), [PixiJS 8.18.1](http://www.pixijs.com) and [Planck.js 1.5](https://piqnt.com/planck.js/).
+[CoffeeScript](http://coffeescript.org), [Three.js r187](https://threejs.org) and [Planck.js 1.5](https://piqnt.com/planck.js/).
 
 [![Image](http://js.xmoto.io/image.jpg)](http://js.xmoto.io)
 
@@ -101,11 +101,79 @@ Load each level on a browser using Playwright and logs the failures.
 
     yarn test:levels
 
+#### Visual regression
+
+Takes 3 screenshots of 20 reference levels (`test/visual/levels.json`, picked
+to cover parallax layers, animated/drifted skies, animated blocks, edges,
+additive sprites, mirrored/rotated entities, ...) and compares them with the
+saved ones in `test/visual/screenshots/`. Time and frames are controlled by the
+test, and WebGL runs on SwiftShader (CPU), so screenshots are identical from one
+run to the next.
+
+    yarn test:visual          # compare (diffs in test/visual/report/index.html)
+    yarn test:visual:update   # save new reference screenshots
+
+Only update the references when a visual change is intended.
+
+#### Rendering performance
+
+Rides 7 levels with the throttle held for 5 seconds (camera effects on, like
+in the game) and reports WebGL draw calls, CPU time and frame time. The ride
+is deterministic, so draw calls can be compared between commits and renderers.
+Reference numbers are in `test/perf_baseline.json` (with the last numbers of
+the former PixiJS renderer, for comparison). Draw calls are exact;
+timings depend on what else the machine is doing, so compare timings measured
+back to back.
+
+    yarn test:perf                       # SwiftShader (CPU WebGL)
+    yarn test:perf --gpu                 # real GPU
+    yarn test:perf --scenario=path       # camera path through the level instead of a ride
+    yarn test:perf --no-optimize         # without mesh merging
+    yarn test:perf --save                # update test/perf_baseline.json
+
+See `test/perf.js` for all the options.
+
 #### Comparison with original X-Moto
 
 Use this link to compare screen 1/1 with original X-Moto (same zoom/resolution):
 
     http://localhost:3001/?level=943&debug=true&automatic_scale=false&manual_scale=false&default_scale.x=90&default_scale.y=-90&width=1024&height=768
+
+### Rendering
+
+All drawing goes through a thin rendering layer (`src/render/render.coffee`)
+in Y-up world coordinates, implemented with Three.js in
+`src/render/three_backend.coffee`. XMoto.js was first rendered with PixiJS: the
+Three.js backend reproduces its rendering (the reference screenshots of the
+visual tests were made with it, Three.js matches them within a few pixels).
+
+With Three.js, parallax layers and the sky are placed at real depths and seen
+by a perspective camera (`Constants.depth`, see `src/camera.coffee`). At rest
+it looks exactly like the flat rendering; rotating the camera shows the depth
+between layers. Try it with the debug parameters:
+
+    http://localhost:3001/?level=943&debug=true&camera.yaw=-30
+    http://localhost:3001/?level=943&debug=true&camera.pitch=25
+    http://localhost:3001/?level=943&debug=true&camera.roll=12&camera.yaw=15
+    http://localhost:3001/?level=943&debug=true&depth=false
+
+On top of that, camera effects (`src/camera_effects.coffee`) shake the camera
+on hard landings and crashes, tilt it a few degrees with the moto velocity and
+widen the field of view with speed. Their strength can be changed (or set to 0)
+with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
+in debug mode. They are disabled in the visual tests.
+
+With Three.js every mesh/sprite is a draw call, so once a level is built, consecutive blocks, edges, limits and
+static sprites (entities) of a layer that share textures are merged into one
+mesh (`ThreeBackend.optimize`). Tints are vertex colors, and hidden members of
+a merged mesh (culled blocks, picked strawberries) are collapsed, so visibility
+stays exact.
+
+Three.js only ships ES modules, so `lib/three-0.187.0.min.js` is a global
+`THREE` build made with esbuild:
+
+    npm pack three@0.187.0 && tar xzf three-0.187.0.tgz
+    npx esbuild package/build/three.module.js --bundle --minify --format=iife --global-name=THREE --outfile=lib/three-0.187.0.min.js
 
 ### Technical informations
 

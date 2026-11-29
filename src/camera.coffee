@@ -2,6 +2,11 @@ AABB = planck.AABB
 
 class Camera
 
+  # Parallax factors are clamped to place layers at a finite depth: 0.05 is 19x
+  # farther than the level plane, 5 is 80% of the way from the plane to the camera.
+  MIN_PARALLAX = 0.05
+  MAX_PARALLAX = 5.0
+
   constructor: (level) ->
     @level   = level
     @options = level.options
@@ -18,15 +23,17 @@ class Camera
 
     @aabb = new AABB()
 
+    @effects = new CameraEffects(this) # shake, tilt, speed field of view (depth view only)
+    @view    = null                    # current perspective view (null = flat)
+
   init: ->
     if Constants.manual_scale
       @init_scroll()
 
     if Constants.debug_culling
-      @culling = new PIXI.Graphics()
-      @culling.label = 'culling (window)'
-      @culling.alpha = 0.2
-      @level.layers.translate_layer.addChild(@culling)
+      @culling = Render.lines('culling (window)')
+      @culling.set_alpha(0.2)
+      @level.layers.translate_layer.add(@culling)
 
     @compute_aabb()
 
@@ -47,9 +54,77 @@ class Camera
       @translate.x = @translate.x * 0.97 + velocity.x/3.0 * 0.03
       @translate.y = @translate.y * 0.99 + velocity.y/3.0 * 0.01
 
+    @effects.step(@level.physics.step_ms / 1000.0) if @depth_enabled()
+
     @compute_aabb()
 
+  # DEPTH (Three.js)
+  #
+  # The level plane (z = 0) is seen by a perspective camera at `view_distance`.
+  # A layer moving at `parallax` times the camera speed is placed at the depth
+  # where perspective gives this exact parallax:
+  #
+  #   z = distance * (1 - 1 / parallax)   (parallax < 1 => behind, > 1 => in front)
+  #
+  # and scaled by (distance - z) / distance around the screen center, so that it
+  # keeps its size on screen. With the camera at rest, the result is identical
+  # to the flat rendering (parallax still comes from the layer positions below),
+  # but moving/rotating the camera now shows the real depth between layers.
+
+  depth_enabled: ->
+    Constants.depth
+
+  # Distance (pixels) between the camera and the level plane, for a field of view
+  # (default: the base one, used to place the layers; effects can widen the
+  # actual field of view, which moves the camera closer: dolly zoom)
+  view_distance: (fov = Constants.camera.fov) ->
+    (@options.height / 2) / Math.tan(fov / 2 * Math.PI / 180)
+
+  # Perspective view of this frame: base camera + effects (null = flat).
+  # Called once per frame, before the elements are updated.
+  update_view: ->
+    @view = if @depth_enabled() then @effects.view() else null
+
+  view_angles: ->
+    return 0 unless @view
+    Math.abs(@view.yaw) + Math.abs(@view.pitch) + Math.abs(@view.roll)
+
+  # { z, scale } of a layer moving at `parallax` times the camera speed
+  depth_for_parallax: (parallax) ->
+    return { z: 0, scale: 1 } unless @depth_enabled()
+
+    parallax = Math.min(Math.max(parallax, MIN_PARALLAX), MAX_PARALLAX)
+    distance = @view_distance()
+    z        = distance * (1 - 1 / parallax)
+
+    { z: z, scale: (distance - z) / distance }
+
+  # Margin (in the layer's pixels, on each side of the screen) needed by a
+  # screen-sized layer at `depth` (the sky) to fill the view of a rotated or
+  # shaken camera.
+  screen_margin: (depth) ->
+    return 0 unless @view
+
+    distance   = @view_distance(@view.fov)
+    half_diag  = Math.sqrt(@options.width * @options.width + @options.height * @options.height) / 2
+    view_angle = Math.min(Math.atan(half_diag / distance) + @view_angles() * Math.PI / 180, 85 * Math.PI / 180)
+    margin     = distance * Math.tan(view_angle) - Math.min(@options.width, @options.height) / 2
+    margin    += Math.abs(@view.x) + Math.abs(@view.y)
+
+    # The layer looks smaller when the camera is closer than the base distance (wider field of view)
+    on_screen_scale = distance / (distance - depth.z) * depth.scale
+    margin / on_screen_scale
+
+  # A rotated camera (or a wider field of view) sees more of the level: grow the culling AABBs
+  view_margin: ->
+    return 1.0 unless @view
+
+    fov_ratio = Math.tan(@view.fov / 2 * Math.PI / 180) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180)
+    (1.0 + Math.min(2.0, @view_angles() / 15.0)) * Math.max(1.0, fov_ratio)
+
   update: ->
+    @level.renderer.set_view(@view)
+
     if Constants.debug_physics
       ctx = @level.debug_ctx
 
@@ -65,27 +140,22 @@ class Camera
     else
       t = @target()
 
-      @level.layers.scale_layer.x = @options.width  / 2
-      @level.layers.scale_layer.y = @options.height / 2
-
-      @level.layers.scale_layer.scale.x = @scale.x
-      @level.layers.scale_layer.scale.y = -@scale.y
-
-      @level.layers.translate_layer.x = -t.x
-      @level.layers.translate_layer.y = t.y
+      # Screen center, zoom, then camera target at the center
+      @level.layers.scale_layer.set_position(@options.width / 2, @options.height / 2)
+      @level.layers.scale_layer.set_scale(@scale.x, -@scale.y)
+      @level.layers.translate_layer.set_position(-t.x, -t.y)
 
       # Containers for parallax scale/translate transforms
       delta_x     = 5 # Special delta so that x parallax is exactly the same as original XMOTO
       level_left  = @level.limits.player.left + delta_x
       level_top   = @level.limits.player.top
-      aabb_factor = if Constants.debug_culling then 0.6 else 1.0
+      aabb_factor = (if Constants.debug_culling then 0.6 else 1.0) * @view_margin()
 
       for parallax, i in @level.layers.list
         scale_layer     = @level.layers.parallax_scale_layers[i]
         translate_layer = @level.layers.parallax_translate_layers[i]
 
-        scale_layer.x = @options.width  / 2
-        scale_layer.y = @options.height / 2
+        scale_layer.set_position(@options.width / 2, @options.height / 2)
 
         # Blend between the camera's current scale and the default scale based on
         # parallax depth (z). z=1 (parallax=1,1) follows the camera zoom like the
@@ -94,25 +164,28 @@ class Camera
         effective_scale_x = z * @scale.x + (1.0 - z) * Constants.default_scale.x
         effective_scale_y = z * @scale.y + (1.0 - z) * Constants.default_scale.y
 
-        scale_layer.scale.x =  effective_scale_x
-        scale_layer.scale.y = -effective_scale_y
+        # Real depth of the layer (and its perspective compensation)
+        depth = @depth_for_parallax(z)
+        scale_layer.set_depth(depth.z)
+        scale_layer.set_scale(effective_scale_x * depth.scale, -effective_scale_y * depth.scale)
 
         # Half-viewport in this parallax layer's world coords, derived from its
         # effective scale (NOT the default scale — each layer has its own zoom).
         half_w = @options.width  / (2.0 * effective_scale_x)
         half_h = @options.height / (2.0 * Math.abs(effective_scale_y))
 
+        # Centre of the parallax viewport, in world coords.
         # Anchored to the level's top-left corner so that parallax=1 matches the
-        # main level (translate=(-t.x, t.y)) and parallax=0 stays frozen there.
+        # main level (centre = target) and parallax=0 stays frozen there.
         # The Y has an extra (1-parallax.y) * half_h correction because parallax
         # layers anchor at the viewport TOP edge, not its centre.
-        translate_layer.x = -(level_left + parallax.x * (t.x - level_left))
-        translate_layer.y =   level_top  + parallax.y * (t.y - level_top) - half_h * (1.0 - parallax.y)
+        cx = level_left + parallax.x * (t.x - level_left)
+        cy = level_top  + parallax.y * (t.y - level_top) - half_h * (1.0 - parallax.y)
+
+        translate_layer.set_position(-cx, -cy)
 
         # Per-layer AABB in world coords, used by blocks/edges for visibility culling.
         # Centre matches the parallax viewport centre; size matches its effective scale.
-        cx = -translate_layer.x
-        cy =  translate_layer.y
         hw = half_w * aabb_factor
         hh = half_h * aabb_factor
 
@@ -128,9 +201,7 @@ class Camera
         @culling.clear()
         @culling.rect(-size_x/2, -size_y/2, size_x, size_y)
         @culling.fill(0x333333)
-
-        @culling.x = t.x
-        @culling.y = -t.y
+        @culling.set_position(t.x, t.y)
 
   # must be something with x and y values
   target: ->
@@ -177,7 +248,7 @@ class Camera
     container.addEventListener('mousewheel',     scroll, false)
 
   compute_aabb: ->
-    factor = if Constants.debug_culling then 0.6 else 1.0
+    factor = (if Constants.debug_culling then 0.6 else 1.0) * @view_margin()
 
     size_x =   @options.width  * factor / @scale.x
     size_y = - @options.height * factor / @scale.y

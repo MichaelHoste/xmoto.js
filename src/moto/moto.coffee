@@ -22,11 +22,11 @@ class Moto
     @world.destroyBody(@right_axle)
 
     # graphics
-    @level.layers.static_level.removeChild(@body_sprite)
-    @level.layers.static_level.removeChild(@left_wheel_sprite)
-    @level.layers.static_level.removeChild(@right_wheel_sprite)
-    @level.layers.static_level.removeChild(@left_axle_sprite)
-    @level.layers.static_level.removeChild(@right_axle_sprite)
+    @level.layers.static_level.remove(@body_sprite)
+    @level.layers.static_level.remove(@left_wheel_sprite)
+    @level.layers.static_level.remove(@right_wheel_sprite)
+    @level.layers.static_level.remove(@left_axle_sprite)
+    @level.layers.static_level.remove(@right_axle_sprite)
 
   load_assets: ->
     parts = [ Constants.body, Constants.left_wheel, Constants.right_wheel,
@@ -61,6 +61,14 @@ class Moto
     @rider.init_physics()
 
   init_graphics: ->
+    # Body and wheels are centered on their physics body
+    sprite_options =
+      body:        { width: Constants.body.texture_size.x,     height: Constants.body.texture_size.y     }
+      left_wheel:  { width: 2 * Constants.left_wheel.radius,  height: 2 * Constants.left_wheel.radius  }
+      right_wheel: { width: 2 * Constants.right_wheel.radius, height: 2 * Constants.right_wheel.radius }
+      left_axle:   { anchor_x: 0.0 } # size is computed on each update
+      right_axle:  { anchor_x: 0.0 }
+
     # Create and add sprites to the scene
     for part in ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle']
       if @ghost
@@ -68,27 +76,11 @@ class Moto
       else
         asset_name = Constants[part].texture
 
-      @["#{part}_sprite"]       = PIXI.Sprite.from(@assets.get_url(asset_name))
-      @["#{part}_sprite"].label = part
-      @level.layers.static_level.addChild(@["#{part}_sprite"])
+      sprite = Render.sprite([@assets.get(asset_name)], sprite_options[part])
+      sprite.set_label(part)
 
-    # Define body values
-    @body_sprite.width    = Constants.body.texture_size.x
-    @body_sprite.height   = Constants.body.texture_size.y
-    @body_sprite.anchor.x = 0.5
-    @body_sprite.anchor.y = 0.5
-
-    # Define wheels values
-    for wheel_name in ['left_wheel', 'right_wheel']
-      @["#{wheel_name}_sprite"].width    = 2 * Constants[wheel_name].radius
-      @["#{wheel_name}_sprite"].height   = 2 * Constants[wheel_name].radius
-      @["#{wheel_name}_sprite"].anchor.x = 0.5
-      @["#{wheel_name}_sprite"].anchor.y = 0.5
-
-    # Define axles values
-    for axle_name in ['left_axle', 'right_axle']
-      @["#{axle_name}_sprite"].anchor.x = 0.0
-      @["#{axle_name}_sprite"].anchor.y = 0.5
+      @["#{part}_sprite"] = sprite
+      @level.layers.static_level.add(sprite)
 
     @rider.init_graphics()
 
@@ -185,8 +177,8 @@ class Moto
     position = @rider.torso.getPosition()
 
     return {
-      filters: [@level.sounds.stereo_filter(position)]
-      volume:  @level.sounds.volume(position)
+      pan:    @level.sounds.pan(position)
+      volume: @level.sounds.volume(position)
     }
 
   create_body: ->
@@ -296,28 +288,24 @@ class Moto
     else
       wheel_sprite = @right_wheel_sprite
 
-    wheel_sprite.visible = visible
+    wheel_sprite.set_visible(visible)
 
     if visible
       position = part.getPosition()
-      angle    = part.getAngle()
 
-      wheel_sprite.x        = position.x
-      wheel_sprite.y        = -position.y
-      wheel_sprite.rotation = -angle
-      wheel_sprite.scale.x  = @mirror * Math.abs(wheel_sprite.scale.x)
+      wheel_sprite.set_position(position.x, position.y)
+      wheel_sprite.set_rotation(part.getAngle())
+      wheel_sprite.set_mirror(@mirror)
 
   update_body: (part, part_constants, visible) ->
-    @body_sprite.visible = visible
+    @body_sprite.set_visible(visible)
 
     if visible
       position = part.getPosition()
-      angle    = part.getAngle()
 
-      @body_sprite.x        = position.x
-      @body_sprite.y        = -position.y
-      @body_sprite.rotation = -angle
-      @body_sprite.scale.x  = @mirror * Math.abs(@body_sprite.scale.x)
+      @body_sprite.set_position(position.x, position.y)
+      @body_sprite.set_rotation(part.getAngle())
+      @body_sprite.set_mirror(@mirror)
 
   update_left_axle: (part, part_constants, visible) ->
     axle_thickness = 0.09
@@ -353,7 +341,7 @@ class Moto
 
   update_axle_common: (wheel_position, axle_position, axle_thickness, texture, side, visible) ->
     axle_sprite = @["#{side}_axle_sprite"]
-    axle_sprite.visible = visible
+    axle_sprite.set_visible(visible)
 
     if visible
       body_position = @body.getPosition()
@@ -368,12 +356,10 @@ class Moto
       # Angle
       angle = Math2D.angle_between_points(axle_adjusted_position, wheel_position) + @mirror * Math.PI/2
 
-      axle_sprite.width    = distance
-      axle_sprite.height   = axle_thickness
-      axle_sprite.x        =  wheel_position.x
-      axle_sprite.y        = -wheel_position.y
-      axle_sprite.rotation = -angle
-      axle_sprite.scale.x  = @mirror * Math.abs(axle_sprite.scale.x)
+      axle_sprite.set_mirror(@mirror)
+      axle_sprite.set_size(distance, axle_thickness)
+      axle_sprite.set_position(wheel_position.x, wheel_position.y)
+      axle_sprite.set_rotation(angle)
 
   # estimation of aabb of moto + rider (based on wheels and head)
   compute_aabb: ->

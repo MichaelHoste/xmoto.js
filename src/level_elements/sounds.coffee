@@ -73,12 +73,10 @@ class Sounds
   db_to_linear: (db) ->
     Math.pow(10, -db / DB_TO_LINEAR)
 
-  stereo_filter: (position) ->
+  pan: (position) ->
     pan = @audio_pan(position)
-    pan = @clamp(pan, -1, 1) # force in [-1...1] => 100% left on left screen border and above
-                             #                   => 100% right on right screen border and above
-
-    new PIXI.sound.filters.StereoFilter(pan)
+    @clamp(pan, -1, 1) # force in [-1...1] => 100% left on left screen border and above
+                       #                   => 100% right on right screen border and above
 
   volume: (position) ->
     pan = @audio_pan(position)
@@ -96,4 +94,4 @@ class Sounds
   @play: (name, options) ->
     no_volume = options.volume? && options.volume == 0
 
-    PIXI.sound.play(name, options) unless no_volume
+    SoundPlayer.play(name, options) unless no_volume

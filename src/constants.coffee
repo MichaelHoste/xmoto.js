@@ -29,6 +29,21 @@ class Constants
     x:  70.0
     y: -70.0
 
+  # Parallax layers and sky are placed at real depths and seen by a perspective
+  # camera (false = flat orthographic rendering). At rest, both look the same.
+  @depth  = true
+  @camera =        # perspective camera (angles in degrees, try ?debug=true&camera.pitch=20&camera.yaw=-25)
+    fov:   45      # vertical field of view
+    yaw:   0       # rotation around the vertical axis of the screen center (left/right)
+    pitch: 0       # rotation around the horizontal axis of the screen center (up/down)
+    roll:  0       # rotation around the view axis
+
+  @camera_effects = # depth only (see camera_effects.coffee)
+    enabled:   true
+    shake:     1.0  # strength of the shakes on hard landings and crashes (0 = off)
+    tilt:      1.0  # strength of the camera rotation following the moto velocity (0 = off)
+    speed_fov: 1.0  # strength of the field of view widening with speed (0 = off)
+
   # MOTO PARTS
 
   @body =

@@ -39,7 +39,13 @@ class Edges
     runs = @extract_runs(@block.vertices)
 
     for run in runs
-      theme        = @edge_params(run.texture)
+      theme = @edge_params(run.texture)
+
+      # Some theme edges have no scale/depth (ex. "rock_edge"): they can't be drawn
+      if isNaN(theme.scale) || isNaN(theme.depth)
+        console.error("XMoto error: edge \"#{run.texture}\" has no scale/depth in the theme and is ignored.")
+        continue
+
       polygon      = @build_edge_polygon(@block.vertices, run, theme)
       polygon.aabb = @compute_aabb(polygon)
       @polygons.push(polygon)
@@ -74,17 +80,23 @@ class Edges
   # Find the correct params for the edge.
   # 1. from <edges><material>..., override the theme with depth/scale/colors (tints)
   # 2. from theme directly
+  #
+  # Always returns a copy: the theme's params are shared by every block of the
+  # level, so a material must not change them (it would leak its scale/depth to
+  # the next blocks and its color to every strip using the same theme edge).
   edge_params: (name) ->
     material = @materials.find((material) -> material.name == name)
+    theme    = @assets.theme.edge_params(if material then material.edge else name)
+
+    return theme unless theme
+
+    edge_params       = Object.assign({}, theme)
+    edge_params.color = Object.assign({}, theme.color)
 
     if material
-      edge_params = @assets.theme.edge_params(material.edge) # base texture from material
-
       edge_params.scale = material.scale if !isNaN(material.scale) # | Override scale/depth from theme if param exists in material
       edge_params.depth = material.depth if !isNaN(material.depth) # /
       edge_params.color = material.color # Always override rgba colors
-    else
-      edge_params = @assets.theme.edge_params(name) # base texture from theme
 
     edge_params
 
@@ -151,40 +163,33 @@ class Edges
 
   init_graphics: ->
     for polygon in @polygons
-      # Convert world coords (Y-up) to PIXI coords (Y-down)
-      count = polygon.vertices.length
-      positions = new Float32Array(count * 2)
+      positions = new Float32Array(polygon.vertices.length * 2)
 
       for v, i in polygon.vertices
         positions[i * 2]     = v.x
-        positions[i * 2 + 1] = -v.y
+        positions[i * 2 + 1] = v.y
 
-      geometry = new PIXI.MeshGeometry({
+      color = polygon.theme.color
+
+      polygon.graphics = Render.mesh([@assets.get(polygon.theme.file)], {
         positions: positions
         uvs:       polygon.uvs
         indices:   polygon.indices
+      }, {
+        tint:  Render.color(color)
+        alpha: color.a / 255.0
       })
+      polygon.graphics.set_label("Edge (#{@block.graphics.label})")
 
-      texture = PIXI.Texture.from(@assets.get_url(polygon.theme.file))
-      texture.source.addressMode = 'repeat'
-
-      polygon.graphics       = new PIXI.Mesh({ geometry: geometry, texture: texture })
-      polygon.graphics.label = "Edge (#{@block.graphics.label})"
-
-      # Add tint to mesh
-      color                  = polygon.theme.color
-      polygon.graphics.tint  = (color.r << 16) + (color.g << 8) + color.b
-      polygon.graphics.alpha = color.a / 255.0
-
-      @level.layers.layer_for_block(@block).addChild(polygon.graphics)
+      @level.layers.layer_for_block(@block).add(polygon.graphics)
 
   # only display edges present on the screen zone
   update: ->
     if !Constants.debug_physics
-      block_visible = @block.graphics.visible
+      block_visible = @block.graphics.is_visible()
 
       for polygon in @polygons
-        polygon.graphics.visible = block_visible && @visible(polygon)
+        polygon.graphics.set_visible(block_visible && @visible(polygon))
 
   parse_color: (xml_material, channel) ->
     value = $(xml_material).attr("color_#{channel}")

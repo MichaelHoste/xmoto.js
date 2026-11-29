@@ -2,20 +2,12 @@ $.xmoto = (level_filename, options = {}) ->
   initialize = ->
     options = load_options(options)
 
-    renderer = await PIXI.autoDetectRenderer({
-      preference:            'webgl', # or 'webgpu' or 'canvas'
-      width:                 options.width,
-      height:                options.height,
-      background:            0xFFFFFF,
-      clearBeforeRender:     false, # No need to clear, we paint the entire canvas
-      #textureGCActive:       false, # We manage texture GC manually (`renderer.gc.enabled` can be toggled)
-      powerPreference:       'high-performance' # Hint for GPU power preference (WebGL & WebGPU).
-      antialias:              true  # Default to "false" for performance, but it doesn't seem to impact a lot, and way better rendering! (disable if needed)
-      #preserveDrawingBuffer: true  # Need to be true when capturing with "toDataUrl" (may have low performance impact)
-      #transparent: true            # May be useful later (moto on website)
-    })
-
     window.cancelAnimationFrame(window.game_loop)
+
+    # Release the previous level's renderer (GPU memory and WebGL context)
+    window.xmoto_renderer?.destroy()
+
+    renderer = window.xmoto_renderer = await Render.create_renderer(options)
 
     bind_render_to_dom(renderer, options)
     main_loop(level_filename, renderer, options)
@@ -40,6 +32,12 @@ $.xmoto = (level_filename, options = {}) ->
       # Zoom
       zoom: Constants.default_scale.x # Zoom of camera
 
+      # Camera effects (shake, tilt, speed field of view), see Constants.camera_effects
+      camera_effects: true
+
+      # Merge static meshes/sprites into fewer draw calls once the level is built, see Render.optimize
+      optimize: true
+
       # Paths
       levels_path:  '/data/Levels'  # Path where are the levels (ex. /data/Levels/l1.lvl)
       scores_path:  '/scores'       # Path where to POST a score
@@ -58,7 +56,7 @@ $.xmoto = (level_filename, options = {}) ->
 
     container.find('canvas').remove()         # Remove old canvas
     container.css('height', options.height)   # Force height of parent
-    container[0].appendChild(renderer.canvas) # Add PixiJS canvas to container
+    container[0].appendChild(renderer.canvas) # Add rendering canvas to container
     debug_canvas_html = '<canvas id="xmoto-debug" width="' + options.width + '" height="' + options.height + '"></canvas>'
     container.append(debug_canvas_html)       # Add debug canvas to container (physics)
     $('#xmoto-debug').hide()                  # Hide debug canvas
@@ -93,7 +91,7 @@ $.xmoto = (level_filename, options = {}) ->
         stats_ms.begin()  if Constants.debug
 
         level.update()
-        renderer.render(level.stage, { clear: false }) if !Constants.debug_physics
+        renderer.render(level.stage) if !Constants.debug_physics
         window.game_loop = requestAnimationFrame(update)
 
         stats_fps.end() if Constants.debug

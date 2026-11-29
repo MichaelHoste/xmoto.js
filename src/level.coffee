@@ -10,8 +10,7 @@ class Level
 
     # Context
     @debug_ctx   = $('#xmoto-debug')[0].getContext('2d') # Debug canvas to validate physics shapes/joints (?debug=true&debug_physics=true)
-    @stage       = new PIXI.Container()
-    @stage.label = @options.container # id of div
+    @stage = Render.group(@options.container) # id of div
 
     # Debug
     @init_debug_physics()
@@ -92,6 +91,9 @@ class Level
     @camera   .init()
     @listeners.init()
 
+    # Fewer draw calls (except when debugging culling, to see hidden blocks)
+    Render.optimize(@stage) if !Constants.debug_culling && @options.optimize != false
+
     @hide_loading()
     @show_level_name()
     @init_timer()
@@ -104,6 +106,7 @@ class Level
 
     @update_timer() if live_player || live_replay
 
+    @camera   .update_view() # before elements, that adapt to the view (sky margin, culling)
     @sky      .update()
     @layers   .update()
     @limits   .update()
@@ -177,11 +180,8 @@ class Level
       $("#{@options.container} > canvas").hide()
       $('#xmoto-debug').show()
 
-  # To debug the stage in Chrome: https://pixijs.io/devtools/
   init_devtools: ->
-    window.__PIXI_DEVTOOLS__ =
-      stage:    @stage
-      renderer: @renderer
+    Render.devtools(@stage, @renderer)
 
   toggle_fullscreen: ->
     if document.fullscreenElement

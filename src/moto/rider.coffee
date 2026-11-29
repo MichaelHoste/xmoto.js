@@ -16,12 +16,8 @@ class Rider
     @world.destroyBody(@lower_arm)
     @world.destroyBody(@upper_arm)
 
-    @level.layers.static_level.removeChild(@head_sprite)
-    @level.layers.static_level.removeChild(@torso_sprite)
-    @level.layers.static_level.removeChild(@lower_leg_sprite)
-    @level.layers.static_level.removeChild(@upper_leg_sprite)
-    @level.layers.static_level.removeChild(@lower_arm_sprite)
-    @level.layers.static_level.removeChild(@upper_arm_sprite)
+    for part in ['torso', 'lower_leg', 'upper_leg', 'lower_arm', 'upper_arm']
+      @level.layers.static_level.remove(@["#{part}_sprite"])
 
   load_assets: ->
     parts = [ Constants.torso, Constants.upper_leg, Constants.lower_leg,
@@ -57,14 +53,14 @@ class Rider
       else
         asset_name = Constants[part].texture
 
-      @["#{part}_sprite"] = PIXI.Sprite.from(@assets.get_url(asset_name))
-      @["#{part}_sprite"].width    = Constants[part].texture_size.x
-      @["#{part}_sprite"].height   = Constants[part].texture_size.y
-      @["#{part}_sprite"].anchor.x = 0.5
-      @["#{part}_sprite"].anchor.y = 0.5
-      @["#{part}_sprite"].label    = part
+      sprite = Render.sprite([@assets.get(asset_name)], {
+        width:  Constants[part].texture_size.x
+        height: Constants[part].texture_size.y
+      })
+      sprite.set_label(part)
 
-      @level.layers.static_level.addChild(@["#{part}_sprite"])
+      @["#{part}_sprite"] = sprite
+      @level.layers.static_level.add(sprite)
 
   position: ->
     @moto.body.getPosition()
@@ -165,13 +161,11 @@ class Rider
 
   update_part: (part, name, visible) ->
     sprite = @["#{name}_sprite"]
-    sprite.visible = visible
+    sprite.set_visible(visible)
 
     if visible
       position = part.getPosition()
-      angle    = part.getAngle()
 
-      sprite.x        =  position.x
-      sprite.y        = -position.y
-      sprite.rotation = -angle
-      sprite.scale.x  = @mirror * Math.abs(sprite.scale.x)
+      sprite.set_position(position.x, position.y)
+      sprite.set_rotation(part.getAngle())
+      sprite.set_mirror(@mirror)
