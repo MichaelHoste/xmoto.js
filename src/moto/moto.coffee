@@ -109,9 +109,9 @@ class Moto
     @headlight.set_label('headlight')
     @level.layers.static_level.add(@headlight)
 
-  # Small warm glow on the headlight
+  # Small, discreet warm glow on the headlight (additive: a darker color = a softer glow)
   init_headlight_glow: ->
-    @headlight_glow = Render.sprite([Render.glow('255, 235, 190')], { width: 0.34, height: 0.34, blend: 'add', lit: false })
+    @headlight_glow = Render.sprite([Render.glow('120, 110, 90')], { width: 0.2, height: 0.2, blend: 'add', lit: false })
     @headlight_glow.set_label('headlight glow')
     @level.layers.static_level.add(@headlight_glow)
 
