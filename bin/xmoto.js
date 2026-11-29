@@ -2406,13 +2406,22 @@
     // Find the correct params for the edge.
     // 1. from <edges><material>..., override the theme with depth/scale/colors (tints)
     // 2. from theme directly
+
+    // Always returns a copy: the theme's params are shared by every block of the
+    // level, so a material must not change them (it would leak its scale/depth to
+    // the next blocks and its color to every strip using the same theme edge).
     edge_params(name) {
-      var edge_params, material;
+      var edge_params, material, theme;
       material = this.materials.find(function(material) {
         return material.name === name;
       });
+      theme = this.assets.theme.edge_params(material ? material.edge : name);
+      if (!theme) {
+        return theme;
+      }
+      edge_params = Object.assign({}, theme);
+      edge_params.color = Object.assign({}, theme.color);
       if (material) {
-        edge_params = this.assets.theme.edge_params(material.edge); // base texture from material
         if (!isNaN(material.scale)) { // | Override scale/depth from theme if param exists in material
           edge_params.scale = material.scale;
         }
@@ -2420,8 +2429,6 @@
           edge_params.depth = material.depth;
         }
         edge_params.color = material.color; // Always override rgba colors
-      } else {
-        edge_params = this.assets.theme.edge_params(name); // base texture from theme
       }
       return edge_params;
     }

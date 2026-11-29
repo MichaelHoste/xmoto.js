@@ -80,17 +80,23 @@ class Edges
   # Find the correct params for the edge.
   # 1. from <edges><material>..., override the theme with depth/scale/colors (tints)
   # 2. from theme directly
+  #
+  # Always returns a copy: the theme's params are shared by every block of the
+  # level, so a material must not change them (it would leak its scale/depth to
+  # the next blocks and its color to every strip using the same theme edge).
   edge_params: (name) ->
     material = @materials.find((material) -> material.name == name)
+    theme    = @assets.theme.edge_params(if material then material.edge else name)
+
+    return theme unless theme
+
+    edge_params       = Object.assign({}, theme)
+    edge_params.color = Object.assign({}, theme.color)
 
     if material
-      edge_params = @assets.theme.edge_params(material.edge) # base texture from material
-
       edge_params.scale = material.scale if !isNaN(material.scale) # | Override scale/depth from theme if param exists in material
       edge_params.depth = material.depth if !isNaN(material.depth) # /
       edge_params.color = material.color # Always override rgba colors
-    else
-      edge_params = @assets.theme.edge_params(name) # base texture from theme
 
     edge_params
 
