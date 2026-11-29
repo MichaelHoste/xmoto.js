@@ -9,9 +9,9 @@ class Camera
 
   # Mouse orbit (depth view): hold the mouse button on the canvas and drag to
   # turn the camera around the moto; it comes back when the button is released.
-  ORBIT_DEGREES_PER_PIXEL = 0.3
-  ORBIT_MAX_YAW           = 80
-  ORBIT_MAX_PITCH         = 70
+  ORBIT_DEGREES_PER_PIXEL = 0.15
+  ORBIT_MAX_YAW           = 25 # narrow: enough to see the depth, without
+  ORBIT_MAX_PITCH         = 15 # showing the borders of the layers
   ORBIT_RETURN_TIME       = 0.35 # seconds (time constant)
   ORBIT_PIVOT_ANGLE       = 4    # degrees of orbit to fully pivot on the moto
 

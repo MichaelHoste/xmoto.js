@@ -151,7 +151,8 @@ With Three.js, parallax layers and the sky are placed at real depths and seen
 by a perspective camera (`Constants.depth`, see `src/camera.coffee`). At rest
 it looks exactly like the flat rendering; rotating the camera shows the depth
 between layers: hold the mouse button on the game and drag to turn around the
-moto (the camera comes back when the button is released), or use the debug
+moto (up to 25° sideways and 15° up/down; the camera comes back when the
+button is released), or use the debug
 parameters:
 
     http://localhost:3001/?level=943&debug=true&camera.yaw=-30
