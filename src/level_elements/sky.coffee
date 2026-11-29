@@ -164,7 +164,7 @@ class Sky
 
   # Deepest layer of the level (no-op in flat rendering)
   update_depth: ->
-    depth = @level.camera.depth_for_parallax(0)
+    depth = @depth = @level.camera.depth_for_parallax(0)
 
     @depth_group.set_position(@options.width / 2, @options.height / 2)
     @depth_group.set_scale(depth.scale, depth.scale)
@@ -184,7 +184,7 @@ class Sky
   update_layer: (layer, now, wind_period) ->
     # Screen + margin on each side, so that a rotated camera never sees the borders
     # (screen size changes when going in/out fullscreen)
-    margin = @level.camera.screen_margin()
+    margin = @level.camera.screen_margin(@depth)
     layer.graphics.set_position(-margin, -margin)
     layer.graphics.set_size(@options.width + 2 * margin, @options.height + 2 * margin)
 

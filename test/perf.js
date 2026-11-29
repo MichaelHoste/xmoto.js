@@ -6,6 +6,7 @@
 //   node test/perf.js --gpu                  # real GPU (headless, Metal on macOS)
 //   node test/perf.js --levels=l1.lvl,l943.lvl
 //   node test/perf.js --frames=300           # frames per level (default 240)
+//   node test/perf.js --effects              # with camera effects (shake, tilt...: larger culling area)
 //   node test/perf.js --save                 # store results in test/perf_baseline.json (one entry per mode)
 //
 // - Draw calls don't depend on machine speed: the most useful number when
@@ -32,7 +33,7 @@ const DEFAULT_LEVELS = [
 ];
 
 function parseArgs() {
-  const args = { levels: DEFAULT_LEVELS, frames: 240, gpu: false, save: false, port: 3102 };
+  const args = { levels: DEFAULT_LEVELS, frames: 240, gpu: false, save: false, effects: false, port: 3102 };
   for (const arg of process.argv.slice(2)) {
     const m = arg.match(/^--([^=]+)(?:=(.*))?$/);
     if (!m) continue;
@@ -41,7 +42,8 @@ function parseArgs() {
     else if (key === 'frames') args.frames = Number(value);
     else if (key === 'port')   args.port   = Number(value);
     else if (key === 'gpu')    args.gpu    = true;
-    else if (key === 'save')   args.save   = true;
+    else if (key === 'save')    args.save    = true;
+    else if (key === 'effects') args.effects = true;
   }
   return args;
 }
@@ -156,7 +158,7 @@ async function main() {
       const page = await context.newPage();
       await page.addInitScript(installDeterminism);
 
-      const { errors } = await loadLevel(page, level);
+      const { errors } = await loadLevel(page, level, { camera_effects: args.effects });
       if (errors.length) {
         console.log(`✗ ${level}: ${errors.join(' | ')}`);
         await page.close();

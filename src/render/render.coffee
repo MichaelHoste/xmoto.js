@@ -19,7 +19,8 @@
 # Depth (backends with `renderer.supports_depth`, ignored otherwise):
 #  - group.set_depth(z): distance from the screen plane in pixels (positive = toward the camera)
 #  - renderer.set_view(view): perspective camera looking at the center of the screen plane
-#    ({ fov, yaw, pitch, roll } in degrees), or null for the flat (orthographic) view
+#    ({ fov, yaw, pitch, roll } in degrees, optional x, y offset in pixels), or null
+#    for the flat (orthographic) view
 
 Render =
   backend: undefined

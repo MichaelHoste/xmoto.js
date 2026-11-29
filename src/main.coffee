@@ -36,6 +36,9 @@ $.xmoto = (level_filename, options = {}) ->
       # Rendering engine ('pixi' or 'three'), can also be set with ?renderer= in the URL
       renderer: $.url().param('renderer') || 'three'
 
+      # Camera effects (shake, tilt, speed field of view), see Constants.camera_effects
+      camera_effects: true
+
       # Paths
       levels_path:  '/data/Levels'  # Path where are the levels (ex. /data/Levels/l1.lvl)
       scores_path:  '/scores'       # Path where to POST a score

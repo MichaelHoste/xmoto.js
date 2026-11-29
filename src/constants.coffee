@@ -38,6 +38,12 @@ class Constants
     pitch: 0       # rotation around the horizontal axis of the screen center (up/down)
     roll:  0       # rotation around the view axis
 
+  @camera_effects = # Three.js depth only (see camera_effects.coffee)
+    enabled:   true
+    shake:     1.0  # strength of the shakes on hard landings and crashes (0 = off)
+    tilt:      1.0  # strength of the camera rotation following the moto velocity (0 = off)
+    speed_fov: 1.0  # strength of the field of view widening with speed (0 = off)
+
   # MOTO PARTS
 
   @body =

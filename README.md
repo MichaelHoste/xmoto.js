@@ -149,6 +149,12 @@ between layers. Try it with the debug parameters:
     http://localhost:3001/?level=943&debug=true&camera.roll=12&camera.yaw=15
     http://localhost:3001/?level=943&debug=true&depth=false
 
+On top of that, camera effects (`src/camera_effects.coffee`) shake the camera
+on hard landings and crashes, tilt it a few degrees with the moto velocity and
+widen the field of view with speed. Their strength can be changed (or set to 0)
+with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
+in debug mode. They are disabled in the visual tests.
+
 Three.js only ships ES modules, so `lib/three-0.187.0.min.js` is a global
 `THREE` build made with esbuild:
 

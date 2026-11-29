@@ -115,6 +115,7 @@ class ThreeRenderer
     @camera.updateProjectionMatrix()
 
   # null = flat (orthographic) view, or { fov, yaw, pitch, roll } (degrees)
+  # and optional x, y (pixels): offset of the camera and its target (shake)
   set_view: (view) ->
     @view = view
 
@@ -137,7 +138,7 @@ class ThreeRenderer
       camera.far    = distance * 1000
       camera.updateProjectionMatrix()
 
-    target = new THREE.Vector3(@width / 2, @height / 2, 0)
+    target = new THREE.Vector3(@width / 2 + (view.x || 0), @height / 2 + (view.y || 0), 0)
     offset = new THREE.Vector3(0, 0, distance).applyEuler(new THREE.Euler(-view.pitch * radians, view.yaw * radians, 0, 'YXZ'))
 
     camera.position.copy(target).add(offset)

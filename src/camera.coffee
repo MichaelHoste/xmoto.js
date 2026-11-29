@@ -23,6 +23,9 @@ class Camera
 
     @aabb = new AABB()
 
+    @effects = new CameraEffects(this) # shake, tilt, speed field of view (depth view only)
+    @view    = null                    # current perspective view (null = flat)
+
   init: ->
     if Constants.manual_scale
       @init_scroll()
@@ -51,6 +54,8 @@ class Camera
       @translate.x = @translate.x * 0.97 + velocity.x/3.0 * 0.03
       @translate.y = @translate.y * 0.99 + velocity.y/3.0 * 0.01
 
+    @effects.step(@level.physics.step_ms / 1000.0) if @depth_enabled()
+
     @compute_aabb()
 
   # DEPTH (Three.js)
@@ -69,9 +74,20 @@ class Camera
   depth_enabled: ->
     Constants.depth && @level.renderer.supports_depth
 
-  # Distance (pixels) between the camera and the level plane
-  view_distance: ->
-    (@options.height / 2) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180)
+  # Distance (pixels) between the camera and the level plane, for a field of view
+  # (default: the base one, used to place the layers; effects can widen the
+  # actual field of view, which moves the camera closer: dolly zoom)
+  view_distance: (fov = Constants.camera.fov) ->
+    (@options.height / 2) / Math.tan(fov / 2 * Math.PI / 180)
+
+  # Perspective view of this frame: base camera + effects (null = flat).
+  # Called once per frame, before the elements are updated.
+  update_view: ->
+    @view = if @depth_enabled() then @effects.view() else null
+
+  view_angles: ->
+    return 0 unless @view
+    Math.abs(@view.yaw) + Math.abs(@view.pitch) + Math.abs(@view.roll)
 
   # { z, scale } of a layer moving at `parallax` times the camera speed
   depth_for_parallax: (parallax) ->
@@ -83,27 +99,31 @@ class Camera
 
     { z: z, scale: (distance - z) / distance }
 
-  # Margin (pixels, on each side of the screen) needed by a screen-sized layer
-  # placed very far (the sky) to fill the view of a rotated camera.
-  screen_margin: ->
-    return 0 unless @depth_enabled()
+  # Margin (in the layer's pixels, on each side of the screen) needed by a
+  # screen-sized layer at `depth` (the sky) to fill the view of a rotated or
+  # shaken camera.
+  screen_margin: (depth) ->
+    return 0 unless @view
 
-    distance   = @view_distance()
+    distance   = @view_distance(@view.fov)
     half_diag  = Math.sqrt(@options.width * @options.width + @options.height * @options.height) / 2
-    angles     = Math.abs(Constants.camera.yaw) + Math.abs(Constants.camera.pitch) + Math.abs(Constants.camera.roll)
-    view_angle = Math.min(Math.atan(half_diag / distance) + angles * Math.PI / 180, 85 * Math.PI / 180)
+    view_angle = Math.min(Math.atan(half_diag / distance) + @view_angles() * Math.PI / 180, 85 * Math.PI / 180)
+    margin     = distance * Math.tan(view_angle) - Math.min(@options.width, @options.height) / 2
+    margin    += Math.abs(@view.x) + Math.abs(@view.y)
 
-    distance * Math.tan(view_angle) - Math.min(@options.width, @options.height) / 2
+    # The layer looks smaller when the camera is closer than the base distance (wider field of view)
+    on_screen_scale = distance / (distance - depth.z) * depth.scale
+    margin / on_screen_scale
 
-  # A rotated camera sees more of the level: grow the culling AABBs
+  # A rotated camera (or a wider field of view) sees more of the level: grow the culling AABBs
   view_margin: ->
-    return 1.0 unless @depth_enabled()
+    return 1.0 unless @view
 
-    angles = Math.abs(Constants.camera.yaw) + Math.abs(Constants.camera.pitch) + Math.abs(Constants.camera.roll)
-    1.0 + Math.min(2.0, angles / 15.0)
+    fov_ratio = Math.tan(@view.fov / 2 * Math.PI / 180) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180)
+    (1.0 + Math.min(2.0, @view_angles() / 15.0)) * Math.max(1.0, fov_ratio)
 
   update: ->
-    @level.renderer.set_view(if @depth_enabled() then Constants.camera else null)
+    @level.renderer.set_view(@view)
 
     if Constants.debug_physics
       ctx = @level.debug_ctx
