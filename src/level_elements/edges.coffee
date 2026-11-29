@@ -147,11 +147,17 @@ class Edges
       indices.push(s, s + 1, bot_curr)
       indices.push(s + 1, bot_next, bot_curr)
 
+    # Segments of the block covered by this edge, with their u range (for 2.5D walls)
+    segments = {}
+    for k in [0...surface_count - 1]
+      segments[(run.start + k) % n] = [lengths[k] * scale, lengths[k + 1] * scale]
+
     return {
       theme:    theme
       vertices: poly_vertices
       uvs:      new Float32Array(uvs)
       indices:  new Uint32Array(indices)
+      segments: segments
     }
 
   load_assets: ->
@@ -184,6 +190,20 @@ class Edges
       polygon.graphics.set_label("Edge (#{@block.graphics.label})")
 
       @level.layers.layer_for_block(@block).add(polygon.graphics)
+
+  # Parts of the 2.5D walls covered by edges: the edge texture continues on the
+  # wall, from the front (v = 0, like the surface of the edge) toward the back
+  wall_parts: (pixels_per_unit) ->
+    for polygon in @polygons
+      color = polygon.theme.color
+      depth = Math.abs(polygon.theme.depth) || 1
+
+      images:      [@assets.get(polygon.theme.file)]
+      segments:    polygon.segments
+      v_per_pixel: 0.99 / (depth * pixels_per_unit) # the edge depth (world units) covers the texture
+      v_max:       0.99
+      tint:        Render.color(color)
+      alpha:       color.a / 255.0
 
   # only display edges present on the screen zone
   update: ->

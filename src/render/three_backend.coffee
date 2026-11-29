@@ -530,49 +530,68 @@ class ThreeMesh extends ThreeNode
     geometry = @object.geometry
     { positions: geometry.attributes.position.array, uvs: geometry.attributes.uv.array, colors: geometry.attributes.color.array, indices: geometry.index.array }
 
-# Side walls of an extruded polygon (2.5D blocks), going back from the level
+# Side walls of extruded polygons (2.5D blocks), going back from the level
 # plane (z = 0) to z = -depth (pixels). Built with THREE.ExtrudeGeometry: only
-# its side walls are kept, the front of the block is its usual mesh.
-#
-# The texture continues on the walls with the same world-space uvs (u along the
-# wall, v along its depth). Walls are a bit darker than the front, so they stand
-# out even without lighting. Like meshes, walls can be merged.
+# its side walls are kept (the front of a block is its usual mesh), and each
+# wall is matched with the polygon segment it comes from, so that each segment
+# can have its own texture (block texture, or the edge texture of the segment).
+ThreeExtrusion =
+
+  # Side walls of the polygon: { positions, normals, walls: [{ start, segment }] }
+  # (6 vertices per wall, starting at `start`; segment i goes from vertex i to i + 1)
+  build: (contour, depth) ->
+    count  = contour.length / 2
+    points = (new THREE.Vector2(contour[i * 2], contour[i * 2 + 1]) for i in [0...count])
+
+    extruded = new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: depth, steps: 1, bevelEnabled: false })
+    extruded.translate(0, 0, -depth)
+
+    group     = extruded.groups[1] # [0]: front and back caps, [1]: side walls
+    positions = extruded.attributes.position.array.slice(group.start * 3, (group.start + group.count) * 3)
+    normals   = extruded.attributes.normal.array.slice(group.start * 3, (group.start + group.count) * 3)
+    extruded.dispose()
+
+    # Segments by their two ends (THREE may reverse the contour or skip duplicate points)
+    key      = (x, y) -> "#{Math.round(x * 1e4)},#{Math.round(y * 1e4)}"
+    segments = {}
+    for i in [0...count]
+      j = (i + 1) % count
+      segments[key(contour[i * 2], contour[i * 2 + 1]) + '|' + key(contour[j * 2], contour[j * 2 + 1])] = i
+      segments[key(contour[j * 2], contour[j * 2 + 1]) + '|' + key(contour[i * 2], contour[i * 2 + 1])] = i
+
+    walls = []
+    for start in [0...positions.length / 3] by 6
+      front = [] # the 2 ends of the wall on the level plane
+      for v in [start...start + 6] when Math.abs(positions[v * 3 + 2]) < 1e-6
+        k = key(positions[v * 3], positions[v * 3 + 1])
+        front.push(k) unless k in front
+      segment = if front.length == 2 then segments[front[0] + '|' + front[1]] else undefined
+      walls.push({ start: start, segment: segment ? -1 })
+
+    { positions: positions, normals: normals, walls: walls }
+
 class ThreeWalls extends ThreeNode
 
-  WALL_SHADE = 0.7
+  WALL_SHADE = 0.7 # walls are a bit darker than the front, even without lighting
 
-  # contour: Float32Array [x0, y0, x1, y1, ...] (world units)
-  # options: depth (pixels), uv_scale (uvs per world unit), pixels_per_unit (for
-  #          uvs along the depth), tint, alpha, blend
-  constructor: (images, contour, options) ->
+  # extrusion: from ThreeExtrusion.build, walls: the walls of this mesh
+  # uv(wall, x, y, z): uv of a vertex, options: tint, alpha, blend
+  constructor: (images, extrusion, walls, uv, options) ->
     super()
     @textures = (ThreeBackend.texture(image, true) for image in images)
     @frame    = 0
 
-    points = (new THREE.Vector2(contour[i], contour[i + 1]) for i in [0...contour.length] by 2)
-    depth  = options.depth
-    scale  = options.uv_scale
-    z_scale = scale / options.pixels_per_unit
+    count     = walls.length * 6
+    positions = new Float32Array(count * 3)
+    normals   = new Float32Array(count * 3)
+    uvs       = new Float32Array(count * 2)
 
-    uv_generator =
-      generateTopUV: -> [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] # caps are dropped
-      generateSideWallUV: (geometry, vertices, a, b, c, d) ->
-        # Like THREE's WorldUVGenerator: u follows the main direction of the wall
-        horizontal = Math.abs(vertices[a * 3 + 1] - vertices[b * 3 + 1]) < Math.abs(vertices[a * 3] - vertices[b * 3])
-        axis = if horizontal then 0 else 1
-        (new THREE.Vector2(vertices[i * 3 + axis] * scale, vertices[i * 3 + 2] * z_scale) for i in [a, b, c, d])
-
-    extruded = new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: depth, steps: 1, bevelEnabled: false, UVGenerator: uv_generator })
-    extruded.translate(0, 0, -depth)
-
-    walls = extruded.groups[1] # [0]: front and back caps, [1]: side walls
-    start = walls.start
-    count = walls.count
-
-    positions = extruded.attributes.position.array.slice(start * 3, (start + count) * 3)
-    normals   = extruded.attributes.normal.array.slice(start * 3, (start + count) * 3)
-    uvs       = extruded.attributes.uv.array.slice(start * 2, (start + count) * 2)
-    extruded.dispose()
+    for wall, w in walls
+      positions.set(extrusion.positions.subarray(wall.start * 3, (wall.start + 6) * 3), w * 18)
+      normals.set(  extrusion.normals.subarray(  wall.start * 3, (wall.start + 6) * 3), w * 18)
+      for v in [0...6]
+        i = (w * 6 + v) * 3
+        [uvs[(w * 6 + v) * 2], uvs[(w * 6 + v) * 2 + 1]] = uv(wall, positions[i], positions[i + 1], positions[i + 2])
 
     alpha  = options.alpha ? 1
     tint   = new THREE.Color(options.tint ? 0xFFFFFF).multiplyScalar(alpha * WALL_SHADE)
@@ -859,7 +878,8 @@ class ThreePointLight extends ThreeNode
 
 ThreeBackend.Group  = ThreeGroup
 ThreeBackend.PointLight = ThreePointLight
-ThreeBackend.Walls  = ThreeWalls
+ThreeBackend.Walls     = ThreeWalls
+ThreeBackend.Extrusion = ThreeExtrusion
 ThreeBackend.SpotLight = ThreeSpotLight
 ThreeBackend.Sprite = ThreeSprite
 ThreeBackend.Mesh   = ThreeMesh

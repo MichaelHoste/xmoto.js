@@ -54,11 +54,52 @@ Render =
   lines: (label) ->
     new ThreeBackend.Lines(label)
 
-  # Side walls of a polygon extruded toward the back (2.5D blocks), see ThreeWalls
-  # contour: Float32Array [x0, y0, x1, y1, ...] (world units)
-  # options: depth (pixels), uv_scale, pixels_per_unit, tint, alpha
-  walls: (images, contour, options = {}) ->
-    new ThreeBackend.Walls(images, contour, options)
+  # Side walls of a polygon extruded toward the back (2.5D blocks), see ThreeWalls.
+  # Returns one node per part (texture).
+  #
+  # contour: Float32Array [x0, y0, x1, y1, ...] (world units), segment i goes from vertex i to i + 1
+  # depth:   pixels
+  # parts:   [{ images, tint, alpha, ... }] with either
+  #   - segments: { segment index: [u0, u1] } (u along the segment) and
+  #     v_per_pixel, v_max (v along the depth): ex. edge textures
+  #   - or nothing: every other segment, with world-space uvs (uv_scale per world
+  #     unit along the wall, v_per_pixel along the depth): the block texture
+  walls: (contour, depth, parts) ->
+    extrusion = ThreeBackend.Extrusion.build(contour, depth)
+    count     = contour.length / 2
+    used      = new Set()
+    nodes     = []
+
+    for part in parts when part.segments
+      walls = (wall for wall in extrusion.walls when part.segments[wall.segment]?)
+      continue unless walls.length
+      used.add(wall) for wall in walls
+
+      uv = (wall, x, y, z) ->
+        [u0, u1] = part.segments[wall.segment]
+        i  = wall.segment
+        j  = (i + 1) % count
+        dx = contour[j * 2]     - contour[i * 2]
+        dy = contour[j * 2 + 1] - contour[i * 2 + 1]
+        t  = ((x - contour[i * 2]) * dx + (y - contour[i * 2 + 1]) * dy) / ((dx * dx + dy * dy) || 1)
+        [u0 + (u1 - u0) * t, Math.min(-z * part.v_per_pixel, part.v_max)]
+
+      nodes.push(new ThreeBackend.Walls(part.images, extrusion, walls, uv, part))
+
+    # Block texture walls first: edges (often the top of the ground) are drawn over them
+    for part in parts when !part.segments
+      walls = (wall for wall in extrusion.walls when !used.has(wall))
+      continue unless walls.length
+
+      uv = (wall, x, y, z) ->
+        # Like THREE's WorldUVGenerator: u follows the main direction of the wall
+        i = wall.start * 3
+        horizontal = Math.abs(extrusion.positions[i + 1] - extrusion.positions[i + 4]) < Math.abs(extrusion.positions[i] - extrusion.positions[i + 3])
+        [(if horizontal then x else y) * part.uv_scale, z * part.v_per_pixel]
+
+      nodes.unshift(new ThreeBackend.Walls(part.images, extrusion, walls, uv, part))
+
+    nodes
 
   # Spot light (lit rendering), see ThreeSpotLight
   # options: height (pixels in front of the plane), reach { x, y } (point lit
