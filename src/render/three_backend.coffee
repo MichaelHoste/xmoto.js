@@ -434,7 +434,7 @@ class ThreeSprite extends ThreeNode
     @anchor_x = options.anchor_x ? 0.5
     @anchor_y = options.anchor_y ? 0.5
 
-    @material = ThreeBackend.material(@textures[0], { blend: options.blend })
+    @material = ThreeBackend.material(@textures[0], { blend: options.blend, lit: options.lit })
     @quad     = new THREE.Mesh(ThreeBackend.unit_quad(), @material)
 
     @object = new THREE.Group()
@@ -762,7 +762,23 @@ class ThreeSpotLight extends ThreeNode
   set_mirror: (mirror) ->
     @object.scale.x = mirror
 
+class ThreePointLight extends ThreeNode
+
+  # Point light at `height` pixels in front of its position (toward the
+  # camera), fading out at `range` pixels. Only lit materials receive it.
+  constructor: (options) ->
+    super()
+    @light = new THREE.PointLight(options.color ? 0xFFFFFF, 0, options.range, 1)
+    @light.position.set(0, 0, options.height)
+
+    @object = new THREE.Group()
+    @object.add(@light)
+
+  set_intensity: (intensity) ->
+    @light.intensity = intensity * Math.PI
+
 ThreeBackend.Group  = ThreeGroup
+ThreeBackend.PointLight = ThreePointLight
 ThreeBackend.SpotLight = ThreeSpotLight
 ThreeBackend.Sprite = ThreeSprite
 ThreeBackend.Mesh   = ThreeMesh

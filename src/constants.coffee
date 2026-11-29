@@ -43,6 +43,7 @@ class Constants
     ambient:     0.55 # share of the light coming from everywhere (1 = flat, no relief)
     normal_maps: 1.0  # strength of the relief generated from block/edge textures (0 = off)
     headlight:   1.0  # moto headlight (0 = off)
+    taillight:   1.0  # red glow and light at the rear of the moto (0 = off)
     fog:         1.0  # fog on far parallax layers, depth view only (0 = off)
 
   @camera_effects = # depth only (see camera_effects.coffee)

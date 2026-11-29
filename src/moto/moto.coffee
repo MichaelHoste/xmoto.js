@@ -28,6 +28,8 @@ class Moto
     @level.layers.static_level.remove(@left_axle_sprite)
     @level.layers.static_level.remove(@right_axle_sprite)
     @level.layers.static_level.remove(@headlight) if @headlight
+    @level.layers.static_level.remove(@taillight) if @taillight
+    @level.layers.static_level.remove(@taillight_glow) if @taillight_glow
 
   load_assets: ->
     parts = [ Constants.body, Constants.left_wheel, Constants.right_wheel,
@@ -87,6 +89,8 @@ class Moto
 
     @rider.init_graphics()
 
+    @init_taillight() if !@ghost && @level.lighting.enabled() && Constants.lighting.taillight > 0 # glow over the rider
+
   # Spot light at the front of the moto, lighting the ground ahead
   init_headlight: ->
     # High enough in front of the level plane for its light to hit the ground
@@ -102,6 +106,22 @@ class Moto
     )
     @headlight.set_label('headlight')
     @level.layers.static_level.add(@headlight)
+
+  # Small red light at the rear of the moto: a glow (always) and a red light on
+  # its surroundings (lit rendering)
+  init_taillight: ->
+    @taillight_glow = Render.sprite([Render.glow('255, 20, 10')], { width: 0.9, height: 0.9, blend: 'add', lit: false })
+    @taillight_glow.set_label('taillight glow')
+    @level.layers.static_level.add(@taillight_glow)
+
+    if @level.lighting.headlight_intensity() > 0 # same light as the headlight (strong in dark levels)
+      @taillight = Render.point_light(
+        height: 25                                  # pixels in front of the level plane
+        range:  @level.camera.view_distance() * 0.25
+        color:  0xFF2010
+      )
+      @taillight.set_label('taillight')
+      @level.layers.static_level.add(@taillight)
 
   move: (input = @level.input) ->
     moto_acceleration = Constants.moto_acceleration
@@ -334,6 +354,15 @@ class Moto
       @headlight.set_rotation(angle)
       @headlight.set_mirror(@mirror)
       @headlight.set_intensity(if @dead then 0 else @level.lighting.headlight_intensity())
+
+    if @taillight_glow
+      rear = Math2D.rotate_point({ x: -0.72 * @mirror, y: 0.1 }, part.getAngle(), part.getPosition()) # rear of the body
+      @taillight_glow.set_position(rear.x, rear.y)
+      @taillight_glow.set_visible(visible && !@dead)
+
+      if @taillight
+        @taillight.set_position(rear.x, rear.y)
+        @taillight.set_intensity(if @dead then 0 else 0.6 * Constants.lighting.taillight * @level.lighting.headlight_intensity())
 
   update_left_axle: (part, part_constants, visible) ->
     axle_thickness = 0.09

@@ -35,7 +35,8 @@ Render =
 
   # images: array of images (several images = animation frames)
   # options: width, height, anchor_x, anchor_y (0..1 from bottom-left), blend ('normal' or 'add'),
-  #          static (true if it never moves once the level is built: can be batched)
+  #          static (true if it never moves once the level is built: can be batched),
+  #          lit (false: not lit, ex. glows)
   sprite: (images, options = {}) ->
     new ThreeBackend.Sprite(images, options)
 
@@ -58,6 +59,29 @@ Render =
   # on the plane), range (pixels), angle (degrees), penumbra (0..1), color
   spot_light: (options) ->
     new ThreeBackend.SpotLight(options)
+
+  # Point light (lit rendering), see ThreePointLight
+  # options: height (pixels in front of the plane), range (pixels), color
+  point_light: (options) ->
+    new ThreeBackend.PointLight(options)
+
+  # Radial glow image (canvas, usable as a sprite image), cached by color
+  glows: {}
+
+  glow: (color) ->
+    @glows[color] ?= do ->
+      size   = 64
+      canvas = document.createElement('canvas')
+      canvas.width  = size
+      canvas.height = size
+      context  = canvas.getContext('2d')
+      gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+      gradient.addColorStop(0,    "rgba(#{color}, 1)")
+      gradient.addColorStop(0.25, "rgba(#{color}, 0.6)")
+      gradient.addColorStop(1,    "rgba(#{color}, 0)")
+      context.fillStyle = gradient
+      context.fillRect(0, 0, size, size)
+      canvas
 
   # Called once the level is built: merges static meshes/sprites into fewer
   # draw calls. Nodes keep working as before.

@@ -73,7 +73,7 @@ function installDeterminism() {
 // Resolves with the list of errors (uncaught exceptions / rejections).
 // Camera effects (shake, tilt...) and lighting are off by default: screenshots
 // are compared with the reference rendering at rest. VISUAL_LIGHTING can enable
-// lighting with overrides, ex. '{"normal_maps":0,"headlight":0,"fog":0}' (lit
+// lighting with overrides, ex. '{"normal_maps":0,"headlight":0,"taillight":0,"fog":0}' (lit
 // materials without relief must look like the references).
 const DEFAULT_LIGHTING = process.env.VISUAL_LIGHTING ? JSON.parse(process.env.VISUAL_LIGHTING) : false;
 

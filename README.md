@@ -150,7 +150,9 @@ visual tests were made with it, Three.js matches them within a few pixels).
 With Three.js, parallax layers and the sky are placed at real depths and seen
 by a perspective camera (`Constants.depth`, see `src/camera.coffee`). At rest
 it looks exactly like the flat rendering; rotating the camera shows the depth
-between layers. Try it with the debug parameters:
+between layers: hold the mouse button on the game and drag to turn around the
+moto (the camera comes back when the button is released), or use the debug
+parameters:
 
     http://localhost:3001/?level=943&debug=true&camera.yaw=-30
     http://localhost:3001/?level=943&debug=true&camera.pitch=25
@@ -169,11 +171,12 @@ The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):
    to exactly the light of the unlit rendering, so levels keep their look.
  * Block, edge and limit textures get relief from normal maps generated at
    load time (texture brightness used as height).
- * The moto has a headlight, strong in dark levels and subtle in bright ones.
+ * The moto has a headlight, strong in dark levels and subtle in bright ones,
+   and a small red tail light.
  * Far parallax layers fade toward the average color of the sky (fog).
 
 Try `?level=5886` (night) and `?level=943` (day). Each effect has a strength in
-debug mode (`lighting.normal_maps`, `lighting.headlight`, `lighting.fog`,
+debug mode (`lighting.normal_maps`, `lighting.headlight`, `lighting.taillight`, `lighting.fog`,
 `lighting.ambient`), or `lighting.enabled=false`. Lighting is off in the
 visual tests (`VISUAL_LIGHTING` enables it with overrides).
 
