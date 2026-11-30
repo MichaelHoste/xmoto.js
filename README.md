@@ -168,6 +168,9 @@ widen the field of view with speed. Their strength can be changed (or set to 0)
 with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
 in debug mode. They are disabled in the visual tests.
 
+The camera zooms out with the speed (50% at most) and the zoom is reset on
+restart; the mouse wheel zoom only works in debug mode.
+
 Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
 `THREE.ExtrudeGeometry` go back from each block (60 px), so turning the camera
 shows their thickness (top of the ground, sides of the platforms). Their front

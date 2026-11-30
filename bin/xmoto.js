@@ -584,9 +584,9 @@
     
     // Automatic zoom (Constants.automatic_scale): the camera zooms out a little
     // with the speed, and comes back faster when the moto slows down
-    AUTO_ZOOM_MAX = 0.2; // zooms out up to 20% (sees 20% more of the level)...
+    AUTO_ZOOM_MAX = 0.5; // zooms out up to 50% (sees 50% more of the level)...
 
-    AUTO_ZOOM_SPEED = 25; // ...at this speed (m/s) and above
+    AUTO_ZOOM_SPEED = 20; // ...at this speed (m/s) and above
 
     AUTO_ZOOM_OUT = 1.0; // seconds (time constant) to zoom out
 
