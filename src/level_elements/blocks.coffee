@@ -137,12 +137,14 @@ class Blocks
       block.walls = @build_walls(block)
       for walls in block.walls
         walls.set_label("#{block.id} (walls)")
-        @level.layers.walls_for_block(block).add(walls)
+        @level.layers.walls.add(walls)
 
-  # 2.5D: blocks of the level plane (not far parallax layers) get side walls
-  # going back, seen when the camera turns (and near the screen borders)
+  # 2.5D: the blocks of the level get side walls going back, seen when the
+  # camera turns (and near the screen borders). Not the drawings around them
+  # (layers, background or foreground blocks): they stay flat, glued to the
+  # level plane (see Layers.assemble_layers).
   extruded: (block) ->
-    @extrusion_enabled() && !@level.layers.layer_for_block(block).parallax
+    @extrusion_enabled() && @level.layers.layer_for_block(block) == @level.layers.static_level
 
   extrusion_enabled: ->
     @level.options.extrude != false && Constants.extrude.enabled && Constants.depth
@@ -151,8 +153,7 @@ class Blocks
   # thickness (ex. the bottom of the wheels when the camera looks from below).
   # Not background blocks: they stay behind the moto.
   occluder: (block, alpha) ->
-    alpha == 1 && @extruded(block) && @level.layers.occlusion() &&
-      @level.layers.layer_for_block(block) == @level.layers.static_level
+    alpha == 1 && @extruded(block) && @level.layers.occlusion()
 
   # Walls under an edge use the edge texture, the others the block texture
   build_walls: (block) ->

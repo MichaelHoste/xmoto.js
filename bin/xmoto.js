@@ -443,7 +443,7 @@
           this.level.layers.scale_layer.set_position(this.options.width / 2, this.options.height / 2);
           this.level.layers.scale_layer.set_scale(this.scale.x, -this.scale.y);
           this.level.layers.translate_layer.set_position(-t.x, -t.y);
-          this.level.layers.update_background_depth(t);
+          this.level.layers.update_depth(t);
           // Containers for parallax scale/translate transforms
           delta_x = 5; // Special delta so that x parallax is exactly the same as original XMOTO
           level_left = this.level.limits.player.left + delta_x;
@@ -452,6 +452,11 @@
           ref = this.level.layers.list;
           for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
             parallax = ref[i];
+            // Layers moving with the level are in the level group (see Layers.assemble_layers)
+            if (parallax.level_plane) {
+              parallax.camera_aabb = this.aabb;
+              continue;
+            }
             scale_layer = this.level.layers.parallax_scale_layers[i];
             translate_layer = this.level.layers.parallax_translate_layers[i];
             scale_layer.set_position(this.options.width / 2, this.options.height / 2);
@@ -464,7 +469,7 @@
             // Real depth of the layer (and its perspective compensation), from its
             // horizontal parallax: some levels use a much smaller vertical factor to
             // keep a layer still vertically (ex. Green Hill: x = 0.2, y = 0.02)
-            depth = this.level.layers.background_layer(parallax) ? this.level.layers.background_transform() : this.depth_for_parallax(parallax.x);
+            depth = this.depth_for_parallax(parallax.x);
             scale_layer.set_depth(depth.z);
             scale_layer.set_scale(effective_scale_x * depth.scale, -effective_scale_y * depth.scale);
             // Half-viewport in this parallax layer's world coords, derived from its
@@ -685,8 +690,7 @@
     Constants.extrude = { // 2.5D blocks, depth view only (see Blocks.build_walls)
       enabled: true,
       depth: 60, // thickness of the blocks (pixels at the default zoom)
-      entities: true, // moto and sprites inside the thickness (see Layers.entity_depth)
-      background: true // blocks with background="true" are just behind the blocks (false = with the level)
+      entities: true // moto and sprites inside the thickness (see Layers.entity_depth)
     };
 
     Constants.dust = 1.0; // dust thrown by the rear wheel (amount, 0 = off), see Particles
@@ -2362,7 +2366,7 @@
             for (o = 0, len2 = ref1.length; o < len2; o++) {
               walls = ref1[o];
               walls.set_label(`${block.id} (walls)`);
-              results1.push(this.level.layers.walls_for_block(block).add(walls));
+              results1.push(this.level.layers.walls.add(walls));
             }
             return results1;
           }).call(this));
@@ -2370,10 +2374,12 @@
         return results;
       }
 
-      // 2.5D: blocks of the level plane (not far parallax layers) get side walls
-      // going back, seen when the camera turns (and near the screen borders)
+      // 2.5D: the blocks of the level get side walls going back, seen when the
+      // camera turns (and near the screen borders). Not the drawings around them
+      // (layers, background or foreground blocks): they stay flat, glued to the
+      // level plane (see Layers.assemble_layers).
       extruded(block) {
-        return this.extrusion_enabled() && !this.level.layers.layer_for_block(block).parallax;
+        return this.extrusion_enabled() && this.level.layers.layer_for_block(block) === this.level.layers.static_level;
       }
 
       extrusion_enabled() {
@@ -2384,7 +2390,7 @@
       // thickness (ex. the bottom of the wheels when the camera looks from below).
       // Not background blocks: they stay behind the moto.
       occluder(block, alpha) {
-        return alpha === 1 && this.extruded(block) && this.level.layers.occlusion() && this.level.layers.layer_for_block(block) === this.level.layers.static_level;
+        return alpha === 1 && this.extruded(block) && this.level.layers.occlusion();
       }
 
       // Walls under an edge use the edge texture, the others the block texture
@@ -3569,7 +3575,7 @@
   };
 
   Layers = (function() {
-    var BACKGROUND_OVERLAP, ENTITY_DEPTHS;
+    var ENTITY_DEPTHS;
 
     class Layers {
       constructor(level) {
@@ -3601,6 +3607,9 @@
             frontlayer: $(xml_layer).attr('frontlayer') === 'true'
           };
           layer.name = $(xml_layer).attr('name') || `parallax-${layer.frontlayer ? 'front' : 'back'}-${i}`;
+          // A layer moving exactly with the level is drawing on the level plane (in
+          // front of the level or behind it): it's placed in the level group itself
+          layer.level_plane = layer.x === 1 && layer.y === 1;
           this.list.push(layer);
         }
         return this;
@@ -3621,9 +3630,7 @@
 
       // Static level layers
       init_static_layers() {
-        this.background_blocks = Render.group('background blocks'); // blocks with background="true" (2.5D: further back)
-        this.background_walls = Render.group('background walls'); // | their side walls,
-        this.background_front = Render.group('background front'); // / then their front faces and edges
+        this.background_blocks = Render.group('background blocks'); // blocks with background="true"
         this.walls = Render.group('walls'); // side walls of 2.5D blocks: behind every front face
         this.static_background = Render.group('background'); // entity.z < 0
         this.static_level = Render.group('level'); // entity.z = 0 or blocks with classic blocks
@@ -3639,7 +3646,7 @@
           scale_layer = Render.group(`${parallax_data.name} - scale`);
           translate_layer = Render.group(`${parallax_data.name} - translate`);
           parallax_layer = Render.group(`${parallax_data.name}`);
-          parallax_layer.parallax = true;
+          parallax_layer.parallax = true; // (no relief, no 2.5D walls: drawings, not blocks of the level)
           scale_layer.add(translate_layer);
           translate_layer.add(parallax_layer);
           this.parallax_scale_layers.push(scale_layer);
@@ -3650,41 +3657,61 @@
       }
 
       assemble_layers() {
-        var i, l, len1, len2, o, parallax, ref, ref1, results;
+        var i, l, len1, len2, len3, len4, o, parallax, r, ref, ref1, ref2, ref3, results, u;
         ref = this.list;
         /* Structure is like this
-           Root
-            - Sky
-            - n Scale > Translate > Parallax layers with frontlayer="false"
-            - Scale
-              -> Translate
-                -> background-blocks (walls, front)
-                -> walls
-                -> static-background
-                -> static-level
-                -> static-foreground
-            - n Scale > Translate > Parallax layers with frontlayer="true"
-           */
+        Root
+         - Sky
+         - n Scale > Translate > Parallax layers with frontlayer="false"
+         - Scale
+           -> Translate
+             -> walls (2.5D)
+             -> layers moving with the level, with frontlayer="false"
+             -> background-blocks
+             -> static-background
+             -> static-level
+             -> static-foreground
+             -> layers moving with the level, with frontlayer="true"
+         - n Scale > Translate > Parallax layers with frontlayer="true"
+
+        2.5D: only the blocks of the level have a thickness. Layers moving exactly
+        with the level and background blocks are drawings on the level plane: they
+        stay glued to the blocks like at rest (moved back, their parts hidden by the
+        blocks would show), and the side walls of the blocks, behind the level
+        plane, are drawn before them.
+        */
         for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
           parallax = ref[i];
-          if (!parallax.frontlayer) {
+          if (!parallax.frontlayer && !parallax.level_plane) {
             this.level.stage.add(this.parallax_scale_layers[i]);
           }
         }
         this.level.stage.add(this.scale_layer);
         this.scale_layer.add(this.translate_layer);
-        this.background_blocks.add(this.background_walls);
-        this.background_blocks.add(this.background_front);
-        this.translate_layer.add(this.background_blocks);
         this.translate_layer.add(this.walls);
+        ref1 = this.list;
+        for (i = o = 0, len2 = ref1.length; o < len2; i = ++o) {
+          parallax = ref1[i];
+          if (!parallax.frontlayer && parallax.level_plane) {
+            this.translate_layer.add(this.parallax_layers[i]);
+          }
+        }
+        this.translate_layer.add(this.background_blocks);
         this.translate_layer.add(this.static_background);
         this.translate_layer.add(this.static_level);
         this.translate_layer.add(this.static_foreground);
-        ref1 = this.list;
+        ref2 = this.list;
+        for (i = r = 0, len3 = ref2.length; r < len3; i = ++r) {
+          parallax = ref2[i];
+          if (parallax.frontlayer && parallax.level_plane) {
+            this.translate_layer.add(this.parallax_layers[i]);
+          }
+        }
+        ref3 = this.list;
         results = [];
-        for (i = o = 0, len2 = ref1.length; o < len2; i = ++o) {
-          parallax = ref1[i];
-          if (parallax.frontlayer) {
+        for (i = u = 0, len4 = ref3.length; u < len4; i = ++u) {
+          parallax = ref3[i];
+          if (parallax.frontlayer && !parallax.level_plane) {
             results.push(this.level.stage.add(this.parallax_scale_layers[i]));
           } else {
             results.push(void 0);
@@ -3695,7 +3722,7 @@
 
       layer_for_block(block) {
         if (block.position.background) {
-          return this.background_front;
+          return this.background_blocks;
         } else if (block.position.islayer) {
           if (block.position.layerid !== void 0) {
             return this.parallax_layers[block.position.layerid];
@@ -3718,7 +3745,7 @@
 
       // Group of `container` where entities at depth `z` (sprites, moto, dust, dirt)
       // are added: inside the thickness of the 2.5D blocks, with a scale
-      // compensating the perspective (see update_background_depth), so that they
+      // compensating the perspective (see update_depth), so that they
       // move exactly with the blocks when the camera moves, like at rest. The
       // container itself when not in 2.5D.
       entity_group(container, z = 0) {
@@ -3739,69 +3766,23 @@
         return container.depth_groups[depth];
       }
 
-      // Group of the side walls of a 2.5D block
-      walls_for_block(block) {
-        if (block.position.background) {
-          return this.background_walls;
-        } else {
-          return this.walls;
-        }
-      }
-
-      update_background_depth(target) {
-        var depth, distance, group, l, len1, ref;
+      // Entities inside the thickness of the blocks: each group `depth` pixels behind
+      // the level plane, scaled around the camera target to compensate the
+      // perspective of the current camera (also when the field of view widens with
+      // speed), so that they stay where they were at rest
+      update_depth(target) {
+        var distance, group, l, len1, ref, results, scale;
         distance = this.level.camera.current_view_distance();
         ref = this.depth_groups;
-        // Entities inside the thickness of the blocks
+        results = [];
         for (l = 0, len1 = ref.length; l < len1; l++) {
           group = ref[l];
-          this.place_at_depth(group, group.depth, distance, target);
+          scale = (distance + group.depth) / distance;
+          group.set_depth(-group.depth);
+          group.set_scale(scale, scale);
+          results.push(group.set_position(target.x * (1 - scale), target.y * (1 - scale)));
         }
-        depth = this.background_depth();
-        if (depth) {
-          return this.place_at_depth(this.background_blocks, depth, distance, target);
-        }
-      }
-
-      // Group `depth` pixels behind the level plane, scaled around the camera target
-      // to compensate the perspective of the current camera
-      place_at_depth(group, depth, distance, target) {
-        var scale;
-        scale = (distance + depth) / distance;
-        group.set_depth(-depth);
-        group.set_scale(scale, scale);
-        return group.set_position(target.x * (1 - scale), target.y * (1 - scale));
-      }
-
-      // { z, scale } of the background blocks: just behind the level blocks, with a
-      // scale compensating the perspective of the current camera (also when the
-      // field of view widens with speed), so that they always meet the level blocks
-      // where they did at rest. Undefined when not in 2.5D.
-      background_transform() {
-        var depth, distance;
-        depth = this.background_depth();
-        if (!depth) {
-          return;
-        }
-        distance = this.level.camera.current_view_distance();
-        return {
-          z: -depth,
-          scale: (distance + depth) / distance
-        };
-      }
-
-      // Parallax layers moving exactly with the level and drawn behind it (ex. the
-      // dark walls of the caves of 7388) are background scenery too: 2.5D places
-      // them like the blocks with background="true"
-      background_layer(parallax) {
-        return !parallax.frontlayer && parallax.x === 1 && parallax.y === 1 && this.background_depth() > 0;
-      }
-
-      background_depth() {
-        if (!(Constants.extrude.background && this.level.blocks.extrusion_enabled())) {
-          return 0;
-        }
-        return Math.max(0, Constants.extrude.depth - BACKGROUND_OVERLAP);
+        return results;
       }
 
       // Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them
@@ -3823,14 +3804,6 @@
       level: 0.5,
       foreground: 0.15 // fraction of the thickness
     };
-
-    // 2.5D: blocks with background="true" (and the layers moving with the level,
-    // behind it) are just behind the blocks of the level
-    // (Constants.extrude.background), so turning the camera separates them from
-    // the ground. They overlap the back of the level blocks a little, so that no
-    // gap shows where they touch. A compensating scale around the camera target
-    // keeps them exactly where they were at rest (like the parallax layers).
-    BACKGROUND_OVERLAP = 4; // pixels
 
     return Layers;
 

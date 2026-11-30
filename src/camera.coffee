@@ -241,7 +241,7 @@ class Camera
       @level.layers.scale_layer.set_position(@options.width / 2, @options.height / 2)
       @level.layers.scale_layer.set_scale(@scale.x, -@scale.y)
       @level.layers.translate_layer.set_position(-t.x, -t.y)
-      @level.layers.update_background_depth(t)
+      @level.layers.update_depth(t)
 
       # Containers for parallax scale/translate transforms
       delta_x     = 5 # Special delta so that x parallax is exactly the same as original XMOTO
@@ -250,6 +250,11 @@ class Camera
       aabb_factor = (if Constants.debug_culling then 0.6 else 1.0) * @view_margin()
 
       for parallax, i in @level.layers.list
+        # Layers moving with the level are in the level group (see Layers.assemble_layers)
+        if parallax.level_plane
+          parallax.camera_aabb = @aabb
+          continue
+
         scale_layer     = @level.layers.parallax_scale_layers[i]
         translate_layer = @level.layers.parallax_translate_layers[i]
 
@@ -265,7 +270,7 @@ class Camera
         # Real depth of the layer (and its perspective compensation), from its
         # horizontal parallax: some levels use a much smaller vertical factor to
         # keep a layer still vertically (ex. Green Hill: x = 0.2, y = 0.02)
-        depth = if @level.layers.background_layer(parallax) then @level.layers.background_transform() else @depth_for_parallax(parallax.x)
+        depth = @depth_for_parallax(parallax.x)
         scale_layer.set_depth(depth.z)
         scale_layer.set_scale(effective_scale_x * depth.scale, -effective_scale_y * depth.scale)
 

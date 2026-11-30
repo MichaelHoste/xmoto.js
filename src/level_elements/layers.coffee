@@ -31,6 +31,10 @@ class Layers
 
       layer.name = $(xml_layer).attr('name') || "parallax-#{if layer.frontlayer then 'front' else 'back'}-#{i}"
 
+      # A layer moving exactly with the level is drawing on the level plane (in
+      # front of the level or behind it): it's placed in the level group itself
+      layer.level_plane = layer.x == 1 && layer.y == 1
+
       @list.push(layer)
 
     return this
@@ -49,9 +53,7 @@ class Layers
 
   # Static level layers
   init_static_layers: ->
-    @background_blocks = Render.group('background blocks') # blocks with background="true" (2.5D: further back)
-    @background_walls  = Render.group('background walls')  # | their side walls,
-    @background_front  = Render.group('background front')  # / then their front faces and edges
+    @background_blocks = Render.group('background blocks') # blocks with background="true"
     @walls             = Render.group('walls')      # side walls of 2.5D blocks: behind every front face
     @static_background = Render.group('background') # entity.z < 0
     @static_level      = Render.group('level')      # entity.z = 0 or blocks with classic blocks
@@ -63,7 +65,7 @@ class Layers
       translate_layer = Render.group("#{parallax_data.name} - translate")
       parallax_layer  = Render.group("#{parallax_data.name}")
 
-      parallax_layer.parallax = true
+      parallax_layer.parallax = true # (no relief, no 2.5D walls: drawings, not blocks of the level)
 
       scale_layer.add(translate_layer)
       translate_layer.add(parallax_layer)
@@ -79,35 +81,45 @@ class Layers
      - n Scale > Translate > Parallax layers with frontlayer="false"
      - Scale
        -> Translate
-         -> background-blocks (walls, front)
-         -> walls
+         -> walls (2.5D)
+         -> layers moving with the level, with frontlayer="false"
+         -> background-blocks
          -> static-background
          -> static-level
          -> static-foreground
+         -> layers moving with the level, with frontlayer="true"
      - n Scale > Translate > Parallax layers with frontlayer="true"
+
+    2.5D: only the blocks of the level have a thickness. Layers moving exactly
+    with the level and background blocks are drawings on the level plane: they
+    stay glued to the blocks like at rest (moved back, their parts hidden by the
+    blocks would show), and the side walls of the blocks, behind the level
+    plane, are drawn before them.
     ###
 
     for parallax, i in @list
-      if !parallax.frontlayer
+      if !parallax.frontlayer && !parallax.level_plane
         @level.stage.add(@parallax_scale_layers[i])
 
     @level.stage.add(@scale_layer)
     @scale_layer.add(@translate_layer)
-    @background_blocks.add(@background_walls)
-    @background_blocks.add(@background_front)
-    @translate_layer.add(@background_blocks)
     @translate_layer.add(@walls)
+    for parallax, i in @list when !parallax.frontlayer && parallax.level_plane
+      @translate_layer.add(@parallax_layers[i])
+    @translate_layer.add(@background_blocks)
     @translate_layer.add(@static_background)
     @translate_layer.add(@static_level)
     @translate_layer.add(@static_foreground)
+    for parallax, i in @list when parallax.frontlayer && parallax.level_plane
+      @translate_layer.add(@parallax_layers[i])
 
     for parallax, i in @list
-      if parallax.frontlayer
+      if parallax.frontlayer && !parallax.level_plane
         @level.stage.add(@parallax_scale_layers[i])
 
   layer_for_block: (block) ->
     if block.position.background
-      @background_front
+      @background_blocks
     else if block.position.islayer
       if block.position.layerid != undefined
         @parallax_layers[block.position.layerid]
@@ -130,7 +142,7 @@ class Layers
 
   # Group of `container` where entities at depth `z` (sprites, moto, dust, dirt)
   # are added: inside the thickness of the 2.5D blocks, with a scale
-  # compensating the perspective (see update_background_depth), so that they
+  # compensating the perspective (see update_depth), so that they
   # move exactly with the blocks when the camera moves, like at rest. The
   # container itself when not in 2.5D.
   entity_group: (container, z = 0) ->
@@ -145,56 +157,18 @@ class Layers
       @depth_groups.push(group)
     container.depth_groups[depth]
 
-  # Group of the side walls of a 2.5D block
-  walls_for_block: (block) ->
-    if block.position.background then @background_walls else @walls
-
-  # 2.5D: blocks with background="true" (and the layers moving with the level,
-  # behind it) are just behind the blocks of the level
-  # (Constants.extrude.background), so turning the camera separates them from
-  # the ground. They overlap the back of the level blocks a little, so that no
-  # gap shows where they touch. A compensating scale around the camera target
-  # keeps them exactly where they were at rest (like the parallax layers).
-  BACKGROUND_OVERLAP = 4 # pixels
-
-  update_background_depth: (target) ->
+  # Entities inside the thickness of the blocks: each group `depth` pixels behind
+  # the level plane, scaled around the camera target to compensate the
+  # perspective of the current camera (also when the field of view widens with
+  # speed), so that they stay where they were at rest
+  update_depth: (target) ->
     distance = @level.camera.current_view_distance()
 
-    # Entities inside the thickness of the blocks
     for group in @depth_groups
-      @place_at_depth(group, group.depth, distance, target)
-
-    depth = @background_depth()
-    @place_at_depth(@background_blocks, depth, distance, target) if depth
-
-  # Group `depth` pixels behind the level plane, scaled around the camera target
-  # to compensate the perspective of the current camera
-  place_at_depth: (group, depth, distance, target) ->
-    scale = (distance + depth) / distance
-    group.set_depth(-depth)
-    group.set_scale(scale, scale)
-    group.set_position(target.x * (1 - scale), target.y * (1 - scale))
-
-  # { z, scale } of the background blocks: just behind the level blocks, with a
-  # scale compensating the perspective of the current camera (also when the
-  # field of view widens with speed), so that they always meet the level blocks
-  # where they did at rest. Undefined when not in 2.5D.
-  background_transform: ->
-    depth = @background_depth()
-    return unless depth
-
-    distance = @level.camera.current_view_distance()
-    { z: -depth, scale: (distance + depth) / distance }
-
-  # Parallax layers moving exactly with the level and drawn behind it (ex. the
-  # dark walls of the caves of 7388) are background scenery too: 2.5D places
-  # them like the blocks with background="true"
-  background_layer: (parallax) ->
-    !parallax.frontlayer && parallax.x == 1 && parallax.y == 1 && @background_depth() > 0
-
-  background_depth: ->
-    return 0 unless Constants.extrude.background && @level.blocks.extrusion_enabled()
-    Math.max(0, Constants.extrude.depth - BACKGROUND_OVERLAP)
+      scale = (distance + group.depth) / distance
+      group.set_depth(-group.depth)
+      group.set_scale(scale, scale)
+      group.set_position(target.x * (1 - scale), target.y * (1 - scale))
 
   # Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them
   occlusion: ->

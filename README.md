@@ -173,18 +173,22 @@ restart; the mouse wheel zoom only works in debug mode. In fullscreen, the
 camera shows 1.5x more of the level than in the window
 (`Constants.fullscreen_zoom_out`, see `Level.scale_for_size`).
 
-Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
+The blocks of the level are 2.5D (`Constants.extrude`): side walls built with
 `THREE.ExtrudeGeometry` go back from each block (60 px), so turning the camera
 shows their thickness (top of the ground, sides of the platforms). Walls under an edge use the edge texture (not under overlay edges like "darken", see `Render.overlay`), also when the edge belongs to
 another block that follows the side of the block (some levels draw the grass as
 a separate block in a layer moving with the level). Their front
 edge is shaded like a rounded edge (16 px). The walls are
-drawn before every front face, and far parallax layers stay flat. The moto and
+drawn before every front face. Everything else stays flat: far parallax layers
+at their depth, and the drawings around the level (layers moving exactly with
+it, `background="true"` blocks, foreground blocks) glued to the level plane like
+at rest, since moving them back or giving them a thickness would show their
+parts hidden by the blocks; the walls are drawn before the ones behind the
+level. The moto and
 the sprites stand inside that thickness: the moto (and strawberries, wreckers,
 ...) in the middle, background sprites further back, foreground sprites closer
-to the front (`extrude.entities=false` keeps them on the front plane). Like the
-background blocks, they are scaled around the camera target to compensate the
-perspective (`Layers.entity_group`), so they move exactly with the blocks when
+to the front (`extrude.entities=false` keeps them on the front plane). They are
+scaled around the camera target to compensate the perspective (`Layers.entity_group`), so they move exactly with the blocks when
 the camera moves and only separate from them when it turns. Blocks of
 the level hide what stands behind them (ex. the bottom of the wheels seen from
 below): their walls and front faces write the depth buffer, and the moto and
@@ -192,11 +196,7 @@ sprites test it (`ThreeBackend.DEPTH_MODES`, everything else keeps the draw
 order). Edges sticking out of their block (grass hanging under a platform or
 on a steep side) hide them too, with an invisible copy that writes the depth of
 their opaque pixels only (their soft borders don't change). A soft shadow lies under each wheel on the top of the ground, and fades
-out when the wheel leaves it. Background blocks (`background="true"`, and the
-parallax layers moving with the level behind it, ex. the cave walls of 7388) stand
-just behind the blocks (`extrude.background`, overlapping their back a little so
-no gap shows where they touch), with a compensating scale so they look the same
-at rest, and separate from the ground when the camera turns. The level limits
+out when the wheel leaves it. The level limits
 (the floor at the start of some levels) get the same thickness. Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
