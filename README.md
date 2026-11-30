@@ -208,10 +208,13 @@ The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):
  * The moto has a headlight, strong in dark levels and subtle in bright ones,
    and a small red tail light.
  * Far parallax layers fade toward the average color of the sky (fog).
+ * Mood: the ambient light takes a bit of the hue of the sky and the sun the
+   opposite (flat surfaces keep their colors, relief and walls get cool shades
+   and warm lights), and levels with a very dark sky are up to 30% darker.
 
 Try `?level=5886` (night) and `?level=943` (day). Each effect has a strength in
 debug mode (`lighting.normal_maps`, `lighting.headlight`, `lighting.taillight`, `lighting.fog`,
-`lighting.ambient`), or `lighting.enabled=false`. Lighting is off in the
+`lighting.ambient`, `lighting.mood`), or `lighting.enabled=false`. Lighting is off in the
 visual tests (`VISUAL_LIGHTING` enables it with overrides).
 
 With Three.js every mesh/sprite is a draw call, so once a level is built, consecutive blocks, edges, limits and

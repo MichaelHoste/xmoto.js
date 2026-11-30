@@ -674,7 +674,8 @@
       normal_maps: 1.0, // strength of the relief generated from block/edge textures (0 = off)
       headlight: 1.0, // moto headlight (0 = off)
       taillight: 1.0, // red glow and light at the rear of the moto (0 = off)
-      fog: 1.0 // fog on far parallax layers, depth view only (0 = off)
+      fog: 1.0, // fog on far parallax layers, depth view only (0 = off)
+      mood: 1.0 // light tinted by the sky, darker nights (0 = off), see Lighting
     };
 
     Constants.extrude = { // 2.5D blocks, depth view only (see Blocks.build_walls)
@@ -3731,7 +3732,7 @@
   }).call(this);
 
   Lighting = (function() {
-    var FOG_FAR, FOG_MAX, FOG_NEAR, SUN_DIRECTION;
+    var FOG_FAR, FOG_MAX, FOG_NEAR, MOOD_HUE, MOOD_HUE_MAX, NIGHT_DARKNESS, NIGHT_DIM, SUN_DIRECTION;
 
     class Lighting {
       constructor(level) {
@@ -3749,13 +3750,29 @@
       }
 
       init() {
-        var sky;
+        var channel, luminance, sky;
         if (!this.enabled()) {
           return;
         }
         sky = this.level.sky.average_color(); // { r, g, b } 0..1
         this.fog_color = (Math.round(sky.r * 255) << 16) + (Math.round(sky.g * 255) << 8) + Math.round(sky.b * 255);
-        return this.darkness = 1 - (0.299 * sky.r + 0.587 * sky.g + 0.114 * sky.b);
+        luminance = 0.299 * sky.r + 0.587 * sky.g + 0.114 * sky.b;
+        this.darkness = 1 - luminance;
+        // Hue of the sky (same luminance as white)
+        return this.sky_hue = (function() {
+          var l, len1, ref, results;
+          ref = [sky.r, sky.g, sky.b];
+          results = [];
+          for (l = 0, len1 = ref.length; l < len1; l++) {
+            channel = ref[l];
+            if (luminance > 0.01) {
+              results.push(Math.min(MOOD_HUE_MAX, channel / luminance));
+            } else {
+              results.push(1);
+            }
+          }
+          return results;
+        })();
       }
 
       // Headlight intensity: strong in dark levels, subtle in bright ones
@@ -3768,7 +3785,7 @@
       }
 
       update() {
-        var ambient, direction, distance, fog, length;
+        var ambient, ambient_color, brightness, color, direction, distance, fog, hue, length, mood, night, sun_color;
         if (!this.enabled()) {
           return;
         }
@@ -3789,9 +3806,35 @@
             max: FOG_MAX * Constants.lighting.fog
           };
         }
+        // Mood: ambient color toward the hue of the sky, sun color such that a flat
+        // surface still gets white light (ambient * ambient_color + (1 - ambient) * sun_color = 1)
+        mood = Constants.lighting.mood;
+        ambient_color = (function() {
+          var l, len1, ref, results;
+          ref = this.sky_hue;
+          results = [];
+          for (l = 0, len1 = ref.length; l < len1; l++) {
+            hue = ref[l];
+            results.push(1 + (hue - 1) * MOOD_HUE * mood);
+          }
+          return results;
+        }).call(this);
+        sun_color = (function() {
+          var l, len1, results;
+          results = [];
+          for (l = 0, len1 = ambient_color.length; l < len1; l++) {
+            color = ambient_color[l];
+            results.push(Math.max(0, (1 - ambient * color) / (1 - ambient)));
+          }
+          return results;
+        })();
+        night = Math.max(0, Math.min(1, (this.darkness - NIGHT_DARKNESS) / (1 - NIGHT_DARKNESS)));
+        brightness = 1 - NIGHT_DIM * night * mood;
         return this.level.renderer.set_lighting({
-          ambient: ambient,
-          sun: (1 - ambient) / direction.z, // flat surfaces: ambient + sun * cos = 1
+          ambient: ambient * brightness,
+          ambient_color: ambient_color,
+          sun: (1 - ambient) / direction.z * brightness, // flat surfaces: ambient + sun * cos = 1
+          sun_color: sun_color,
           sun_direction: direction,
           fog: fog
         });
@@ -3808,6 +3851,11 @@
     //  - Moto headlight (see Moto.init_headlight), stronger in dark levels.
     //  - Fog (depth view): far parallax layers fade toward the average color of
     //    the sky (atmospheric perspective). The sky itself is never fogged.
+    //  - Mood (Constants.lighting.mood): the ambient light takes a bit of the hue
+    //    of the sky, and the sun the opposite, so that a flat surface still gets
+    //    white light (the level keeps its colors) while the relief, the 2.5D walls
+    //    and the moto get cool shades and warm lights. Levels with a very dark sky
+    //    (nights) are also a bit darker, which brings out the headlight.
     SUN_DIRECTION = {
       x: -0.5,
       y: 0.7,
@@ -3822,6 +3870,15 @@
     FOG_FAR = 12.0;
 
     FOG_MAX = 0.45;
+
+    // Mood
+    MOOD_HUE = 0.25; // share of the sky hue in the ambient light
+
+    MOOD_HUE_MAX = 1.6; // (hue of a saturated sky, per channel)
+
+    NIGHT_DARKNESS = 0.8; // skies darker than this make the level darker...
+
+    NIGHT_DIM = 0.3; // ...by up to 30% (black sky)
 
     return Lighting;
 
@@ -6695,6 +6752,12 @@
       var base1, fog;
       this.ambient.intensity = lighting.ambient * Math.PI;
       this.sun.intensity = lighting.sun * Math.PI;
+      if (lighting.ambient_color) {
+        this.ambient.color.setRGB(...lighting.ambient_color);
+      }
+      if (lighting.sun_color) {
+        this.sun.color.setRGB(...lighting.sun_color);
+      }
       this.sun.position.set(lighting.sun_direction.x, lighting.sun_direction.y, lighting.sun_direction.z).normalize();
       fog = lighting.fog;
       if (fog && fog.max > 0) {

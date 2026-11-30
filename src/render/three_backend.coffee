@@ -414,6 +414,8 @@ class ThreeRenderer
   set_lighting: (lighting) ->
     @ambient.intensity = lighting.ambient * Math.PI
     @sun.intensity     = lighting.sun * Math.PI
+    @ambient.color.setRGB(lighting.ambient_color...) if lighting.ambient_color
+    @sun.color.setRGB(lighting.sun_color...)         if lighting.sun_color
     @sun.position.set(lighting.sun_direction.x, lighting.sun_direction.y, lighting.sun_direction.z).normalize()
 
     fog = lighting.fog

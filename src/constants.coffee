@@ -46,6 +46,7 @@ class Constants
     headlight:   1.0  # moto headlight (0 = off)
     taillight:   1.0  # red glow and light at the rear of the moto (0 = off)
     fog:         1.0  # fog on far parallax layers, depth view only (0 = off)
+    mood:        1.0  # light tinted by the sky, darker nights (0 = off), see Lighting
 
   @extrude =        # 2.5D blocks, depth view only (see Blocks.build_walls)
     enabled: true
