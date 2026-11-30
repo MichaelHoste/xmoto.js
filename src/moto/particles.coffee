@@ -12,7 +12,8 @@ class Particles
   MAX_RATE  = 160         # ...up to this when it spins in place
   MIN_SPEED = 1.5         # m/s of wheel surface speed: no dust below
   MIN_SKID  = 1.0         # m/s of skid when braking: no dust below
-  SKID_RATE = 5.0         # particles per second per m/s of skid, per wheel
+  SKID_RATE = 3.5         # particles per second per m/s of skid, per wheel...
+  MAX_SKID  = 56          # ...up to this
   CONTACT   = 0.08        # units between the wheel and the ground to throw dust
   LIFE      = [0.6, 2.0]  # seconds
   SIZE      = [0.3, 1.4]  # units, at birth and at the end
@@ -103,7 +104,7 @@ class Particles
       @skids[index] = 0
       return
 
-    @skids[index] += Math.min(MAX_RATE / 2, SKID_RATE * Math.abs(slip)) * Constants.dust * dt
+    @skids[index] += Math.min(MAX_SKID, SKID_RATE * Math.abs(slip)) * Constants.dust * dt
 
     forward = { x: -ground.normal.y * Math.sign(slip), y: ground.normal.x * Math.sign(slip) } # where the bottom of the wheel goes
     while @skids[index] >= 1
@@ -183,10 +184,11 @@ class Particles
 # blocks with the moto.
 class Dirt
 
-  MAX       = 60           # pieces at the same time (the oldest goes first)
+  MAX       = 80           # pieces at the same time (the oldest goes first)
   MIN_SLIP  = 1.5          # m/s of slip between the wheel and the ground: no dirt below
-  RATE      = 2.0          # skidding wheel: pieces per second per m/s of slip above MIN_SLIP...
-  MAX_RATE  = 25           # ...up to this, per wheel (and for a wheel fully spinning in place)
+  RATE      = 2.6          # skidding wheel: pieces per second per m/s of slip above MIN_SLIP...
+  MAX_SKID  = 32           # ...up to this, per wheel
+  MAX_RATE  = 25           # wheel fully spinning in place: pieces per second
   CONTACT   = 0.08         # units between the wheel and the ground to throw dirt
   RADIUS    = [0.03, 0.07] # units
   LIFE      = [1.5, 3.0]   # seconds
@@ -287,7 +289,7 @@ class Dirt
     center = wheel.getLinearVelocity()
     skid   = (center.x * direction.x + center.y * direction.y) > 0
     rate   = if skid then RATE * (slip - MIN_SLIP) else MAX_RATE * moto.wheel_spin(wheel, radius, ground)
-    @spawns[index] += Math.min(MAX_RATE, rate) * Constants.dirt * dt
+    @spawns[index] += Math.min((if skid then MAX_SKID else MAX_RATE), rate) * Constants.dirt * dt
 
     while @spawns[index] >= 1
       @spawns[index] -= 1

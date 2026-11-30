@@ -5585,7 +5585,7 @@
   }).call(this);
 
   Particles = (function() {
-    var ALPHA, CONTACT, DRAG, DUST, GRAVITY, GROUND, LIFE, MAX, MAX_RATE, MIN_SKID, MIN_SPEED, SIZE, SKID_DRAG, SKID_FALL, SKID_PUSH, SKID_RATE, TRAIL;
+    var ALPHA, CONTACT, DRAG, DUST, GRAVITY, GROUND, LIFE, MAX, MAX_RATE, MAX_SKID, MIN_SKID, MIN_SPEED, SIZE, SKID_DRAG, SKID_FALL, SKID_PUSH, SKID_RATE, TRAIL;
 
     // Dust thrown by the rear (driven) wheel under throttle, and by the wheels that
     // skid when braking: soft light puffs, a bit colored like the ground, growing
@@ -5701,7 +5701,7 @@
           this.skids[index] = 0;
           return;
         }
-        this.skids[index] += Math.min(MAX_RATE / 2, SKID_RATE * Math.abs(slip)) * Constants.dust * dt;
+        this.skids[index] += Math.min(MAX_SKID, SKID_RATE * Math.abs(slip)) * Constants.dust * dt;
         forward = {
           x: -ground.normal.y * Math.sign(slip),
           y: ground.normal.x * Math.sign(slip) // where the bottom of the wheel goes
@@ -5811,7 +5811,9 @@
 
     MIN_SKID = 1.0; // m/s of skid when braking: no dust below
 
-    SKID_RATE = 5.0; // particles per second per m/s of skid, per wheel
+    SKID_RATE = 3.5; // particles per second per m/s of skid, per wheel...
+
+    MAX_SKID = 56; // ...up to this
 
     CONTACT = 0.08; // units between the wheel and the ground to throw dust
 
@@ -5853,7 +5855,7 @@
   }).call(this);
 
   Dirt = (function() {
-    var CONTACT, FADE, GROUP, KICK, LIFE, LIFT, MAX, MAX_PUSH, MAX_RATE, MAX_THROW, MIN_SLIP, PUSH, RADIUS, RATE, THROW;
+    var CONTACT, FADE, GROUP, KICK, LIFE, LIFT, MAX, MAX_PUSH, MAX_RATE, MAX_SKID, MAX_THROW, MIN_SLIP, PUSH, RADIUS, RATE, THROW;
 
     // Small pieces of ground thrown by a slipping wheel: spinning in place
     // (Moto.wheel_spin: standing starts, climbs) or locked while the moto still
@@ -6017,7 +6019,7 @@
         center = wheel.getLinearVelocity();
         skid = (center.x * direction.x + center.y * direction.y) > 0;
         rate = skid ? RATE * (slip - MIN_SLIP) : MAX_RATE * moto.wheel_spin(wheel, radius, ground);
-        this.spawns[index] += Math.min(MAX_RATE, rate) * Constants.dirt * dt;
+        this.spawns[index] += Math.min((skid ? MAX_SKID : MAX_RATE), rate) * Constants.dirt * dt;
         results = [];
         while (this.spawns[index] >= 1) {
           this.spawns[index] -= 1;
@@ -6154,13 +6156,15 @@
 
     };
 
-    MAX = 60; // pieces at the same time (the oldest goes first)
+    MAX = 80; // pieces at the same time (the oldest goes first)
 
     MIN_SLIP = 1.5; // m/s of slip between the wheel and the ground: no dirt below
 
-    RATE = 2.0; // skidding wheel: pieces per second per m/s of slip above MIN_SLIP...
+    RATE = 2.6; // skidding wheel: pieces per second per m/s of slip above MIN_SLIP...
 
-    MAX_RATE = 25; // ...up to this, per wheel (and for a wheel fully spinning in place)
+    MAX_SKID = 32; // ...up to this, per wheel
+
+    MAX_RATE = 25; // wheel fully spinning in place: pieces per second
 
     CONTACT = 0.08; // units between the wheel and the ground to throw dirt
 
