@@ -174,7 +174,11 @@ shows their thickness (top of the ground, sides of the platforms). The walls are
 drawn before every front face, and far parallax layers stay flat. The moto and
 the sprites stand inside that thickness: the moto (and strawberries, wreckers,
 ...) in the middle, background sprites further back, foreground sprites closer
-to the front (`extrude.entities=false` keeps them on the front plane). Disable it in
+to the front (`extrude.entities=false` keeps them on the front plane). Blocks of
+the level hide what stands behind them (ex. the bottom of the wheels seen from
+below): their walls and front faces write the depth buffer, and the moto and
+sprites test it (`ThreeBackend.DEPTH_MODES`, everything else keeps the draw
+order). Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
 The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):

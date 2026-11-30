@@ -146,6 +146,13 @@ class Blocks
   extrusion_enabled: ->
     @level.options.extrude != false && Constants.extrude.enabled && Constants.depth
 
+  # Opaque blocks of the level hide the moto and sprites standing inside the
+  # thickness (ex. the bottom of the wheels when the camera looks from below).
+  # Not background blocks: they stay behind the moto.
+  occluder: (block, alpha) ->
+    alpha == 1 && @extruded(block) && @level.layers.occlusion() &&
+      @level.layers.layer_for_block(block) == @level.layers.static_level
+
   # Walls under an edge use the edge texture, the others the block texture
   build_walls: (block) ->
     texture_names   = if block.frames_count then block.texture_names else [block.texture_name]
@@ -168,6 +175,7 @@ class Blocks
       tint:        Render.color(color)
       alpha:       color.a / 255.0
     )
+    part.depth = 'wall' for part in parts when @occluder(block, part.alpha ? 1)
 
     Render.walls(contour, Constants.extrude.depth, parts)
 
@@ -198,6 +206,7 @@ class Blocks
       alpha: color.a / 255.0
       normal_map: Constants.lighting.normal_maps
       lit:        !@level.layers.layer_for_block(block).parallax # far layers: no visible relief, not worth the cost
+      depth:      'front' if @occluder(block, color.a / 255.0)
     })
 
   # One Graphic is created in each block layer (parallax or static)

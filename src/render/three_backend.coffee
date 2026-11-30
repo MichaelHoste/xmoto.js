@@ -102,7 +102,8 @@ ThreeBackend =
   # options: tint (0xRRGGBB), alpha (0..1), blend ('normal' or 'add'),
   #          vertex_colors (tint and alpha come from a premultiplied rgba "color" attribute),
   #          unlit (never lit nor fogged: sky), lit (false: not lit but fogged),
-  #          normal_map (texture, lit materials only)
+  #          normal_map (texture, lit materials only),
+  #          depth (occlusion of 2.5D blocks, see DEPTH_MODES)
   material: (texture, options = {}) ->
     lit = ThreeBackend.lit && !options.unlit && options.lit != false
 
@@ -130,7 +131,21 @@ ThreeBackend =
     ThreeBackend.premultiplied_fog(material, options.blend == 'add') if material.fog
 
     ThreeBackend.set_tint(material, options.tint ? 0xFFFFFF, options.alpha ? 1)
+    Object.assign(material, @DEPTH_MODES[options.depth]) if options.depth
     material
+
+  # Draw order is the scene order (no depth test), except for the occlusion of
+  # what stands inside 2.5D blocks (moto, sprites), hidden by the blocks in
+  # front of it when the camera turns:
+  #  - 'front': front faces of the blocks, always drawn (draw order) and
+  #             writing their depth
+  #  - 'wall':  side walls, drawn before the front faces: hidden by nearer
+  #             walls and writing their depth
+  #  - 'test':  hidden by what was written before (doesn't write)
+  DEPTH_MODES:
+    front: { depthTest: true, depthWrite: true,  depthFunc: THREE.AlwaysDepth }
+    wall:  { depthTest: true, depthWrite: true,  depthFunc: THREE.LessEqualDepth }
+    test:  { depthTest: true, depthWrite: false, depthFunc: THREE.LessEqualDepth }
 
   # LIGHTING
   #
@@ -282,7 +297,7 @@ ThreeBackend =
 
   # Nodes with the same key look the same
   merge_key: (textures, options) ->
-    [(texture.uuid for texture in textures).join(','), options.blend || 'normal', !!options.vertex_colors, options.normal_map?.uuid].join('|')
+    [(texture.uuid for texture in textures).join(','), options.blend || 'normal', !!options.vertex_colors, options.normal_map?.uuid, options.depth].join('|')
 
   # Every surface is flat and faces the camera: normal (0, 0, 1) for lit
   # materials. Triangles must face the camera too (counter-clockwise), else
@@ -374,8 +389,9 @@ class ThreeRenderer
     distance = (@height / 2) / Math.tan(view.fov / 2 * radians)
     aspect   = @width / @height
 
-    # Depth test is disabled (draw order = scene order), so a huge far plane costs
-    # nothing and keeps the farthest layers (sky) visible with oblique views.
+    # Depth test is disabled (draw order = scene order, except in 2.5D blocks,
+    # see DEPTH_MODES), so a huge far plane costs nothing and keeps the farthest
+    # layers (sky) visible with oblique views.
     if camera.fov != view.fov || camera.aspect != aspect || camera.far != distance * 1000
       camera.fov    = view.fov
       camera.aspect = aspect
@@ -421,6 +437,10 @@ class ThreeNode
   # Distance from the screen plane in pixels (positive = toward the camera)
   set_depth: (z) ->
     @object.position.z = z
+
+  # Occlusion by 2.5D blocks, see ThreeBackend.DEPTH_MODES (nodes with a material)
+  set_depth_mode: (mode) ->
+    Object.assign(@material, ThreeBackend.DEPTH_MODES[mode]) if @material
 
   # When the node is merged (see ThreeBackend.optimize), its object is no longer
   # drawn but keeps its logical visibility, forwarded to the merged mesh.
@@ -473,14 +493,14 @@ class ThreeSprite extends ThreeNode
     @anchor_x = options.anchor_x ? 0.5
     @anchor_y = options.anchor_y ? 0.5
 
-    @material = ThreeBackend.material(@textures[0], { blend: options.blend, lit: options.lit })
+    @material = ThreeBackend.material(@textures[0], { blend: options.blend, lit: options.lit, depth: options.depth })
     @quad     = new THREE.Mesh(ThreeBackend.unit_quad(), @material)
 
     @object = new THREE.Group()
     @object.add(@quad)
     @object.userData.node = this
 
-    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend }) if options.static
+    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, depth: options.depth }) if options.static
 
     @set_size(options.width ? images[0].width, options.height ? images[0].height)
 
@@ -552,12 +572,12 @@ class ThreeMesh extends ThreeNode
     # options.normal_map: strength of the relief (0 = none)
     normal_map = ThreeBackend.normal_map(images[0]) if ThreeBackend.lit && options.lit != false && options.normal_map > 0 && images.length == 1
 
-    @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true, normal_map: normal_map, normal_scale: options.normal_map, lit: options.lit })
+    @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true, normal_map: normal_map, normal_scale: options.normal_map, lit: options.lit, depth: options.depth })
     @object   = new THREE.Mesh(buffer, @material)
     @object.userData.node = this
 
     # Meshes never move: they can always be merged (see ThreeBackend.optimize)
-    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true, normal_map: normal_map })
+    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true, normal_map: normal_map, depth: options.depth })
 
   set_frame: (frame) ->
     if frame != @frame
@@ -650,11 +670,11 @@ class ThreeWalls extends ThreeNode
     buffer.setAttribute('color',    new THREE.BufferAttribute(colors, 4))
     buffer.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: count }, (_, i) -> i), 1))
 
-    @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true })
+    @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true, depth: options.depth })
     @object   = new THREE.Mesh(buffer, @material)
     @object.userData.node = this
 
-    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true }) + '|walls'
+    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true, depth: options.depth }) + '|walls'
 
   set_frame: (frame) ->
     if frame != @frame

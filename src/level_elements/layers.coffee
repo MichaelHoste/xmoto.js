@@ -115,8 +115,12 @@ class Layers
   ENTITY_DEPTHS = { background: 0.85, level: 0.5, foreground: 0.15 } # fraction of the thickness
 
   entity_depth: (z = 0) ->
-    return 0 unless Constants.extrude.entities && @level.blocks.extrusion_enabled()
+    return 0 unless @occlusion()
     fraction = if z < 0 then ENTITY_DEPTHS.background else if z > 0 then ENTITY_DEPTHS.foreground else ENTITY_DEPTHS.level
     -fraction * Constants.extrude.depth
+
+  # Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them
+  occlusion: ->
+    !!(Constants.extrude.entities && @level.blocks.extrusion_enabled())
 
   update: ->

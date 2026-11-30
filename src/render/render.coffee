@@ -15,7 +15,8 @@
 #  - Lines:  rectangles for debug drawings (culling)
 #
 # All nodes have: set_position(x, y), set_rotation(angle), set_visible(bool),
-# is_visible() and a `label` (for debugging).
+# is_visible(), set_depth_mode(mode) (see ThreeBackend.DEPTH_MODES) and a
+# `label` (for debugging).
 #
 # Depth:
 #  - group.set_depth(z): distance from the screen plane in pixels (positive = toward the camera)
@@ -36,14 +37,15 @@ Render =
   # images: array of images (several images = animation frames)
   # options: width, height, anchor_x, anchor_y (0..1 from bottom-left), blend ('normal' or 'add'),
   #          static (true if it never moves once the level is built: can be batched),
-  #          lit (false: not lit, ex. glows)
+  #          lit (false: not lit, ex. glows), depth ('test': hidden by 2.5D blocks in front of it)
   sprite: (images, options = {}) ->
     new ThreeBackend.Sprite(images, options)
 
   # geometry: { positions: Float32Array [x0, y0, x1, y1, ...], uvs: Float32Array, indices: Uint32Array }
   # Texture is repeated outside of the [0, 1] uv range.
   # options: tint (0xRRGGBB), alpha (0..1), normal_map (relief strength, lit rendering only),
-  #          lit (false: not lit, ex. far parallax layers)
+  #          lit (false: not lit, ex. far parallax layers),
+  #          depth ('front': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
   mesh: (images, geometry, options = {}) ->
     new ThreeBackend.Mesh(images, geometry, options)
 
@@ -64,6 +66,7 @@ Render =
   #     v_per_pixel, v_max (v along the depth): ex. edge textures
   #   - or nothing: every other segment, with world-space uvs (uv_scale per world
   #     unit along the wall, v_per_pixel along the depth): the block texture
+  #   and depth ('wall': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
   walls: (contour, depth, parts) ->
     extrusion = ThreeBackend.Extrusion.build(contour, depth)
     count     = contour.length / 2

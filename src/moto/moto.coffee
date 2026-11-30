@@ -94,8 +94,10 @@ class Moto
     @init_taillight() if !@ghost && @level.lighting.enabled() && Constants.lighting.taillight > 0 # / the rider
 
   # Moto sprites and lights: in the level, inside the thickness of 2.5D blocks
+  # (hidden by the blocks in front of them)
   add_node: (node) ->
     node.set_depth(@level.layers.entity_depth(0))
+    node.set_depth_mode('test') if @level.layers.occlusion()
     @level.layers.static_level.add(node)
 
   # Spot light at the front of the moto, lighting the ground ahead

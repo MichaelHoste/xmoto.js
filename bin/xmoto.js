@@ -2291,9 +2291,16 @@
       return this.level.options.extrude !== false && Constants.extrude.enabled && Constants.depth;
     }
 
+    // Opaque blocks of the level hide the moto and sprites standing inside the
+    // thickness (ex. the bottom of the wheels when the camera looks from below).
+    // Not background blocks: they stay behind the moto.
+    occluder(block, alpha) {
+      return alpha === 1 && this.extruded(block) && this.level.layers.occlusion() && this.level.layers.layer_for_block(block) === this.level.layers.static_level;
+    }
+
     // Walls under an edge use the edge texture, the others the block texture
     build_walls(block) {
-      var color, contour, i, images, l, len1, name, parts, pixels_per_unit, ref, texture_names, uv_scale, vertex;
+      var color, contour, i, images, l, len1, len2, m, name, part, parts, pixels_per_unit, ref, ref1, texture_names, uv_scale, vertex;
       texture_names = block.frames_count ? block.texture_names : [block.texture_name];
       images = (function() {
         var l, len1, results;
@@ -2322,6 +2329,12 @@
         tint: Render.color(color),
         alpha: color.a / 255.0
       });
+      for (m = 0, len2 = parts.length; m < len2; m++) {
+        part = parts[m];
+        if (this.occluder(block, (ref1 = part.alpha) != null ? ref1 : 1)) {
+          part.depth = 'wall';
+        }
+      }
       return Render.walls(contour, Constants.extrude.depth, parts);
     }
 
@@ -2360,7 +2373,8 @@
         tint: Render.color(color),
         alpha: color.a / 255.0,
         normal_map: Constants.lighting.normal_maps,
-        lit: !this.level.layers.layer_for_block(block).parallax // far layers: no visible relief, not worth the cost
+        lit: !this.level.layers.layer_for_block(block).parallax, // far layers: no visible relief, not worth the cost
+        depth: this.occluder(block, color.a / 255.0) ? 'front' : void 0
       });
     }
 
@@ -3078,7 +3092,8 @@
             anchor_x: entity.center.x / entity.size.width,
             anchor_y: entity.center.y / entity.size.height,
             blend: entity.blendmode,
-            static: true // never moves: can be batched with similar sprites
+            static: true, // never moves: can be batched with similar sprites
+            depth: this.level.layers.occlusion() ? 'test' : void 0
           });
           sprite.set_position(entity.position.x, entity.position.y);
           sprite.set_rotation(entity.position.angle);
@@ -3373,11 +3388,16 @@
 
       entity_depth(z = 0) {
         var fraction;
-        if (!(Constants.extrude.entities && this.level.blocks.extrusion_enabled())) {
+        if (!this.occlusion()) {
           return 0;
         }
         fraction = z < 0 ? ENTITY_DEPTHS.background : z > 0 ? ENTITY_DEPTHS.foreground : ENTITY_DEPTHS.level;
         return -fraction * Constants.extrude.depth;
+      }
+
+      // Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them
+      occlusion() {
+        return !!(Constants.extrude.entities && this.level.blocks.extrusion_enabled());
       }
 
       update() {}
@@ -4566,8 +4586,12 @@
 
       
         // Moto sprites and lights: in the level, inside the thickness of 2.5D blocks
+      // (hidden by the blocks in front of them)
       add_node(node) {
         node.set_depth(this.level.layers.entity_depth(0));
+        if (this.level.layers.occlusion()) {
+          node.set_depth_mode('test');
+        }
         return this.level.layers.static_level.add(node);
       }
 
@@ -5443,7 +5467,8 @@
   //  - Lines:  rectangles for debug drawings (culling)
 
   // All nodes have: set_position(x, y), set_rotation(angle), set_visible(bool),
-  // is_visible() and a `label` (for debugging).
+  // is_visible(), set_depth_mode(mode) (see ThreeBackend.DEPTH_MODES) and a
+  // `label` (for debugging).
 
   // Depth:
   //  - group.set_depth(z): distance from the screen plane in pixels (positive = toward the camera)
@@ -5462,14 +5487,15 @@
     // images: array of images (several images = animation frames)
     // options: width, height, anchor_x, anchor_y (0..1 from bottom-left), blend ('normal' or 'add'),
     //          static (true if it never moves once the level is built: can be batched),
-    //          lit (false: not lit, ex. glows)
+    //          lit (false: not lit, ex. glows), depth ('test': hidden by 2.5D blocks in front of it)
     sprite: function(images, options = {}) {
       return new ThreeBackend.Sprite(images, options);
     },
     // geometry: { positions: Float32Array [x0, y0, x1, y1, ...], uvs: Float32Array, indices: Uint32Array }
     // Texture is repeated outside of the [0, 1] uv range.
     // options: tint (0xRRGGBB), alpha (0..1), normal_map (relief strength, lit rendering only),
-    //          lit (false: not lit, ex. far parallax layers)
+    //          lit (false: not lit, ex. far parallax layers),
+    //          depth ('front': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
     mesh: function(images, geometry, options = {}) {
       return new ThreeBackend.Mesh(images, geometry, options);
     },
@@ -5490,6 +5516,7 @@
     //     v_per_pixel, v_max (v along the depth): ex. edge textures
     //   - or nothing: every other segment, with world-space uvs (uv_scale per world
     //     unit along the wall, v_per_pixel along the depth): the block texture
+    //   and depth ('wall': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
     walls: function(contour, depth, parts) {
       var count, extrusion, l, len1, len2, len3, m, nodes, o, part, used, uv, wall, walls;
       extrusion = ThreeBackend.Extrusion.build(contour, depth);
@@ -5726,7 +5753,8 @@
     // options: tint (0xRRGGBB), alpha (0..1), blend ('normal' or 'add'),
     //          vertex_colors (tint and alpha come from a premultiplied rgba "color" attribute),
     //          unlit (never lit nor fogged: sky), lit (false: not lit but fogged),
-    //          normal_map (texture, lit materials only)
+    //          normal_map (texture, lit materials only),
+    //          depth (occlusion of 2.5D blocks, see DEPTH_MODES)
     material: function(texture, options = {}) {
       var lit, material, parameters, ref, ref1, ref2, ref3;
       lit = ThreeBackend.lit && !options.unlit && options.lit !== false;
@@ -5753,7 +5781,35 @@
         ThreeBackend.premultiplied_fog(material, options.blend === 'add');
       }
       ThreeBackend.set_tint(material, (ref2 = options.tint) != null ? ref2 : 0xFFFFFF, (ref3 = options.alpha) != null ? ref3 : 1);
+      if (options.depth) {
+        Object.assign(material, this.DEPTH_MODES[options.depth]);
+      }
       return material;
+    },
+    // Draw order is the scene order (no depth test), except for the occlusion of
+    // what stands inside 2.5D blocks (moto, sprites), hidden by the blocks in
+    // front of it when the camera turns:
+    //  - 'front': front faces of the blocks, always drawn (draw order) and
+    //             writing their depth
+    //  - 'wall':  side walls, drawn before the front faces: hidden by nearer
+    //             walls and writing their depth
+    //  - 'test':  hidden by what was written before (doesn't write)
+    DEPTH_MODES: {
+      front: {
+        depthTest: true,
+        depthWrite: true,
+        depthFunc: THREE.AlwaysDepth
+      },
+      wall: {
+        depthTest: true,
+        depthWrite: true,
+        depthFunc: THREE.LessEqualDepth
+      },
+      test: {
+        depthTest: true,
+        depthWrite: false,
+        depthFunc: THREE.LessEqualDepth
+      }
     },
     // LIGHTING
 
@@ -5938,7 +5994,8 @@
         })()).join(','),
         options.blend || 'normal',
         !!options.vertex_colors,
-        (ref = options.normal_map) != null ? ref.uuid : void 0
+        (ref = options.normal_map) != null ? ref.uuid : void 0,
+        options.depth
       ].join('|');
     },
     // Every surface is flat and faces the camera: normal (0, 0, 1) for lit
@@ -6042,8 +6099,9 @@
       radians = Math.PI / 180;
       distance = (this.height / 2) / Math.tan(view.fov / 2 * radians);
       aspect = this.width / this.height;
-      // Depth test is disabled (draw order = scene order), so a huge far plane costs
-      // nothing and keeps the farthest layers (sky) visible with oblique views.
+      // Depth test is disabled (draw order = scene order, except in 2.5D blocks,
+      // see DEPTH_MODES), so a huge far plane costs nothing and keeps the farthest
+      // layers (sky) visible with oblique views.
       if (camera.fov !== view.fov || camera.aspect !== aspect || camera.far !== distance * 1000) {
         camera.fov = view.fov;
         camera.aspect = aspect;
@@ -6109,6 +6167,13 @@
     // Distance from the screen plane in pixels (positive = toward the camera)
     set_depth(z) {
       return this.object.position.z = z;
+    }
+
+    // Occlusion by 2.5D blocks, see ThreeBackend.DEPTH_MODES (nodes with a material)
+    set_depth_mode(mode) {
+      if (this.material) {
+        return Object.assign(this.material, ThreeBackend.DEPTH_MODES[mode]);
+      }
     }
 
     // When the node is merged (see ThreeBackend.optimize), its object is no longer
@@ -6186,7 +6251,8 @@
       this.anchor_y = (ref1 = options.anchor_y) != null ? ref1 : 0.5;
       this.material = ThreeBackend.material(this.textures[0], {
         blend: options.blend,
-        lit: options.lit
+        lit: options.lit,
+        depth: options.depth
       });
       this.quad = new THREE.Mesh(ThreeBackend.unit_quad(), this.material);
       this.object = new THREE.Group();
@@ -6194,7 +6260,8 @@
       this.object.userData.node = this;
       if (options.static) {
         this.merge_key = ThreeBackend.merge_key(this.textures, {
-          blend: options.blend
+          blend: options.blend,
+          depth: options.depth
         });
       }
       this.set_size((ref2 = options.width) != null ? ref2 : images[0].width, (ref3 = options.height) != null ? ref3 : images[0].height);
@@ -6290,7 +6357,8 @@
         vertex_colors: true,
         normal_map: normal_map,
         normal_scale: options.normal_map,
-        lit: options.lit
+        lit: options.lit,
+        depth: options.depth
       });
       this.object = new THREE.Mesh(buffer, this.material);
       this.object.userData.node = this;
@@ -6298,7 +6366,8 @@
       this.merge_key = ThreeBackend.merge_key(this.textures, {
         blend: options.blend,
         vertex_colors: true,
-        normal_map: normal_map
+        normal_map: normal_map,
+        depth: options.depth
       });
     }
 
@@ -6445,13 +6514,15 @@
         }), 1));
         this.material = ThreeBackend.material(this.textures[0], {
           blend: options.blend,
-          vertex_colors: true
+          vertex_colors: true,
+          depth: options.depth
         });
         this.object = new THREE.Mesh(buffer, this.material);
         this.object.userData.node = this;
         this.merge_key = ThreeBackend.merge_key(this.textures, {
           blend: options.blend,
-          vertex_colors: true
+          vertex_colors: true,
+          depth: options.depth
         }) + '|walls';
       }
 

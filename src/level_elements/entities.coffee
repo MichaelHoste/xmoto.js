@@ -174,6 +174,7 @@ class Entities
         anchor_y: entity.center.y / entity.size.height
         blend:    entity.blendmode
         static:   true # never moves: can be batched with similar sprites
+        depth:    'test' if @level.layers.occlusion()
       })
       sprite.set_position(entity.position.x, entity.position.y)
       sprite.set_rotation(entity.position.angle)
