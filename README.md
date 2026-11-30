@@ -197,7 +197,8 @@ at rest, and separate from the ground when the camera turns. The level limits
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
 The rear wheel throws dust when the throttle makes it spin on the ground, and
-skidding wheels raise low dust when braking
+skidding wheels raise low dust when braking, which rolls past the moto as it
+slows down
 (`src/moto/particles.coffee`, `Constants.dust`): light puffs, a bit colored like the
 ground, lit like the level, all drawn in one draw call (`Render.particles`).
 

@@ -1,8 +1,9 @@
 # Dust thrown by the rear (driven) wheel when the throttle makes it spin on the
 # ground, and by the wheels that skid when braking: soft light puffs, a bit
 # colored like the ground, growing and fading out. Throttle dust is thrown
-# backward and up, braking dust is dragged a bit forward and stays low. Visual only (no physics), all drawn in one draw call
-# (Render.particles), lit like the level, inside the 2.5D blocks with the moto.
+# backward and up. Braking dust leaves the wheel at the speed of the moto and
+# stays low: it rolls forward and passes the moto as it slows down. Visual
+# only (no physics), all drawn in one draw call (Render.particles), lit like the level, inside the 2.5D blocks with the moto.
 class Particles
 
   MAX       = 300         # particles at the same time
@@ -17,6 +18,9 @@ class Particles
   ALPHA     = 1.0
   GRAVITY   = 2.0         # units/s² (dust floats)
   DRAG      = 2.0         # 1/s
+  SKID_PUSH = [0.6, 1.0]  # braking: share of the skid speed given to the dust (forward)...
+  SKID_DRAG = 0.8         # ...slowing down less than the moto, to roll past it (1/s)...
+  SKID_FALL = 0.3         # ...and floating along the ground (units/s²)
   DUST      = { r: 0.97, g: 0.95, b: 0.9 } # light dust, mixed with a bit of the color of the ground
   GROUND    = 0.2         # share of the ground color in the dust
 
@@ -85,9 +89,9 @@ class Particles
     backward = { x: -ground.normal.y * moto.mirror, y: ground.normal.x * moto.mirror } # along the ground
     while @spawn >= 1
       @spawn -= 1
-      @add(ground, backward, 1.0 + Math.random() * 2.5, 0.6 + Math.random() * 2.2)
+      @add(ground, backward, 1.0 + Math.random() * 2.5, 0.6 + Math.random() * 2.2, DRAG, GRAVITY)
 
-  # A wheel skids on the ground: dust dragged a bit forward, staying low
+  # A wheel skids on the ground: dust dragged forward at the moto speed, staying low
   emit_brake: (moto, wheel, radius, index, dt) ->
     ground = moto.ground_below(wheel.getPosition(), radius + CONTACT)
     slip   = if ground then moto.wheel_slip(wheel, ground) else 0
@@ -100,10 +104,11 @@ class Particles
     forward = { x: -ground.normal.y * Math.sign(slip), y: ground.normal.x * Math.sign(slip) } # where the bottom of the wheel goes
     while @skids[index] >= 1
       @skids[index] -= 1
-      @add(ground, forward, Math.min(2.0, Math.abs(slip) * (0.1 + Math.random() * 0.2)), 0.2 + Math.random() * 0.8)
+      along = Math.abs(slip) * (SKID_PUSH[0] + Math.random() * (SKID_PUSH[1] - SKID_PUSH[0]))
+      @add(ground, forward, along, 0.2 + Math.random() * 0.6, SKID_DRAG, SKID_FALL)
 
-  # New puff on the ground, thrown along it (direction, speed) and away from it (speed)
-  add: (ground, direction, along, up) ->
+  # New puff on the ground, thrown along it (direction, speed) and away from it (speed), slowed by drag (1/s) and gravity (units/s²)
+  add: (ground, direction, along, up, drag, gravity) ->
     @list.shift() if @list.length >= MAX
 
     color  = @color(ground.block)
@@ -116,6 +121,8 @@ class Particles
       z:     depth + (Math.random() * 2 - 1) * spread
       vx:    direction.x * along + ground.normal.x * up
       vy:    direction.y * along + ground.normal.y * up
+      drag:    drag
+      gravity: gravity
       life:  0
       end:   LIFE[0] + Math.random() * (LIFE[1] - LIFE[0])
       size:  SIZE[0]
@@ -130,8 +137,8 @@ class Particles
   move: (dt) ->
     for p in @list
       p.life  += dt
-      p.vx    -= p.vx * DRAG * dt
-      p.vy    -= p.vy * DRAG * dt + GRAVITY * dt
+      p.vx    -= p.vx * p.drag * dt
+      p.vy    -= p.vy * p.drag * dt + p.gravity * dt
       p.x     += p.vx * dt
       p.y     += p.vy * dt
       p.angle += p.spin * dt

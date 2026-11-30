@@ -5532,13 +5532,14 @@
   }).call(this);
 
   Particles = (function() {
-    var ALPHA, CONTACT, DRAG, DUST, GRAVITY, GROUND, LIFE, MAX, MAX_RATE, MIN_SKID, MIN_SPEED, RATE, SIZE, SKID_RATE;
+    var ALPHA, CONTACT, DRAG, DUST, GRAVITY, GROUND, LIFE, MAX, MAX_RATE, MIN_SKID, MIN_SPEED, RATE, SIZE, SKID_DRAG, SKID_FALL, SKID_PUSH, SKID_RATE;
 
     // Dust thrown by the rear (driven) wheel when the throttle makes it spin on the
     // ground, and by the wheels that skid when braking: soft light puffs, a bit
     // colored like the ground, growing and fading out. Throttle dust is thrown
-    // backward and up, braking dust is dragged a bit forward and stays low. Visual only (no physics), all drawn in one draw call
-    // (Render.particles), lit like the level, inside the 2.5D blocks with the moto.
+    // backward and up. Braking dust leaves the wheel at the speed of the moto and
+    // stays low: it rolls forward and passes the moto as it slows down. Visual
+    // only (no physics), all drawn in one draw call (Render.particles), lit like the level, inside the 2.5D blocks with the moto.
     class Particles {
       constructor(level) {
         this.level = level;
@@ -5629,14 +5630,14 @@
         results = [];
         while (this.spawn >= 1) {
           this.spawn -= 1;
-          results.push(this.add(ground, backward, 1.0 + Math.random() * 2.5, 0.6 + Math.random() * 2.2));
+          results.push(this.add(ground, backward, 1.0 + Math.random() * 2.5, 0.6 + Math.random() * 2.2, DRAG, GRAVITY));
         }
         return results;
       }
 
-      // A wheel skids on the ground: dust dragged a bit forward, staying low
+      // A wheel skids on the ground: dust dragged forward at the moto speed, staying low
       emit_brake(moto, wheel, radius, index, dt) {
-        var forward, ground, results, slip;
+        var along, forward, ground, results, slip;
         ground = moto.ground_below(wheel.getPosition(), radius + CONTACT);
         slip = ground ? moto.wheel_slip(wheel, ground) : 0;
         if (Math.abs(slip) < MIN_SKID) {
@@ -5651,13 +5652,14 @@
         results = [];
         while (this.skids[index] >= 1) {
           this.skids[index] -= 1;
-          results.push(this.add(ground, forward, Math.min(2.0, Math.abs(slip) * (0.1 + Math.random() * 0.2)), 0.2 + Math.random() * 0.8));
+          along = Math.abs(slip) * (SKID_PUSH[0] + Math.random() * (SKID_PUSH[1] - SKID_PUSH[0]));
+          results.push(this.add(ground, forward, along, 0.2 + Math.random() * 0.6, SKID_DRAG, SKID_FALL));
         }
         return results;
       }
 
-      // New puff on the ground, thrown along it (direction, speed) and away from it (speed)
-      add(ground, direction, along, up) {
+      // New puff on the ground, thrown along it (direction, speed) and away from it (speed), slowed by drag (1/s) and gravity (units/s²)
+      add(ground, direction, along, up, drag, gravity) {
         var color, depth, spread;
         if (this.list.length >= MAX) {
           this.list.shift();
@@ -5671,6 +5673,8 @@
           z: depth + (Math.random() * 2 - 1) * spread,
           vx: direction.x * along + ground.normal.x * up,
           vy: direction.y * along + ground.normal.y * up,
+          drag: drag,
+          gravity: gravity,
           life: 0,
           end: LIFE[0] + Math.random() * (LIFE[1] - LIFE[0]),
           size: SIZE[0],
@@ -5689,8 +5693,8 @@
         for (l = 0, len1 = ref.length; l < len1; l++) {
           p = ref[l];
           p.life += dt;
-          p.vx -= p.vx * DRAG * dt;
-          p.vy -= p.vy * DRAG * dt + GRAVITY * dt;
+          p.vx -= p.vx * p.drag * dt;
+          p.vy -= p.vy * p.drag * dt + p.gravity * dt;
           p.x += p.vx * dt;
           p.y += p.vy * dt;
           p.angle += p.spin * dt;
@@ -5769,6 +5773,15 @@
     GRAVITY = 2.0; // units/s² (dust floats)
 
     DRAG = 2.0; // 1/s
+
+    SKID_PUSH = [
+      0.6,
+      1.0 // braking: share of the skid speed given to the dust (forward)...
+    ];
+
+    SKID_DRAG = 0.8; // ...slowing down less than the moto, to roll past it (1/s)...
+
+    SKID_FALL = 0.3; // ...and floating along the ground (units/s²)
 
     DUST = {
       r: 0.97,
