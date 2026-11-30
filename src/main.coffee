@@ -5,8 +5,10 @@ $.xmoto = (level_filename, options = {}) ->
 
     window.cancelAnimationFrame(window.game_loop)
 
-    # Release the previous level (its engine sound) and its renderer (GPU memory and WebGL context)
-    window.level?.destroy()
+    # Release the previous level (its engine sound) and its renderer (GPU memory and WebGL context).
+    # Not window.level: pages may use that name (ex. index.html with ?level=3)
+    $.xmoto.level?.destroy()
+    $.xmoto.level = null
     window.xmoto_renderer?.destroy()
     window.xmoto_renderer = null
 
@@ -103,7 +105,7 @@ $.xmoto = (level_filename, options = {}) ->
     stats_fps = bind_stats_fps(container_selector) if Constants.debug
     stats_ms  = bind_stats_ms(container_selector)  if Constants.debug
 
-    level = new Level(renderer, options)
+    level = $.xmoto.level = new Level(renderer, options)
 
     level.load_from_file(level_filename, =>
       # Another level was asked while this one was loading: it never starts

@@ -1646,10 +1646,12 @@
       options = load_options(options);
       load_id = $.xmoto.load_id = ($.xmoto.load_id || 0) + 1; // a newer load cancels this one
       window.cancelAnimationFrame(window.game_loop);
-      // Release the previous level (its engine sound) and its renderer (GPU memory and WebGL context)
-      if ((ref = window.level) != null) {
+      // Release the previous level (its engine sound) and its renderer (GPU memory and WebGL context).
+      // Not window.level: pages may use that name (ex. index.html with ?level=3)
+      if ((ref = $.xmoto.level) != null) {
         ref.destroy();
       }
+      $.xmoto.level = null;
       if ((ref1 = window.xmoto_renderer) != null) {
         ref1.destroy();
       }
@@ -1746,7 +1748,7 @@
       if (Constants.debug) {
         stats_ms = bind_stats_ms(container_selector);
       }
-      level = new Level(renderer, options);
+      level = $.xmoto.level = new Level(renderer, options);
       return level.load_from_file(level_filename, () => {
         var update;
         // Another level was asked while this one was loading: it never starts
