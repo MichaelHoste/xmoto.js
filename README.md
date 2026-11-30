@@ -196,14 +196,15 @@ at rest, and separate from the ground when the camera turns. The level limits
 (the floor at the start of some levels) get the same thickness. Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
-The rear wheel throws dust when the throttle makes it spin on the ground, and
+The rear wheel throws dust under throttle: a light trail when it grips, a big
+cloud when it spins in place (standing starts, climbs), and
 skidding wheels raise low dust when braking, which rolls past the moto as it
 slows down
 (`src/moto/particles.coffee`, `Constants.dust`): light puffs, a bit colored like the
 ground, lit like the level, all drawn in one draw call (`Render.particles`).
 
-Wheels that slip on the ground (spinning when accelerating, locked when
-braking) also throw small pieces of ground (`Dirt` in the same file,
+Wheels that slip on the ground (spinning in place when accelerating, locked
+when braking) also throw small pieces of ground (`Dirt` in the same file,
 `Constants.dirt`). They are physics bodies: they bounce and settle on the
 blocks but never touch each other, take the color of a pixel of the block
 texture, and disappear after 1.5 to 3 s. They live in their own physics world,

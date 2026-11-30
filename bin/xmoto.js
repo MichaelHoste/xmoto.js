@@ -4856,7 +4856,7 @@
   AABB = planck.AABB;
 
   Moto = (function() {
-    var SHADOW_ALPHA, SHADOW_DISTANCE, TAILLIGHT_BLINKS, TAILLIGHT_BLINK_STEPS;
+    var SHADOW_ALPHA, SHADOW_DISTANCE, SPIN_SHARE, SPIN_SLIP, TAILLIGHT_BLINKS, TAILLIGHT_BLINK_STEPS;
 
     class Moto {
       constructor(level, ghost = false) {
@@ -5090,7 +5090,17 @@
         return velocity.x * -ground.normal.y + velocity.y * ground.normal.x;
       }
 
-      // Spot light at the front of the moto, lighting the ground ahead
+      wheel_spin(wheel, radius, ground) {
+        var k, rim, share, slip;
+        slip = Math.abs(this.wheel_slip(wheel, ground));
+        rim = Math.abs(wheel.getAngularVelocity()) * radius;
+        share = slip / Math.max(rim, 0.5);
+        k = Math.max(0, Math.min(1, (share - SPIN_SHARE[0]) / (SPIN_SHARE[1] - SPIN_SHARE[0])));
+        return k * k * (3 - 2 * k) * Math.min(1, slip / SPIN_SLIP); // smoothstep
+      }
+
+      
+        // Spot light at the front of the moto, lighting the ground ahead
       init_headlight() {
         var distance;
         // High enough in front of the level plane for its light to hit the ground
@@ -5520,6 +5530,15 @@
 
     SHADOW_ALPHA = 0.75;
 
+    // How much a driven wheel spins in place, from 0 (it grips) to 1 (wheelspin):
+    // the share of its rim speed lost in slip, from SPIN_SHARE[0] to SPIN_SHARE[1],
+    // full only above SPIN_SLIP m/s of slip. Measured under full throttle: 70-100%
+    // when accelerating below 10 m/s, 15-45% at 10-15 m/s, 10-30% beyond, 100%
+    // when stuck against a wall.
+    SPIN_SHARE = [0.3, 0.9];
+
+    SPIN_SLIP = 8.0;
+
     // Small red light at the rear of the moto: a glow (always) and a red light on
     // its surroundings (lit rendering)
     // Blinks when the rider crashes, then turns off
@@ -5532,12 +5551,13 @@
   }).call(this);
 
   Particles = (function() {
-    var ALPHA, CONTACT, DRAG, DUST, GRAVITY, GROUND, LIFE, MAX, MAX_RATE, MIN_SKID, MIN_SPEED, RATE, SIZE, SKID_DRAG, SKID_FALL, SKID_PUSH, SKID_RATE;
+    var ALPHA, CONTACT, DRAG, DUST, GRAVITY, GROUND, LIFE, MAX, MAX_RATE, MIN_SKID, MIN_SPEED, SIZE, SKID_DRAG, SKID_FALL, SKID_PUSH, SKID_RATE, TRAIL;
 
-    // Dust thrown by the rear (driven) wheel when the throttle makes it spin on the
-    // ground, and by the wheels that skid when braking: soft light puffs, a bit
-    // colored like the ground, growing and fading out. Throttle dust is thrown
-    // backward and up. Braking dust leaves the wheel at the speed of the moto and
+    // Dust thrown by the rear (driven) wheel under throttle, and by the wheels that
+    // skid when braking: soft light puffs, a bit colored like the ground, growing
+    // and fading out. Under throttle, a wheel that grips leaves a light trail and a
+    // wheel that spins in place (Moto.wheel_spin: standing starts, climbs, stuck
+    // against a wall) throws a big cloud, backward and up. Braking dust leaves the wheel at the speed of the moto and
     // stays low: it rolls forward and passes the moto as it slows down. Visual
     // only (no physics), all drawn in one draw call (Render.particles), lit like the level, inside the 2.5D blocks with the moto.
     class Particles {
@@ -5614,7 +5634,7 @@
 
       // The driven wheel spins: dust thrown backward and up
       emit_throttle(moto, dt) {
-        var backward, ground, radius, results, speed, wheel;
+        var along, backward, ground, radius, results, speed, spin, up, wheel;
         wheel = moto.left_wheel; // driven wheel
         radius = Constants.left_wheel.radius;
         ground = moto.ground_below(wheel.getPosition(), radius + CONTACT);
@@ -5622,7 +5642,8 @@
         if (!(ground && speed >= MIN_SPEED)) {
           return;
         }
-        this.spawn += Math.min(MAX_RATE, RATE * speed) * Constants.dust * dt;
+        spin = moto.wheel_spin(wheel, radius, ground);
+        this.spawn += (TRAIL + (MAX_RATE - TRAIL) * spin) * Constants.dust * dt;
         backward = {
           x: -ground.normal.y * moto.mirror,
           y: ground.normal.x * moto.mirror // along the ground
@@ -5630,7 +5651,9 @@
         results = [];
         while (this.spawn >= 1) {
           this.spawn -= 1;
-          results.push(this.add(ground, backward, 1.0 + Math.random() * 2.5, 0.6 + Math.random() * 2.2, DRAG, GRAVITY));
+          along = 0.5 + 0.5 * spin + Math.random() * (1.0 + 1.5 * spin); // a spinning wheel throws it farther...
+          up = 0.3 + 0.3 * spin + Math.random() * (0.8 + 1.4 * spin); // ...and higher
+          results.push(this.add(ground, backward, along, up, DRAG, GRAVITY));
         }
         return results;
       }
@@ -5746,9 +5769,9 @@
 
     MAX = 300; // particles at the same time
 
-    RATE = 8.0; // particles per second per m/s of wheel surface speed...
+    TRAIL = 15; // particles per second under throttle when the wheel grips...
 
-    MAX_RATE = 160; // ...up to this
+    MAX_RATE = 160; // ...up to this when it spins in place
 
     MIN_SPEED = 1.5; // m/s of wheel surface speed: no dust below
 
@@ -5798,8 +5821,9 @@
   Dirt = (function() {
     var CONTACT, FADE, GROUP, KICK, LIFE, LIFT, MAX, MAX_PUSH, MAX_RATE, MAX_THROW, MIN_SLIP, PUSH, RADIUS, RATE, THROW;
 
-    // Small pieces of ground thrown by a slipping wheel: spinning faster than the
-    // moto goes (accelerating) or locked while the moto still moves (braking).
+    // Small pieces of ground thrown by a slipping wheel: spinning in place
+    // (Moto.wheel_spin: standing starts, climbs) or locked while the moto still
+    // moves (braking).
     // Pieces are real physics bodies: they bounce, roll and settle on the blocks,
     // but never touch each other. They live in their own physics world, with a
     // copy of the ground, so they can't change the physics of the motos (even
@@ -5936,7 +5960,7 @@
       }
 
       emit(moto, wheel, radius, index, dt) {
-        var along, center, direction, ground, normal, results, skid, slip, speed, up;
+        var along, center, direction, ground, normal, rate, results, skid, slip, speed, up;
         ground = moto.ground_below(wheel.getPosition(), radius + CONTACT);
         if (!ground) {
           this.spawns[index] = 0;
@@ -5948,16 +5972,18 @@
         if (!(slip > MIN_SLIP)) {
           return;
         }
-        this.spawns[index] += Math.min(MAX_RATE, RATE * (slip - MIN_SLIP)) * Constants.dirt * dt;
         direction = {
           x: -normal.y * Math.sign(along),
           y: normal.x * Math.sign(along) // where the bottom of the wheel goes
         };
         
         // The bottom of the wheel goes the way the wheel goes: it skids (braking) and
-        // pushes the pieces ahead, low. Otherwise it spins and throws them back, high.
+        // pushes the pieces ahead, low. Otherwise it spins and throws them back, high,
+        // only when it really spins in place (not when it grips at speed).
         center = wheel.getLinearVelocity();
         skid = (center.x * direction.x + center.y * direction.y) > 0;
+        rate = skid ? RATE * (slip - MIN_SLIP) : MAX_RATE * moto.wheel_spin(wheel, radius, ground);
+        this.spawns[index] += Math.min(MAX_RATE, rate) * Constants.dirt * dt;
         results = [];
         while (this.spawns[index] >= 1) {
           this.spawns[index] -= 1;
@@ -6098,9 +6124,9 @@
 
     MIN_SLIP = 1.5; // m/s of slip between the wheel and the ground: no dirt below
 
-    RATE = 2.0; // pieces per second per m/s of slip above MIN_SLIP...
+    RATE = 2.0; // skidding wheel: pieces per second per m/s of slip above MIN_SLIP...
 
-    MAX_RATE = 25; // ...up to this, per wheel
+    MAX_RATE = 25; // ...up to this, per wheel (and for a wheel fully spinning in place)
 
     CONTACT = 0.08; // units between the wheel and the ground to throw dirt
 
