@@ -428,6 +428,8 @@ class ThreeRenderer
     else
       ThreeBackend.fog_max.value = 0
 
+    @bloom_options = lighting.bloom # null or { strength, threshold, knee, radius }
+
   # null = flat (orthographic) view, or { fov, yaw, pitch, roll } (degrees)
   # and optional x, y (pixels): offset of the camera and its target (shake)
   set_view: (view) ->
@@ -468,6 +470,7 @@ class ThreeRenderer
       object.material?.dispose()
     )
     texture.dispose() for texture in Object.values(cache) for cache from ThreeBackend.textures.values()
+    @bloom?.dispose()
     @engine.dispose()
     @engine.forceContextLoss()
 
@@ -477,7 +480,117 @@ class ThreeRenderer
       @stage = stage.object
       @scene.add(@stage)
 
-    @engine.render(@scene, if @view then @update_perspective() else @camera)
+    camera = if @view then @update_perspective() else @camera
+
+    if @bloom_options?.strength > 0
+      @bloom ?= new ThreeBloom(@engine)
+      @bloom.render(@scene, camera, @width, @height, @bloom_options)
+    else
+      @engine.render(@scene, camera)
+
+# Bloom (lit rendering, see Lighting): the scene is drawn into a texture (with
+# multisampling, like the canvas), its brightest parts are extracted and
+# blurred at half resolution, then added back over the scene. 6 more draw calls.
+class ThreeBloom
+
+  VERTEX = '''
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+  '''
+
+  BRIGHT = '''
+    uniform sampler2D map;
+    uniform float threshold;
+    uniform float knee;
+    varying vec2 vUv;
+    void main() {
+      vec3 color = texture2D(map, vUv).rgb;
+      float luminance = dot(color, vec3(0.299, 0.587, 0.114));
+      gl_FragColor = vec4(color * smoothstep(threshold, threshold + knee, luminance), 1.0);
+    }
+  '''
+
+  BLUR = '''
+    uniform sampler2D map;
+    uniform vec2 step;
+    varying vec2 vUv;
+    void main() {
+      vec3 sum = texture2D(map, vUv).rgb * 0.227027;
+      sum += (texture2D(map, vUv + step * 1.3846).rgb + texture2D(map, vUv - step * 1.3846).rgb) * 0.316216;
+      sum += (texture2D(map, vUv + step * 3.2308).rgb + texture2D(map, vUv - step * 3.2308).rgb) * 0.070270;
+      gl_FragColor = vec4(sum, 1.0);
+    }
+  '''
+
+  COMPOSITE = '''
+    uniform sampler2D map;
+    uniform sampler2D bloom;
+    uniform float strength;
+    varying vec2 vUv;
+    void main() {
+      gl_FragColor = vec4(texture2D(map, vUv).rgb + texture2D(bloom, vUv).rgb * strength, 1.0);
+    }
+  '''
+
+  constructor: (engine) ->
+    @engine = engine
+    @scene_target = new THREE.WebGLRenderTarget(1, 1, { samples: 4 })
+    @targets      = (new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }) for i in [0, 1])
+
+    @quad_scene  = new THREE.Scene()
+    @quad_camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+    @quad        = new THREE.Mesh(new THREE.PlaneGeometry(2, 2))
+    @quad.frustumCulled = false
+    @quad_scene.add(@quad)
+
+    shader = (fragment, uniforms) -> new THREE.ShaderMaterial(vertexShader: VERTEX, fragmentShader: fragment, uniforms: uniforms, depthTest: false, depthWrite: false)
+    @bright    = shader(BRIGHT,    { map: { value: null }, threshold: { value: 0.75 }, knee: { value: 0.2 } })
+    @blur      = shader(BLUR,      { map: { value: null }, step: { value: new THREE.Vector2() } })
+    @composite = shader(COMPOSITE, { map: { value: null }, bloom: { value: null }, strength: { value: 0 } })
+
+  resize: (width, height) ->
+    return if width == @width && height == @height
+    @width  = width
+    @height = height
+    @scene_target.setSize(width, height)
+    target.setSize(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2))) for target in @targets
+
+  pass: (material, target) ->
+    @quad.material = material
+    @engine.setRenderTarget(target)
+    @engine.render(@quad_scene, @quad_camera)
+
+  # options: { strength, threshold, knee, radius (blur spread in half-resolution pixels) }
+  render: (scene, camera, width, height, options) ->
+    @resize(width, height)
+
+    @engine.setRenderTarget(@scene_target)
+    @engine.render(scene, camera)
+
+    @bright.uniforms.map.value       = @scene_target.texture
+    @bright.uniforms.threshold.value = options.threshold
+    @bright.uniforms.knee.value      = options.knee
+    @pass(@bright, @targets[0])
+
+    [w, h] = [@targets[0].width, @targets[0].height]
+    for radius in [options.radius, options.radius * 2] # two blurs: a wider glow
+      @blur.uniforms.map.value = @targets[0].texture
+      @blur.uniforms.step.value.set(radius / w, 0)
+      @pass(@blur, @targets[1])
+      @blur.uniforms.map.value = @targets[1].texture
+      @blur.uniforms.step.value.set(0, radius / h)
+      @pass(@blur, @targets[0])
+
+    @composite.uniforms.map.value      = @scene_target.texture
+    @composite.uniforms.bloom.value    = @targets[0].texture
+    @composite.uniforms.strength.value = options.strength
+    @pass(@composite, null)
+
+  dispose: ->
+    @scene_target.dispose()
+    target.dispose() for target in @targets
+    material.dispose() for material in [@bright, @blur, @composite]
+    @quad.geometry.dispose()
 
 class ThreeNode
 

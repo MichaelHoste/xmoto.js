@@ -9,6 +9,7 @@ class Lighting
   #  - Moto headlight (see Moto.init_headlight), stronger in dark levels.
   #  - Fog (depth view): far parallax layers fade toward the average color of
   #    the sky (atmospheric perspective). The sky itself is never fogged.
+  #  - Bloom (Constants.lighting.bloom): the brightest parts of the image glow.
   #  - Mood (Constants.lighting.mood): the ambient light takes a bit of the hue
   #    of the sky, and the sun the opposite, so that a flat surface still gets
   #    white light (the level keeps its colors) while the relief, the 2.5D walls
@@ -22,6 +23,9 @@ class Lighting
   FOG_NEAR = 1.05
   FOG_FAR  = 12.0
   FOG_MAX  = 0.45
+
+  # Bloom: the brightest parts of the image (lights, glows, white clouds) glow
+  BLOOM = { strength: 0.35, threshold: 0.8, knee: 0.2, radius: 1.5 }
 
   # Mood
   MOOD_HUE       = 0.25 # share of the sky hue in the ambient light
@@ -88,4 +92,5 @@ class Lighting
       sun_color:     sun_color
       sun_direction: direction
       fog:           fog
+      bloom:         if Constants.lighting.bloom > 0 then Object.assign({}, BLOOM, strength: BLOOM.strength * Constants.lighting.bloom) else null
     )
