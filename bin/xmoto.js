@@ -5080,7 +5080,41 @@
         return ground;
       }
 
-      // Slip of a wheel on the ground found by ground_below: velocity (m/s) of the
+      // Ground under a wheel: { point, normal, distance, block } or undefined.
+      // Its contacts with the ground when it touches it (exact point and slope, even
+      // on steep climbs where the ground isn't straight below the wheel), else the
+      // ground straight below, up to `gap` units under the wheel.
+      wheel_ground(wheel, radius, gap) {
+        var contact, data, edge, manifold, point, ref, sign;
+        edge = wheel.getContactList();
+        while (edge) {
+          contact = edge.contact;
+          data = edge.other.getUserData();
+          if (contact.isTouching() && (data != null ? data.name : void 0) === 'ground' && !contact.getFixtureA().isSensor() && !contact.getFixtureB().isSensor()) {
+            manifold = contact.getWorldManifold(null);
+            if (manifold != null ? (ref = manifold.points) != null ? ref.length : void 0 : void 0) {
+              sign = contact.getFixtureA().getBody() === wheel ? -1 : 1; // normal: from A to B, we want ground -> wheel
+              point = manifold.points[0];
+              return {
+                point: {
+                  x: point.x,
+                  y: point.y
+                },
+                normal: {
+                  x: sign * manifold.normal.x,
+                  y: sign * manifold.normal.y
+                },
+                distance: radius,
+                block: data.block
+              };
+            }
+          }
+          edge = edge.next;
+        }
+        return this.ground_below(wheel.getPosition(), radius + gap);
+      }
+
+      // Slip of a wheel on the ground found by wheel_ground: velocity (m/s) of the
       // bottom of the wheel along the ground, signed in the direction of
       // (-normal.y, normal.x). 0 when the wheel rolls, the wheel surface speed when
       // it spins in place, the moto speed when it's locked and skids.
@@ -5637,7 +5671,7 @@
         var along, backward, ground, radius, results, speed, spin, up, wheel;
         wheel = moto.left_wheel; // driven wheel
         radius = Constants.left_wheel.radius;
-        ground = moto.ground_below(wheel.getPosition(), radius + CONTACT);
+        ground = moto.wheel_ground(wheel, radius, CONTACT);
         speed = Math.abs(wheel.getAngularVelocity()) * radius;
         if (!(ground && speed >= MIN_SPEED)) {
           return;
@@ -5661,7 +5695,7 @@
       // A wheel skids on the ground: dust dragged forward at the moto speed, staying low
       emit_brake(moto, wheel, radius, index, dt) {
         var along, forward, ground, results, slip;
-        ground = moto.ground_below(wheel.getPosition(), radius + CONTACT);
+        ground = moto.wheel_ground(wheel, radius, CONTACT);
         slip = ground ? moto.wheel_slip(wheel, ground) : 0;
         if (Math.abs(slip) < MIN_SKID) {
           this.skids[index] = 0;
@@ -5691,8 +5725,8 @@
         depth = this.level.layers.entity_depth(0);
         spread = depth ? 0.35 * Constants.extrude.depth : 0;
         return this.list.push({
-          x: ground.point.x,
-          y: ground.point.y + 0.05,
+          x: ground.point.x + ground.normal.x * 0.05, // just above the ground
+          y: ground.point.y + ground.normal.y * 0.05,
           z: depth + (Math.random() * 2 - 1) * spread,
           vx: direction.x * along + ground.normal.x * up,
           vy: direction.y * along + ground.normal.y * up,
@@ -5961,7 +5995,7 @@
 
       emit(moto, wheel, radius, index, dt) {
         var along, center, direction, ground, normal, rate, results, skid, slip, speed, up;
-        ground = moto.ground_below(wheel.getPosition(), radius + CONTACT);
+        ground = moto.wheel_ground(wheel, radius, CONTACT);
         if (!ground) {
           this.spawns[index] = 0;
           return;

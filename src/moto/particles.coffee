@@ -81,7 +81,7 @@ class Particles
   emit_throttle: (moto, dt) ->
     wheel  = moto.left_wheel # driven wheel
     radius = Constants.left_wheel.radius
-    ground = moto.ground_below(wheel.getPosition(), radius + CONTACT)
+    ground = moto.wheel_ground(wheel, radius, CONTACT)
     speed  = Math.abs(wheel.getAngularVelocity()) * radius
     return unless ground && speed >= MIN_SPEED
 
@@ -97,7 +97,7 @@ class Particles
 
   # A wheel skids on the ground: dust dragged forward at the moto speed, staying low
   emit_brake: (moto, wheel, radius, index, dt) ->
-    ground = moto.ground_below(wheel.getPosition(), radius + CONTACT)
+    ground = moto.wheel_ground(wheel, radius, CONTACT)
     slip   = if ground then moto.wheel_slip(wheel, ground) else 0
     if Math.abs(slip) < MIN_SKID
       @skids[index] = 0
@@ -120,8 +120,8 @@ class Particles
     spread = if depth then 0.35 * Constants.extrude.depth else 0
 
     @list.push(
-      x:     ground.point.x
-      y:     ground.point.y + 0.05
+      x:     ground.point.x + ground.normal.x * 0.05 # just above the ground
+      y:     ground.point.y + ground.normal.y * 0.05
       z:     depth + (Math.random() * 2 - 1) * spread
       vx:    direction.x * along + ground.normal.x * up
       vy:    direction.y * along + ground.normal.y * up
@@ -269,7 +269,7 @@ class Dirt
     @world.step(dt, 4, 2) if @list.length > 0 # fewer iterations: nothing rests on the pieces
 
   emit: (moto, wheel, radius, index, dt) ->
-    ground = moto.ground_below(wheel.getPosition(), radius + CONTACT)
+    ground = moto.wheel_ground(wheel, radius, CONTACT)
     unless ground
       @spawns[index] = 0
       return

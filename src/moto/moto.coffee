@@ -148,7 +148,26 @@ class Moto
     )
     ground
 
-  # Slip of a wheel on the ground found by ground_below: velocity (m/s) of the
+  # Ground under a wheel: { point, normal, distance, block } or undefined.
+  # Its contacts with the ground when it touches it (exact point and slope, even
+  # on steep climbs where the ground isn't straight below the wheel), else the
+  # ground straight below, up to `gap` units under the wheel.
+  wheel_ground: (wheel, radius, gap) ->
+    edge = wheel.getContactList()
+    while edge
+      contact = edge.contact
+      data    = edge.other.getUserData()
+      if contact.isTouching() && data?.name == 'ground' && !contact.getFixtureA().isSensor() && !contact.getFixtureB().isSensor()
+        manifold = contact.getWorldManifold(null)
+        if manifold?.points?.length
+          sign  = if contact.getFixtureA().getBody() == wheel then -1 else 1 # normal: from A to B, we want ground -> wheel
+          point = manifold.points[0]
+          return { point: { x: point.x, y: point.y }, normal: { x: sign * manifold.normal.x, y: sign * manifold.normal.y }, distance: radius, block: data.block }
+      edge = edge.next
+
+    @ground_below(wheel.getPosition(), radius + gap)
+
+  # Slip of a wheel on the ground found by wheel_ground: velocity (m/s) of the
   # bottom of the wheel along the ground, signed in the direction of
   # (-normal.y, normal.x). 0 when the wheel rolls, the wheel surface speed when
   # it spins in place, the moto speed when it's locked and skids.
