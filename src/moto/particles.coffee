@@ -190,7 +190,8 @@ class Dirt
   MAX_SKID  = 32           # ...up to this, per wheel
   MAX_RATE  = 25           # wheel fully spinning in place: pieces per second
   CONTACT   = 0.08         # units between the wheel and the ground to throw dirt
-  RADIUS    = [0.03, 0.07] # units
+  RADIUS    = [0.03, 0.07] # units...
+  SKID_SIZE = 0.7          # ...times this when pushed by a skidding wheel (finer)
   LIFE      = [1.5, 3.0]   # seconds
   FADE      = 0.5          # seconds of fade out at the end of the life
   THROW     = [0.1, 0.3]   # spinning wheel: share of the slip velocity given to the piece (backward)...
@@ -299,15 +300,15 @@ class Dirt
       else
         speed = Math.min(MAX_THROW, slip * @random(THROW))
         up    = @random(KICK)
-      @add(ground,
+      @add(ground, {
         x: direction.x * speed + normal.x * up
         y: direction.y * speed + normal.y * up
-      )
+      }, if skid then SKID_SIZE else 1)
 
-  add: (ground, velocity) ->
+  add: (ground, velocity, size = 1) ->
     @remove(@list.shift()) if @list.length >= MAX
 
-    radius = @random(RADIUS)
+    radius = @random(RADIUS) * size
     body   = @world.createBody(
       type:           'dynamic'
       position:       planck.Vec2(ground.point.x + ground.normal.x * (radius + 0.02), ground.point.y + ground.normal.y * (radius + 0.02))

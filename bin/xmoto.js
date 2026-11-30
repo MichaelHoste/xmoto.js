@@ -5855,7 +5855,7 @@
   }).call(this);
 
   Dirt = (function() {
-    var CONTACT, FADE, GROUP, KICK, LIFE, LIFT, MAX, MAX_PUSH, MAX_RATE, MAX_SKID, MAX_THROW, MIN_SLIP, PUSH, RADIUS, RATE, THROW;
+    var CONTACT, FADE, GROUP, KICK, LIFE, LIFT, MAX, MAX_PUSH, MAX_RATE, MAX_SKID, MAX_THROW, MIN_SLIP, PUSH, RADIUS, RATE, SKID_SIZE, THROW;
 
     // Small pieces of ground thrown by a slipping wheel: spinning in place
     // (Moto.wheel_spin: standing starts, climbs) or locked while the moto still
@@ -6033,17 +6033,17 @@
           results.push(this.add(ground, {
             x: direction.x * speed + normal.x * up,
             y: direction.y * speed + normal.y * up
-          }));
+          }, skid ? SKID_SIZE : 1));
         }
         return results;
       }
 
-      add(ground, velocity) {
+      add(ground, velocity, size = 1) {
         var body, color, depth, radius;
         if (this.list.length >= MAX) {
           this.remove(this.list.shift());
         }
-        radius = this.random(RADIUS);
+        radius = this.random(RADIUS) * size;
         body = this.world.createBody({
           type: 'dynamic',
           position: planck.Vec2(ground.point.x + ground.normal.x * (radius + 0.02), ground.point.y + ground.normal.y * (radius + 0.02)),
@@ -6170,8 +6170,10 @@
 
     RADIUS = [
       0.03,
-      0.07 // units
+      0.07 // units...
     ];
+
+    SKID_SIZE = 0.7; // ...times this when pushed by a skidding wheel (finer)
 
     LIFE = [
       1.5,
