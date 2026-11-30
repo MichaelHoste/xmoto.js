@@ -138,12 +138,12 @@ class Moto
       shadow.sprite.set_rotation(Math.atan2(ground.normal.y, ground.normal.x) - Math.PI / 2)
       shadow.sprite.set_alpha(SHADOW_ALPHA * (1 - height) * (1 - height))
 
-  # Closest ground under a point (straight down): { point, normal, distance } or undefined
+  # Closest ground under a point (straight down): { point, normal, distance, block } or undefined
   ground_below: (from, distance) ->
     ground = undefined
     @world.rayCast(planck.Vec2(from.x, from.y), planck.Vec2(from.x, from.y - distance), (fixture, point, normal, fraction) ->
       return -1 if fixture.isSensor() || fixture.getBody().getUserData()?.name != 'ground'
-      ground = { point: { x: point.x, y: point.y }, normal: { x: normal.x, y: normal.y }, distance: fraction * distance }
+      ground = { point: { x: point.x, y: point.y }, normal: { x: normal.x, y: normal.y }, distance: fraction * distance, block: fixture.getBody().getUserData().block }
       fraction # keep looking for a closer one
     )
     ground
@@ -256,12 +256,6 @@ class Moto
       @left_wheel.setAngularVelocity(Constants.max_moto_speed)
     else if @left_wheel.getAngularVelocity() < -Constants.max_moto_speed
       @left_wheel.setAngularVelocity(-Constants.max_moto_speed)
-
-    # # Detection of drifting
-    # rotation_speed = -(@left_wheel.getAngularVelocity()*Math.PI/180)*2*Math.PI*Constants.left_wheel.radius
-    # linear_speed   = @left_wheel.getLinearVelocity().x/10
-    # if linear_speed > 0 and rotation_speed > 1.5*linear_speed
-    #   @level.particles.create()
 
   wheeling: (force) ->
     moto_angle = @mirror * @body.getAngle()

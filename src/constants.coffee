@@ -53,6 +53,8 @@ class Constants
     entities: true   # moto and sprites inside the thickness (see Layers.entity_depth)
     background: true # blocks with background="true" are just behind the blocks (false = with the level)
 
+  @dust = 1.0 # dust thrown by the rear wheel (amount, 0 = off), see Particles
+
   @camera_effects = # depth only (see camera_effects.coffee)
     enabled:   true
     shake:     1.0  # strength of the shakes on hard landings and crashes (0 = off)
