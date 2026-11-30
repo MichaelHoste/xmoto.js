@@ -279,11 +279,6 @@
         return (this.options.height / 2) / Math.tan(fov / 2 * Math.PI / 180);
       }
 
-      // Distance of the camera of this frame (the field of view widens with speed)
-      current_view_distance() {
-        return this.view_distance(this.view ? this.view.fov : Constants.camera.fov);
-      }
-
       // Perspective view of this frame: base camera + effects (null = flat).
       // Called once per frame, before the elements are updated.
       update_view() {
@@ -443,7 +438,6 @@
           this.level.layers.scale_layer.set_position(this.options.width / 2, this.options.height / 2);
           this.level.layers.scale_layer.set_scale(this.scale.x, -this.scale.y);
           this.level.layers.translate_layer.set_position(-t.x, -t.y);
-          this.level.layers.update_depth(t);
           // Containers for parallax scale/translate transforms
           delta_x = 5; // Special delta so that x parallax is exactly the same as original XMOTO
           level_left = this.level.limits.player.left + delta_x;
@@ -3593,7 +3587,6 @@
         this.parallax_scale_layers = []; // direct children of stage for scaling
         this.parallax_translate_layers = []; // translate containers inside their container with parallax values
         this.parallax_layers = []; // parallax blocks
-        this.depth_groups = []; // entities inside the thickness of 2.5D blocks (see entity_group)
       }
 
       parse(xml) {
@@ -3717,10 +3710,9 @@
             this.level.stage.add(this.parallax_scale_layers[i]);
           }
         }
-        // At the back of the thickness, compensated like the entities (see update_depth)
         if (this.level.blocks.extrusion_enabled()) {
-          this.back.depth = Constants.extrude.depth;
-          return this.depth_groups.push(this.back);
+          // At the back of the thickness, true perspective like the walls of the blocks
+          return this.back.set_depth(-Constants.extrude.depth);
         }
       }
 
@@ -3748,46 +3740,25 @@
       }
 
       // Group of `container` where entities at depth `z` (sprites, moto, dust, dirt)
-      // are added: inside the thickness of the 2.5D blocks, with a scale
-      // compensating the perspective (see update_depth), so that they
-      // move exactly with the blocks when the camera moves, like at rest. The
-      // container itself when not in 2.5D.
+      // are added: inside the thickness of the 2.5D blocks, seen with the same true
+      // perspective as the walls of the blocks, so that they stand on the top of
+      // the ground at their depth from any point of view. The container itself when
+      // not in 2.5D.
       entity_group(container, z = 0) {
         var depth, group;
-        depth = -this.entity_depth(z);
-        if (!(depth > 0)) {
+        depth = this.entity_depth(z);
+        if (!depth) {
           return container;
         }
         if (container.depth_groups == null) {
           container.depth_groups = {};
         }
         if (!container.depth_groups[depth]) {
-          group = container.depth_groups[depth] = Render.group(`${container.label} (${depth} px back)`);
-          group.depth = depth;
+          group = container.depth_groups[depth] = Render.group(`${container.label} (${-depth} px back)`);
+          group.set_depth(depth);
           container.add(group); // (drawn after what's already in the container, like the nodes it holds)
-          this.depth_groups.push(group);
         }
         return container.depth_groups[depth];
-      }
-
-      // Entities inside the thickness of the blocks, and what's drawn behind the level
-      // at the back of it (see assemble_layers): each group `depth` pixels behind
-      // the level plane, scaled around the camera target to compensate the
-      // perspective of the current camera (also when the field of view widens with
-      // speed), so that they stay where they were at rest
-      update_depth(target) {
-        var distance, group, l, len1, ref, results, scale;
-        distance = this.level.camera.current_view_distance();
-        ref = this.depth_groups;
-        results = [];
-        for (l = 0, len1 = ref.length; l < len1; l++) {
-          group = ref[l];
-          scale = (distance + group.depth) / distance;
-          group.set_depth(-group.depth);
-          group.set_scale(scale, scale);
-          results.push(group.set_position(target.x * (1 - scale), target.y * (1 - scale)));
-        }
-        return results;
       }
 
       // Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them

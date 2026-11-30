@@ -110,10 +110,6 @@ class Camera
   view_distance: (fov = Constants.camera.fov) ->
     (@options.height / 2) / Math.tan(fov / 2 * Math.PI / 180)
 
-  # Distance of the camera of this frame (the field of view widens with speed)
-  current_view_distance: ->
-    @view_distance(if @view then @view.fov else Constants.camera.fov)
-
   # Perspective view of this frame: base camera + effects (null = flat).
   # Called once per frame, before the elements are updated.
   update_view: ->
@@ -241,7 +237,6 @@ class Camera
       @level.layers.scale_layer.set_position(@options.width / 2, @options.height / 2)
       @level.layers.scale_layer.set_scale(@scale.x, -@scale.y)
       @level.layers.translate_layer.set_position(-t.x, -t.y)
-      @level.layers.update_depth(t)
 
       # Containers for parallax scale/translate transforms
       delta_x     = 5 # Special delta so that x parallax is exactly the same as original XMOTO

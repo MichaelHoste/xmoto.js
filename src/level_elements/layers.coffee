@@ -18,7 +18,6 @@ class Layers
     @parallax_scale_layers     = [] # direct children of stage for scaling
     @parallax_translate_layers = [] # translate containers inside their container with parallax values
     @parallax_layers           = [] # parallax blocks
-    @depth_groups              = [] # entities inside the thickness of 2.5D blocks (see entity_group)
 
   parse: (xml) ->
     xml_layers = $(xml).find('layeroffsets layeroffset')
@@ -120,10 +119,8 @@ class Layers
       if parallax.frontlayer && !parallax.level_plane
         @level.stage.add(@parallax_scale_layers[i])
 
-    # At the back of the thickness, compensated like the entities (see update_depth)
-    if @level.blocks.extrusion_enabled()
-      @back.depth = Constants.extrude.depth
-      @depth_groups.push(@back)
+    # At the back of the thickness, true perspective like the walls of the blocks
+    @back.set_depth(-Constants.extrude.depth) if @level.blocks.extrusion_enabled()
 
   layer_for_block: (block) ->
     if block.position.background
@@ -149,35 +146,20 @@ class Layers
     -fraction * Constants.extrude.depth
 
   # Group of `container` where entities at depth `z` (sprites, moto, dust, dirt)
-  # are added: inside the thickness of the 2.5D blocks, with a scale
-  # compensating the perspective (see update_depth), so that they
-  # move exactly with the blocks when the camera moves, like at rest. The
-  # container itself when not in 2.5D.
+  # are added: inside the thickness of the 2.5D blocks, seen with the same true
+  # perspective as the walls of the blocks, so that they stand on the top of
+  # the ground at their depth from any point of view. The container itself when
+  # not in 2.5D.
   entity_group: (container, z = 0) ->
-    depth = -@entity_depth(z)
-    return container unless depth > 0
+    depth = @entity_depth(z)
+    return container unless depth
 
     container.depth_groups ?= {}
     unless container.depth_groups[depth]
-      group = container.depth_groups[depth] = Render.group("#{container.label} (#{depth} px back)")
-      group.depth = depth
+      group = container.depth_groups[depth] = Render.group("#{container.label} (#{-depth} px back)")
+      group.set_depth(depth)
       container.add(group) # (drawn after what's already in the container, like the nodes it holds)
-      @depth_groups.push(group)
     container.depth_groups[depth]
-
-  # Entities inside the thickness of the blocks, and what's drawn behind the level
-  # at the back of it (see assemble_layers): each group `depth` pixels behind
-  # the level plane, scaled around the camera target to compensate the
-  # perspective of the current camera (also when the field of view widens with
-  # speed), so that they stay where they were at rest
-  update_depth: (target) ->
-    distance = @level.camera.current_view_distance()
-
-    for group in @depth_groups
-      scale = (distance + group.depth) / distance
-      group.set_depth(-group.depth)
-      group.set_scale(scale, scale)
-      group.set_position(target.x * (1 - scale), target.y * (1 - scale))
 
   # Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them
   occlusion: ->

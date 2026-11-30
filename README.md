@@ -187,8 +187,8 @@ it, foreground blocks) on the front plane. The moto and
 the sprites stand inside that thickness: the moto (and strawberries, wreckers,
 ...) in the middle, background sprites further back, foreground sprites closer
 to the front (`extrude.entities=false` keeps them on the front plane). They are
-scaled around the camera target to compensate the perspective (`Layers.entity_group`), so they move exactly with the blocks when
-the camera moves and only separate from them when it turns. Blocks of
+seen with the same true perspective as the walls (`Layers.entity_group`), so
+they stand on the top of the ground at their depth from any point of view. Blocks of
 the level hide what stands behind them (ex. the bottom of the wheels seen from
 below): their walls and front faces write the depth buffer, and the moto and
 sprites test it (`ThreeBackend.DEPTH_MODES`, everything else keeps the draw
