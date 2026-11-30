@@ -5638,6 +5638,52 @@
         return texture;
       })();
     },
+    // Opaque copy of an image: transparent pixels take its main color (average of
+    // its visible pixels, weighted by their alpha), semi-transparent ones are
+    // blended over it. The image itself when it has no transparency. Cached per image.
+    opaque_images: new Map(),
+    opaque: function(image) {
+      var a, cached, canvas, color, context, height, i, l, pixels, ref, result, sum, transparent, width;
+      cached = this.opaque_images.get(image);
+      if (cached) {
+        return cached;
+      }
+      width = image.width;
+      height = image.height;
+      canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      context = canvas.getContext('2d', {
+        willReadFrequently: true
+      });
+      context.drawImage(image, 0, 0);
+      pixels = context.getImageData(0, 0, width, height).data;
+      sum = {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 0
+      };
+      transparent = false;
+      for (i = l = 0, ref = pixels.length; l < ref; i = l += 4) {
+        a = pixels[i + 3];
+        transparent || (transparent = a < 255);
+        sum.r += pixels[i] * a;
+        sum.g += pixels[i + 1] * a;
+        sum.b += pixels[i + 2] * a;
+        sum.a += a;
+      }
+      result = image;
+      if (transparent && sum.a > 0) {
+        color = [sum.r / sum.a, sum.g / sum.a, sum.b / sum.a].map(Math.round).join(', ');
+        context.globalCompositeOperation = 'destination-over'; // behind the image
+        context.fillStyle = `rgb(${color})`;
+        context.fillRect(0, 0, width, height);
+        result = canvas;
+      }
+      this.opaque_images.set(image, result);
+      return result;
+    },
     // options: tint (0xRRGGBB), alpha (0..1), blend ('normal' or 'add'),
     //          vertex_colors (tint and alpha come from a premultiplied rgba "color" attribute),
     //          unlit (never lit nor fogged: sky), lit (false: not lit but fogged),
@@ -6310,7 +6356,9 @@
     class ThreeWalls extends ThreeNode {
       
         // extrusion: from ThreeExtrusion.build, walls: the walls of this mesh
-      // uv(wall, x, y, z): uv of a vertex, options: tint, alpha, blend
+      // uv(wall, x, y, z): uv of a vertex, options: tint, alpha, blend.
+      // Walls are solid: transparent parts of the texture (grass blades of an edge)
+      // take the main color of the texture.
       constructor(images, extrusion, walls, uv, options) {
         var alpha, buffer, colors, count, i, image, l, len1, m, normals, o, positions, ref, ref1, ref2, tint, uvs, v, w, wall;
         super();
@@ -6319,7 +6367,7 @@
           results = [];
           for (l = 0, len1 = images.length; l < len1; l++) {
             image = images[l];
-            results.push(ThreeBackend.texture(image, true));
+            results.push(ThreeBackend.texture(ThreeBackend.opaque(image), true));
           }
           return results;
         })();

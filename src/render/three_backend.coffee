@@ -60,6 +60,45 @@ ThreeBackend =
       texture.needsUpdate = true
       texture
 
+  # Opaque copy of an image: transparent pixels take its main color (average of
+  # its visible pixels, weighted by their alpha), semi-transparent ones are
+  # blended over it. The image itself when it has no transparency. Cached per image.
+  opaque_images: new Map()
+
+  opaque: (image) ->
+    cached = @opaque_images.get(image)
+    return cached if cached
+
+    width  = image.width
+    height = image.height
+    canvas = document.createElement('canvas')
+    canvas.width  = width
+    canvas.height = height
+    context = canvas.getContext('2d', { willReadFrequently: true })
+    context.drawImage(image, 0, 0)
+    pixels = context.getImageData(0, 0, width, height).data
+
+    sum = { r: 0, g: 0, b: 0, a: 0 }
+    transparent = false
+    for i in [0...pixels.length] by 4
+      a = pixels[i + 3]
+      transparent ||= a < 255
+      sum.r += pixels[i]     * a
+      sum.g += pixels[i + 1] * a
+      sum.b += pixels[i + 2] * a
+      sum.a += a
+
+    result = image
+    if transparent && sum.a > 0
+      color = [sum.r / sum.a, sum.g / sum.a, sum.b / sum.a].map(Math.round).join(', ')
+      context.globalCompositeOperation = 'destination-over' # behind the image
+      context.fillStyle = "rgb(#{color})"
+      context.fillRect(0, 0, width, height)
+      result = canvas
+
+    @opaque_images.set(image, result)
+    result
+
   # options: tint (0xRRGGBB), alpha (0..1), blend ('normal' or 'add'),
   #          vertex_colors (tint and alpha come from a premultiplied rgba "color" attribute),
   #          unlit (never lit nor fogged: sky), lit (false: not lit but fogged),
@@ -575,10 +614,12 @@ class ThreeWalls extends ThreeNode
   WALL_SHADE = 0.7 # walls are a bit darker than the front, even without lighting
 
   # extrusion: from ThreeExtrusion.build, walls: the walls of this mesh
-  # uv(wall, x, y, z): uv of a vertex, options: tint, alpha, blend
+  # uv(wall, x, y, z): uv of a vertex, options: tint, alpha, blend.
+  # Walls are solid: transparent parts of the texture (grass blades of an edge)
+  # take the main color of the texture.
   constructor: (images, extrusion, walls, uv, options) ->
     super()
-    @textures = (ThreeBackend.texture(image, true) for image in images)
+    @textures = (ThreeBackend.texture(ThreeBackend.opaque(image), true) for image in images)
     @frame    = 0
 
     count     = walls.length * 6
