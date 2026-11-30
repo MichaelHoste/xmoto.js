@@ -673,7 +673,7 @@ ThreeExtrusion =
 class ThreeWalls extends ThreeNode
 
   WALL_SHADE = 0.7 # walls are a bit darker than the front, even without lighting
-  BEVEL      = 12  # pixels: rounded front edge (shading only, see constructor)
+  BEVEL      = 16  # pixels: rounded front edge (shading only, see constructor)
 
   # extrusion: from ThreeExtrusion.build, walls: the walls of this mesh
   # uv(wall, x, y, z): uv of a vertex, options: tint, alpha, blend.

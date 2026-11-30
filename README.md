@@ -169,9 +169,9 @@ with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov
 in debug mode. They are disabled in the visual tests.
 
 Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
-`THREE.ExtrudeGeometry` go back from each block (40 px), so turning the camera
+`THREE.ExtrudeGeometry` go back from each block (60 px), so turning the camera
 shows their thickness (top of the ground, sides of the platforms). Their front
-edge is shaded like a rounded edge (12 px). The walls are
+edge is shaded like a rounded edge (16 px). The walls are
 drawn before every front face, and far parallax layers stay flat. The moto and
 the sprites stand inside that thickness: the moto (and strawberries, wreckers,
 ...) in the middle, background sprites further back, foreground sprites closer
@@ -183,7 +183,7 @@ order). Edges sticking out of their block (grass hanging under a platform or
 on a steep side) hide them too, with an invisible copy that writes the depth of
 their opaque pixels only (their soft borders don't change). A soft shadow lies under each wheel on the top of the ground, and fades
 out when the wheel leaves it. Background blocks (`background="true"`) stand
-80 px further back (`extrude.background`), with a compensating scale so they
+100 px further back (`extrude.background`), with a compensating scale so they
 look the same at rest, and separate from the ground when the camera turns. Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 

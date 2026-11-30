@@ -651,9 +651,9 @@
 
     Constants.extrude = { // 2.5D blocks, depth view only (see Blocks.build_walls)
       enabled: true,
-      depth: 40, // thickness of the blocks (pixels at the default zoom)
+      depth: 60, // thickness of the blocks (pixels at the default zoom)
       entities: true, // moto and sprites inside the thickness (see Layers.entity_depth)
-      background: 80 // blocks with background="true" are this further back (pixels, 0 = with the level)
+      background: 100 // blocks with background="true" are this further back (pixels, 0 = with the level)
     };
 
     Constants.camera_effects = { // depth only (see camera_effects.coffee)
@@ -6813,7 +6813,7 @@
 
     WALL_SHADE = 0.7; // walls are a bit darker than the front, even without lighting
 
-    BEVEL = 12; // pixels: rounded front edge (shading only, see constructor)
+    BEVEL = 16; // pixels: rounded front edge (shading only, see constructor)
 
     return ThreeWalls;
 
