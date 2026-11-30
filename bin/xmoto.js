@@ -4461,7 +4461,7 @@
   AABB = planck.AABB;
 
   Moto = (function() {
-    var TAILLIGHT_BLINKS, TAILLIGHT_BLINK_STEPS;
+    var SHADOW_ALPHA, SHADOW_DISTANCE, TAILLIGHT_BLINKS, TAILLIGHT_BLINK_STEPS;
 
     class Moto {
       constructor(level, ghost = false) {
@@ -4475,6 +4475,7 @@
       }
 
       destroy() {
+        var l, len1, ref, results, shadow;
         this.rider.destroy();
         // physics
         this.world.destroyBody(this.body);
@@ -4498,8 +4499,15 @@
           this.level.layers.static_level.remove(this.taillight);
         }
         if (this.taillight_glow) {
-          return this.level.layers.static_level.remove(this.taillight_glow);
+          this.level.layers.static_level.remove(this.taillight_glow);
         }
+        ref = this.shadows || [];
+        results = [];
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          shadow = ref[l];
+          results.push(this.level.layers.static_level.remove(shadow.sprite));
+        }
+        return results;
       }
 
       load_assets() {
@@ -4558,7 +4566,9 @@
             anchor_x: 0.0
           }
         };
+        this.init_shadows(); // under the moto
         ref = ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle'];
+        
         // Create and add sprites to the scene
         for (l = 0, len1 = ref.length; l < len1; l++) {
           part = ref[l];
@@ -4593,6 +4603,85 @@
           node.set_depth_mode('test');
         }
         return this.level.layers.static_level.add(node);
+      }
+
+      init_shadows() {
+        var sprite, wheel;
+        if (this.ghost || !this.level.layers.occlusion()) {
+          return;
+        }
+        return this.shadows = (function() {
+          var l, len1, ref, results;
+          ref = [this.left_wheel, this.right_wheel];
+          results = [];
+          for (l = 0, len1 = ref.length; l < len1; l++) {
+            wheel = ref[l];
+            sprite = Render.sprite([Render.glow('0, 0, 0')], {
+              width: 2.6 * Constants.left_wheel.radius,
+              height: 0.8 * Constants.extrude.depth, // pixels, along the depth
+              lit: false,
+              flat: true
+            });
+            sprite.set_label('shadow');
+            this.add_node(sprite);
+            results.push({
+              sprite: sprite,
+              wheel: wheel
+            });
+          }
+          return results;
+        }).call(this);
+      }
+
+      update_shadows(visible) {
+        var center, ground, height, l, len1, radius, ref, results, shadow;
+        if (!this.shadows) {
+          return;
+        }
+        ref = this.shadows;
+        results = [];
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          shadow = ref[l];
+          center = shadow.wheel.getPosition();
+          radius = Constants.left_wheel.radius;
+          if (visible) {
+            ground = this.ground_below(center, radius + SHADOW_DISTANCE);
+          }
+          shadow.sprite.set_visible(!!ground);
+          if (!ground) {
+            continue;
+          }
+          height = Math.max(0, ground.distance - radius) / SHADOW_DISTANCE;
+          shadow.sprite.set_position(ground.point.x + ground.normal.x * 0.01, ground.point.y + ground.normal.y * 0.01); // just above the ground
+          shadow.sprite.set_rotation(Math.atan2(ground.normal.y, ground.normal.x) - Math.PI / 2);
+          results.push(shadow.sprite.set_alpha(SHADOW_ALPHA * (1 - height) * (1 - height)));
+        }
+        return results;
+      }
+
+      // Closest ground under a point (straight down): { point, normal, distance } or undefined
+      ground_below(from, distance) {
+        var ground;
+        ground = void 0;
+        this.world.rayCast(planck.Vec2(from.x, from.y), planck.Vec2(from.x, from.y - distance), function(fixture, point, normal, fraction) {
+          var ref;
+          if (fixture.isSensor() || ((ref = fixture.getBody().getUserData()) != null ? ref.name : void 0) !== 'ground') {
+            return -1;
+          }
+          ground = {
+            point: {
+              x: point.x,
+              y: point.y
+            },
+            normal: {
+              x: normal.x,
+              y: normal.y
+            },
+            distance: fraction * distance
+          };
+          return fraction; // keep looking for a closer one
+        });
+        return ground;
       }
 
       // Spot light at the front of the moto, lighting the ground ahead
@@ -4869,6 +4958,7 @@
           this.update_left_axle(this.left_axle, Constants.left_axle, visible);
           this.update_right_axle(this.right_axle, Constants.right_axle, visible);
           this.update_body(this.body, Constants.body, visible);
+          this.update_shadows(visible);
           return this.rider.update(visible);
         }
       }
@@ -5022,6 +5112,12 @@
       }
 
     };
+
+    // Soft shadow under each wheel, lying on the top of the 2.5D ground (it shows
+    // when the camera turns) and fading out when the wheel leaves the ground
+    SHADOW_DISTANCE = 1.5; // wheel height above the ground where the shadow is gone (units)
+
+    SHADOW_ALPHA = 0.75;
 
     // Small red light at the rear of the moto: a glow (always) and a red light on
     // its surroundings (lit rendering)
@@ -5487,7 +5583,10 @@
     // images: array of images (several images = animation frames)
     // options: width, height, anchor_x, anchor_y (0..1 from bottom-left), blend ('normal' or 'add'),
     //          static (true if it never moves once the level is built: can be batched),
-    //          lit (false: not lit, ex. glows), depth ('test': hidden by 2.5D blocks in front of it)
+    //          lit (false: not lit, ex. glows), depth ('test': hidden by 2.5D blocks in front of it),
+    //          flat (true: lies on the ground, the rotation being the angle of the
+    //          ground, with its height along the depth, in pixels: shadows)
+    // Sprites also have set_mirror(mirror), set_frame(frame), set_alpha(alpha)
     sprite: function(images, options = {}) {
       return new ThreeBackend.Sprite(images, options);
     },
@@ -6249,6 +6348,7 @@
       this.frame = 0;
       this.anchor_x = (ref = options.anchor_x) != null ? ref : 0.5;
       this.anchor_y = (ref1 = options.anchor_y) != null ? ref1 : 0.5;
+      this.flat = !!options.flat;
       this.material = ThreeBackend.material(this.textures[0], {
         blend: options.blend,
         lit: options.lit,
@@ -6265,6 +6365,24 @@
         });
       }
       this.set_size((ref2 = options.width) != null ? ref2 : images[0].width, (ref3 = options.height) != null ? ref3 : images[0].height);
+      if (this.flat) {
+        this.set_rotation(0);
+      }
+    }
+
+    // Flat sprites lie on the ground: turned a quarter around their x axis, so
+    // their height goes along the depth (the parent groups only scale x and y:
+    // the height is in pixels), then rotated like the ground
+    set_rotation(angle) {
+      if (this.flat) {
+        return this.object.rotation.set(Math.PI / 2, 0, angle, 'ZYX');
+      } else {
+        return this.object.rotation.z = angle;
+      }
+    }
+
+    set_alpha(alpha) {
+      return ThreeBackend.set_tint(this.material, 0xFFFFFF, alpha);
     }
 
     set_size(width, height) {

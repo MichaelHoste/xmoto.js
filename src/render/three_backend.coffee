@@ -492,6 +492,7 @@ class ThreeSprite extends ThreeNode
     @frame    = 0
     @anchor_x = options.anchor_x ? 0.5
     @anchor_y = options.anchor_y ? 0.5
+    @flat     = !!options.flat
 
     @material = ThreeBackend.material(@textures[0], { blend: options.blend, lit: options.lit, depth: options.depth })
     @quad     = new THREE.Mesh(ThreeBackend.unit_quad(), @material)
@@ -503,6 +504,19 @@ class ThreeSprite extends ThreeNode
     @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, depth: options.depth }) if options.static
 
     @set_size(options.width ? images[0].width, options.height ? images[0].height)
+    @set_rotation(0) if @flat
+
+  # Flat sprites lie on the ground: turned a quarter around their x axis, so
+  # their height goes along the depth (the parent groups only scale x and y:
+  # the height is in pixels), then rotated like the ground
+  set_rotation: (angle) ->
+    if @flat
+      @object.rotation.set(Math.PI / 2, 0, angle, 'ZYX')
+    else
+      @object.rotation.z = angle
+
+  set_alpha: (alpha) ->
+    ThreeBackend.set_tint(@material, 0xFFFFFF, alpha)
 
   set_size: (width, height) ->
     @quad.scale.set(width, height, 1)

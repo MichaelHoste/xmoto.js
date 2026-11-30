@@ -31,6 +31,7 @@ class Moto
     @level.layers.static_level.remove(@headlight_glow) if @headlight_glow
     @level.layers.static_level.remove(@taillight) if @taillight
     @level.layers.static_level.remove(@taillight_glow) if @taillight_glow
+    @level.layers.static_level.remove(shadow.sprite) for shadow in (@shadows || [])
 
   load_assets: ->
     parts = [ Constants.body, Constants.left_wheel, Constants.right_wheel,
@@ -73,6 +74,8 @@ class Moto
       left_axle:   { anchor_x: 0.0 } # size is computed on each update
       right_axle:  { anchor_x: 0.0 }
 
+    @init_shadows() # under the moto
+
     # Create and add sprites to the scene
     for part in ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle']
       if @ghost
@@ -99,6 +102,51 @@ class Moto
     node.set_depth(@level.layers.entity_depth(0))
     node.set_depth_mode('test') if @level.layers.occlusion()
     @level.layers.static_level.add(node)
+
+  # Soft shadow under each wheel, lying on the top of the 2.5D ground (it shows
+  # when the camera turns) and fading out when the wheel leaves the ground
+  SHADOW_DISTANCE = 1.5  # wheel height above the ground where the shadow is gone (units)
+  SHADOW_ALPHA    = 0.75
+
+  init_shadows: ->
+    return if @ghost || !@level.layers.occlusion()
+
+    @shadows = for wheel in [@left_wheel, @right_wheel]
+      sprite = Render.sprite([Render.glow('0, 0, 0')], {
+        width:  2.6 * Constants.left_wheel.radius
+        height: 0.8 * Constants.extrude.depth # pixels, along the depth
+        lit:    false
+        flat:   true
+      })
+      sprite.set_label('shadow')
+      @add_node(sprite)
+      { sprite: sprite, wheel: wheel }
+
+  update_shadows: (visible) ->
+    return unless @shadows
+
+    for shadow in @shadows
+      center = shadow.wheel.getPosition()
+      radius = Constants.left_wheel.radius
+      ground = @ground_below(center, radius + SHADOW_DISTANCE) if visible
+
+      shadow.sprite.set_visible(!!ground)
+      continue unless ground
+
+      height = Math.max(0, ground.distance - radius) / SHADOW_DISTANCE
+      shadow.sprite.set_position(ground.point.x + ground.normal.x * 0.01, ground.point.y + ground.normal.y * 0.01) # just above the ground
+      shadow.sprite.set_rotation(Math.atan2(ground.normal.y, ground.normal.x) - Math.PI / 2)
+      shadow.sprite.set_alpha(SHADOW_ALPHA * (1 - height) * (1 - height))
+
+  # Closest ground under a point (straight down): { point, normal, distance } or undefined
+  ground_below: (from, distance) ->
+    ground = undefined
+    @world.rayCast(planck.Vec2(from.x, from.y), planck.Vec2(from.x, from.y - distance), (fixture, point, normal, fraction) ->
+      return -1 if fixture.isSensor() || fixture.getBody().getUserData()?.name != 'ground'
+      ground = { point: { x: point.x, y: point.y }, normal: { x: normal.x, y: normal.y }, distance: fraction * distance }
+      fraction # keep looking for a closer one
+    )
+    ground
 
   # Spot light at the front of the moto, lighting the ground ahead
   init_headlight: ->
@@ -338,6 +386,7 @@ class Moto
       @update_left_axle( @left_axle,   Constants.left_axle,   visible)
       @update_right_axle(@right_axle,  Constants.right_axle,  visible)
       @update_body(      @body,        Constants.body,        visible)
+      @update_shadows(visible)
 
       @rider.update(visible)
 

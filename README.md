@@ -178,7 +178,8 @@ to the front (`extrude.entities=false` keeps them on the front plane). Blocks of
 the level hide what stands behind them (ex. the bottom of the wheels seen from
 below): their walls and front faces write the depth buffer, and the moto and
 sprites test it (`ThreeBackend.DEPTH_MODES`, everything else keeps the draw
-order). Disable it in
+order). A soft shadow lies under each wheel on the top of the ground, and fades
+out when the wheel leaves it. Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
 The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):
