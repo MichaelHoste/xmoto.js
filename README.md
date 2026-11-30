@@ -169,9 +169,9 @@ with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov
 in debug mode. They are disabled in the visual tests.
 
 The camera zooms out with the speed (50% at most) and the zoom is reset on
-restart; the mouse wheel zoom only works in debug mode. The zoom (pixels per
-level unit) doesn't depend on the size of the game: in fullscreen, or with a
-bigger `width`/`height`, the level keeps its density and more of it is seen.
+restart; the mouse wheel zoom only works in debug mode. In fullscreen, the
+camera shows 1.5x more of the level than in the window
+(`Constants.fullscreen_zoom_out`, see `Level.scale_for_size`).
 
 Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
 `THREE.ExtrudeGeometry` go back from each block (60 px), so turning the camera

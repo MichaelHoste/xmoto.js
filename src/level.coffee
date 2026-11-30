@@ -213,9 +213,23 @@ class Level
   hide_fullscreen_button: ->
     $(@options.container).find('.fullscreen-button').hide()
 
-  # The zoom (pixels per level unit, Constants.default_scale) is the same in the
-  # window and in fullscreen: the density of the level on screen stays the
-  # same, and a bigger screen shows more of the level.
+  # Zoom (pixels per level unit) for a game size: the window shows the level at
+  # its zoom, the full screen shows Constants.fullscreen_zoom_out times more of
+  # it, and the zoom out is linear in between (with the size).
+  scale_for_size: (width, height) ->
+    ratio        = Math.min(width        / @window_size.width, height        / @window_size.height) # size, relative to the window
+    screen_ratio = Math.min(screen.width / @window_size.width, screen.height / @window_size.height)
+    progress     = if screen_ratio > 1 then Math.max(0, Math.min(1, (ratio - 1) / (screen_ratio - 1))) else 0
+    zoom_out     = 1 + (Constants.fullscreen_zoom_out - 1) * progress
+
+    x: @window_scale.x * ratio / zoom_out
+    y: @window_scale.y * ratio / zoom_out
+
+  set_scale: (scale) ->
+    Constants.default_scale = scale
+    @camera.scale.x = scale.x
+    @camera.scale.y = scale.y
+
   bind_fullscreen_change: ->
     $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange') # unbind if level changed to avoid binding several times
                .on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', =>
@@ -226,6 +240,8 @@ class Level
 
         @original_width   = @options.width
         @original_height  = @options.height
+        @window_size      = { width: @options.width, height: @options.height }
+        @window_scale     = { x: Constants.default_scale.x, y: Constants.default_scale.y }
 
         @renderer.resize(screen.width, screen.height)
 
@@ -236,6 +252,8 @@ class Level
           debug_canvas.width   = screen.width
           debug_canvas.height  = screen.height
           @debug_ctx.lineWidth = 0.03 # must be redefined
+
+        @set_scale(@scale_for_size(screen.width, screen.height))
       else
         @show_fullscreen_button()
 
@@ -247,5 +265,7 @@ class Level
           debug_canvas.width   = @original_width
           debug_canvas.height  = @original_height
           @debug_ctx.lineWidth = 0.03 # must be redefined
+
+        @set_scale(@window_scale)
 
     )
