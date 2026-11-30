@@ -189,7 +189,8 @@ sprites test it (`ThreeBackend.DEPTH_MODES`, everything else keeps the draw
 order). Edges sticking out of their block (grass hanging under a platform or
 on a steep side) hide them too, with an invisible copy that writes the depth of
 their opaque pixels only (their soft borders don't change). A soft shadow lies under each wheel on the top of the ground, and fades
-out when the wheel leaves it. Background blocks (`background="true"`) stand
+out when the wheel leaves it. Background blocks (`background="true"`, and the
+parallax layers moving with the level behind it, ex. the cave walls of 7388) stand
 just behind the blocks (`extrude.background`, overlapping their back a little so
 no gap shows where they touch), with a compensating scale so they look the same
 at rest, and separate from the ground when the camera turns. The level limits

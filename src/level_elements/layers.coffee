@@ -131,7 +131,8 @@ class Layers
   walls_for_block: (block) ->
     if block.position.background then @background_walls else @walls
 
-  # 2.5D: blocks with background="true" are just behind the blocks of the level
+  # 2.5D: blocks with background="true" (and the layers moving with the level,
+  # behind it) are just behind the blocks of the level
   # (Constants.extrude.background), so turning the camera separates them from
   # the ground. They overlap the back of the level blocks a little, so that no
   # gap shows where they touch. A compensating scale around the camera target
@@ -139,14 +140,29 @@ class Layers
   BACKGROUND_OVERLAP = 4 # pixels
 
   update_background_depth: (target) ->
+    depth = @background_transform()
+    return unless depth
+
+    @background_blocks.set_depth(depth.z)
+    @background_blocks.set_scale(depth.scale, depth.scale)
+    @background_blocks.set_position(target.x * (1 - depth.scale), target.y * (1 - depth.scale))
+
+  # { z, scale } of the background blocks: just behind the level blocks, with a
+  # scale compensating the perspective of the current camera (also when the
+  # field of view widens with speed), so that they always meet the level blocks
+  # where they did at rest. Undefined when not in 2.5D.
+  background_transform: ->
     depth = @background_depth()
     return unless depth
 
-    distance = @level.camera.view_distance()
-    scale    = (distance + depth) / distance
-    @background_blocks.set_depth(-depth)
-    @background_blocks.set_scale(scale, scale)
-    @background_blocks.set_position(target.x * (1 - scale), target.y * (1 - scale))
+    distance = @level.camera.current_view_distance()
+    { z: -depth, scale: (distance + depth) / distance }
+
+  # Parallax layers moving exactly with the level and drawn behind it (ex. the
+  # dark walls of the caves of 7388) are background scenery too: 2.5D places
+  # them like the blocks with background="true"
+  background_layer: (parallax) ->
+    !parallax.frontlayer && parallax.x == 1 && parallax.y == 1 && @background_depth() > 0
 
   background_depth: ->
     return 0 unless Constants.extrude.background && @level.blocks.extrusion_enabled()

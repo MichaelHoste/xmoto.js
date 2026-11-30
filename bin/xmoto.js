@@ -279,6 +279,11 @@
         return (this.options.height / 2) / Math.tan(fov / 2 * Math.PI / 180);
       }
 
+      // Distance of the camera of this frame (the field of view widens with speed)
+      current_view_distance() {
+        return this.view_distance(this.view ? this.view.fov : Constants.camera.fov);
+      }
+
       // Perspective view of this frame: base camera + effects (null = flat).
       // Called once per frame, before the elements are updated.
       update_view() {
@@ -459,7 +464,7 @@
             // Real depth of the layer (and its perspective compensation), from its
             // horizontal parallax: some levels use a much smaller vertical factor to
             // keep a layer still vertically (ex. Green Hill: x = 0.2, y = 0.02)
-            depth = this.depth_for_parallax(parallax.x);
+            depth = this.level.layers.background_layer(parallax) ? this.level.layers.background_transform() : this.depth_for_parallax(parallax.x);
             scale_layer.set_depth(depth.z);
             scale_layer.set_scale(effective_scale_x * depth.scale, -effective_scale_y * depth.scale);
             // Half-viewport in this parallax layer's world coords, derived from its
@@ -3712,16 +3717,38 @@
       }
 
       update_background_depth(target) {
-        var depth, distance, scale;
+        var depth;
+        depth = this.background_transform();
+        if (!depth) {
+          return;
+        }
+        this.background_blocks.set_depth(depth.z);
+        this.background_blocks.set_scale(depth.scale, depth.scale);
+        return this.background_blocks.set_position(target.x * (1 - depth.scale), target.y * (1 - depth.scale));
+      }
+
+      // { z, scale } of the background blocks: just behind the level blocks, with a
+      // scale compensating the perspective of the current camera (also when the
+      // field of view widens with speed), so that they always meet the level blocks
+      // where they did at rest. Undefined when not in 2.5D.
+      background_transform() {
+        var depth, distance;
         depth = this.background_depth();
         if (!depth) {
           return;
         }
-        distance = this.level.camera.view_distance();
-        scale = (distance + depth) / distance;
-        this.background_blocks.set_depth(-depth);
-        this.background_blocks.set_scale(scale, scale);
-        return this.background_blocks.set_position(target.x * (1 - scale), target.y * (1 - scale));
+        distance = this.level.camera.current_view_distance();
+        return {
+          z: -depth,
+          scale: (distance + depth) / distance
+        };
+      }
+
+      // Parallax layers moving exactly with the level and drawn behind it (ex. the
+      // dark walls of the caves of 7388) are background scenery too: 2.5D places
+      // them like the blocks with background="true"
+      background_layer(parallax) {
+        return !parallax.frontlayer && parallax.x === 1 && parallax.y === 1 && this.background_depth() > 0;
       }
 
       background_depth() {
@@ -3751,7 +3778,8 @@
       foreground: 0.15 // fraction of the thickness
     };
 
-    // 2.5D: blocks with background="true" are just behind the blocks of the level
+    // 2.5D: blocks with background="true" (and the layers moving with the level,
+    // behind it) are just behind the blocks of the level
     // (Constants.extrude.background), so turning the camera separates them from
     // the ground. They overlap the back of the level blocks a little, so that no
     // gap shows where they touch. A compensating scale around the camera target

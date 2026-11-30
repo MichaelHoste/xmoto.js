@@ -110,6 +110,10 @@ class Camera
   view_distance: (fov = Constants.camera.fov) ->
     (@options.height / 2) / Math.tan(fov / 2 * Math.PI / 180)
 
+  # Distance of the camera of this frame (the field of view widens with speed)
+  current_view_distance: ->
+    @view_distance(if @view then @view.fov else Constants.camera.fov)
+
   # Perspective view of this frame: base camera + effects (null = flat).
   # Called once per frame, before the elements are updated.
   update_view: ->
@@ -261,7 +265,7 @@ class Camera
         # Real depth of the layer (and its perspective compensation), from its
         # horizontal parallax: some levels use a much smaller vertical factor to
         # keep a layer still vertically (ex. Green Hill: x = 0.2, y = 0.02)
-        depth = @depth_for_parallax(parallax.x)
+        depth = if @level.layers.background_layer(parallax) then @level.layers.background_transform() else @depth_for_parallax(parallax.x)
         scale_layer.set_depth(depth.z)
         scale_layer.set_scale(effective_scale_x * depth.scale, -effective_scale_y * depth.scale)
 
