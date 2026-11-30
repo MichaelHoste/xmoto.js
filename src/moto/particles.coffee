@@ -1,6 +1,7 @@
 # Dust thrown by the rear (driven) wheel when the throttle makes it spin on the
-# ground: soft light puffs, a bit colored like the ground, thrown backward and up, growing
-# and fading out. Visual only (no physics), all drawn in one draw call
+# ground, and by the wheels that skid when braking: soft light puffs, a bit
+# colored like the ground, growing and fading out. Throttle dust is thrown
+# backward and up, braking dust is dragged a bit forward and stays low. Visual only (no physics), all drawn in one draw call
 # (Render.particles), lit like the level, inside the 2.5D blocks with the moto.
 class Particles
 
@@ -8,6 +9,8 @@ class Particles
   RATE      = 8.0         # particles per second per m/s of wheel surface speed...
   MAX_RATE  = 160         # ...up to this
   MIN_SPEED = 1.5         # m/s of wheel surface speed: no dust below
+  MIN_SKID  = 1.0         # m/s of skid when braking: no dust below
+  SKID_RATE = 5.0         # particles per second per m/s of skid, per wheel
   CONTACT   = 0.08        # units between the wheel and the ground to throw dust
   LIFE      = [0.6, 2.0]  # seconds
   SIZE      = [0.3, 1.4]  # units, at birth and at the end
@@ -21,6 +24,7 @@ class Particles
     @level  = level
     @list   = []
     @spawn  = 0         # particles to throw (fractional)
+    @skids  = [0, 0]    # particles to throw per braking wheel (fractional)
     @colors = new Map() # block => dust color
     @time   = null
 
@@ -61,8 +65,15 @@ class Particles
 
   emit: (dt) ->
     moto = @level.moto
-    return if moto.dead || !@level.input.up
+    return if moto.dead
 
+    @emit_throttle(moto, dt) if @level.input.up
+    if @level.input.down
+      @emit_brake(moto, moto.left_wheel,  Constants.left_wheel.radius,  0, dt)
+      @emit_brake(moto, moto.right_wheel, Constants.right_wheel.radius, 1, dt)
+
+  # The driven wheel spins: dust thrown backward and up
+  emit_throttle: (moto, dt) ->
     wheel  = moto.left_wheel # driven wheel
     radius = Constants.left_wheel.radius
     ground = moto.ground_below(wheel.getPosition(), radius + CONTACT)
@@ -72,31 +83,48 @@ class Particles
     @spawn += Math.min(MAX_RATE, RATE * speed) * Constants.dust * dt
 
     backward = { x: -ground.normal.y * moto.mirror, y: ground.normal.x * moto.mirror } # along the ground
-    color    = @color(ground.block)
-    depth    = @level.layers.entity_depth(0)
-    spread   = if depth then 0.35 * Constants.extrude.depth else 0
-
     while @spawn >= 1
       @spawn -= 1
-      @list.shift() if @list.length >= MAX
+      @add(ground, backward, 1.0 + Math.random() * 2.5, 0.6 + Math.random() * 2.2)
 
-      along = 1.0 + Math.random() * 2.5
-      up    = 0.6 + Math.random() * 2.2
-      @list.push(
-        x:     ground.point.x
-        y:     ground.point.y + 0.05
-        z:     depth + (Math.random() * 2 - 1) * spread
-        vx:    backward.x * along + ground.normal.x * up
-        vy:    backward.y * along + ground.normal.y * up
-        life:  0
-        end:   LIFE[0] + Math.random() * (LIFE[1] - LIFE[0])
-        size:  SIZE[0]
-        angle: Math.random() * Math.PI * 2
-        spin:  (Math.random() - 0.5) * 3
-        r:     color.r
-        g:     color.g
-        b:     color.b
-        alpha: 0
+  # A wheel skids on the ground: dust dragged a bit forward, staying low
+  emit_brake: (moto, wheel, radius, index, dt) ->
+    ground = moto.ground_below(wheel.getPosition(), radius + CONTACT)
+    slip   = if ground then moto.wheel_slip(wheel, ground) else 0
+    if Math.abs(slip) < MIN_SKID
+      @skids[index] = 0
+      return
+
+    @skids[index] += Math.min(MAX_RATE / 2, SKID_RATE * Math.abs(slip)) * Constants.dust * dt
+
+    forward = { x: -ground.normal.y * Math.sign(slip), y: ground.normal.x * Math.sign(slip) } # where the bottom of the wheel goes
+    while @skids[index] >= 1
+      @skids[index] -= 1
+      @add(ground, forward, Math.min(2.0, Math.abs(slip) * (0.1 + Math.random() * 0.2)), 0.2 + Math.random() * 0.8)
+
+  # New puff on the ground, thrown along it (direction, speed) and away from it (speed)
+  add: (ground, direction, along, up) ->
+    @list.shift() if @list.length >= MAX
+
+    color  = @color(ground.block)
+    depth  = @level.layers.entity_depth(0)
+    spread = if depth then 0.35 * Constants.extrude.depth else 0
+
+    @list.push(
+      x:     ground.point.x
+      y:     ground.point.y + 0.05
+      z:     depth + (Math.random() * 2 - 1) * spread
+      vx:    direction.x * along + ground.normal.x * up
+      vy:    direction.y * along + ground.normal.y * up
+      life:  0
+      end:   LIFE[0] + Math.random() * (LIFE[1] - LIFE[0])
+      size:  SIZE[0]
+      angle: Math.random() * Math.PI * 2
+      spin:  (Math.random() - 0.5) * 3
+      r:     color.r
+      g:     color.g
+      b:     color.b
+      alpha: 0
       )
 
   move: (dt) ->
@@ -151,9 +179,12 @@ class Dirt
   RADIUS    = [0.03, 0.07] # units
   LIFE      = [1.5, 3.0]   # seconds
   FADE      = 0.5          # seconds of fade out at the end of the life
-  THROW     = [0.1, 0.3]   # share of the slip velocity given to the piece...
+  THROW     = [0.1, 0.3]   # spinning wheel: share of the slip velocity given to the piece (backward)...
   MAX_THROW = 4.0          # ...up to this (m/s)
-  KICK      = [1.5, 4.0]   # m/s away from the ground
+  KICK      = [1.5, 4.0]   # ...and m/s away from the ground
+  PUSH      = [0.4, 0.8]   # skidding wheel: share of the skid velocity given to the piece (forward)...
+  MAX_PUSH  = 6.0          # ...up to this (m/s)
+  LIFT      = [0.2, 0.8]   # ...and m/s away from the ground (pushed like a plough, they stay low)
   GROUP     = -1           # pieces never collide together
 
   constructor: (level) ->
@@ -231,23 +262,30 @@ class Dirt
       @spawns[index] = 0
       return
 
-    # Slip: velocity of the bottom of the wheel along the ground (0 when rolling)
-    normal   = ground.normal
-    velocity = wheel.getLinearVelocityFromWorldPoint(planck.Vec2(ground.point.x, ground.point.y))
-    along    = velocity.x * -normal.y + velocity.y * normal.x
-    slip     = Math.abs(along)
+    normal = ground.normal
+    along  = moto.wheel_slip(wheel, ground)
+    slip   = Math.abs(along)
     return unless slip > MIN_SLIP
 
     @spawns[index] += Math.min(MAX_RATE, RATE * (slip - MIN_SLIP)) * Constants.dirt * dt
     direction = { x: -normal.y * Math.sign(along), y: normal.x * Math.sign(along) } # where the bottom of the wheel goes
 
+    # The bottom of the wheel goes the way the wheel goes: it skids (braking) and
+    # pushes the pieces ahead, low. Otherwise it spins and throws them back, high.
+    center = wheel.getLinearVelocity()
+    skid   = (center.x * direction.x + center.y * direction.y) > 0
+
     while @spawns[index] >= 1
       @spawns[index] -= 1
-      throw_ = Math.min(MAX_THROW, slip * @random(THROW))
-      kick   = @random(KICK)
+      if skid
+        speed = Math.min(MAX_PUSH, slip * @random(PUSH))
+        up    = @random(LIFT)
+      else
+        speed = Math.min(MAX_THROW, slip * @random(THROW))
+        up    = @random(KICK)
       @add(ground,
-        x: direction.x * throw_ + normal.x * kick
-        y: direction.y * throw_ + normal.y * kick
+        x: direction.x * speed + normal.x * up
+        y: direction.y * speed + normal.y * up
       )
 
   add: (ground, velocity) ->

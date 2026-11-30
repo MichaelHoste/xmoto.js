@@ -195,7 +195,8 @@ no gap shows where they touch), with a compensating scale so they look the same
 at rest, and separate from the ground when the camera turns. Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
-The rear wheel throws dust when the throttle makes it spin on the ground
+The rear wheel throws dust when the throttle makes it spin on the ground, and
+skidding wheels raise low dust when braking
 (`src/moto/particles.coffee`, `Constants.dust`): light puffs, a bit colored like the
 ground, lit like the level, all drawn in one draw call (`Render.particles`).
 

@@ -148,6 +148,14 @@ class Moto
     )
     ground
 
+  # Slip of a wheel on the ground found by ground_below: velocity (m/s) of the
+  # bottom of the wheel along the ground, signed in the direction of
+  # (-normal.y, normal.x). 0 when the wheel rolls, the wheel surface speed when
+  # it spins in place, the moto speed when it's locked and skids.
+  wheel_slip: (wheel, ground) ->
+    velocity = wheel.getLinearVelocityFromWorldPoint(planck.Vec2(ground.point.x, ground.point.y))
+    velocity.x * -ground.normal.y + velocity.y * ground.normal.x
+
   # Spot light at the front of the moto, lighting the ground ahead
   init_headlight: ->
     # High enough in front of the level plane for its light to hit the ground

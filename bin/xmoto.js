@@ -5004,6 +5004,16 @@
         return ground;
       }
 
+      // Slip of a wheel on the ground found by ground_below: velocity (m/s) of the
+      // bottom of the wheel along the ground, signed in the direction of
+      // (-normal.y, normal.x). 0 when the wheel rolls, the wheel surface speed when
+      // it spins in place, the moto speed when it's locked and skids.
+      wheel_slip(wheel, ground) {
+        var velocity;
+        velocity = wheel.getLinearVelocityFromWorldPoint(planck.Vec2(ground.point.x, ground.point.y));
+        return velocity.x * -ground.normal.y + velocity.y * ground.normal.x;
+      }
+
       // Spot light at the front of the moto, lighting the ground ahead
       init_headlight() {
         var distance;
@@ -5446,17 +5456,22 @@
   }).call(this);
 
   Particles = (function() {
-    var ALPHA, CONTACT, DRAG, DUST, GRAVITY, GROUND, LIFE, MAX, MAX_RATE, MIN_SPEED, RATE, SIZE;
+    var ALPHA, CONTACT, DRAG, DUST, GRAVITY, GROUND, LIFE, MAX, MAX_RATE, MIN_SKID, MIN_SPEED, RATE, SIZE, SKID_RATE;
 
     // Dust thrown by the rear (driven) wheel when the throttle makes it spin on the
-    // ground: soft light puffs, a bit colored like the ground, thrown backward and up, growing
-    // and fading out. Visual only (no physics), all drawn in one draw call
+    // ground, and by the wheels that skid when braking: soft light puffs, a bit
+    // colored like the ground, growing and fading out. Throttle dust is thrown
+    // backward and up, braking dust is dragged a bit forward and stays low. Visual only (no physics), all drawn in one draw call
     // (Render.particles), lit like the level, inside the 2.5D blocks with the moto.
     class Particles {
       constructor(level) {
         this.level = level;
         this.list = [];
         this.spawn = 0; // particles to throw (fractional)
+        this.skids = [
+          0,
+          0 // particles to throw per braking wheel (fractional)
+        ];
         this.colors = new Map(); // block => dust color
         this.time = null;
       }
@@ -5506,11 +5521,23 @@
       }
 
       emit(dt) {
-        var along, backward, color, depth, ground, moto, radius, results, speed, spread, up, wheel;
+        var moto;
         moto = this.level.moto;
-        if (moto.dead || !this.level.input.up) {
+        if (moto.dead) {
           return;
         }
+        if (this.level.input.up) {
+          this.emit_throttle(moto, dt);
+        }
+        if (this.level.input.down) {
+          this.emit_brake(moto, moto.left_wheel, Constants.left_wheel.radius, 0, dt);
+          return this.emit_brake(moto, moto.right_wheel, Constants.right_wheel.radius, 1, dt);
+        }
+      }
+
+      // The driven wheel spins: dust thrown backward and up
+      emit_throttle(moto, dt) {
+        var backward, ground, radius, results, speed, wheel;
         wheel = moto.left_wheel; // driven wheel
         radius = Constants.left_wheel.radius;
         ground = moto.ground_below(wheel.getPosition(), radius + CONTACT);
@@ -5523,35 +5550,61 @@
           x: -ground.normal.y * moto.mirror,
           y: ground.normal.x * moto.mirror // along the ground
         };
-        color = this.color(ground.block);
-        depth = this.level.layers.entity_depth(0);
-        spread = depth ? 0.35 * Constants.extrude.depth : 0;
         results = [];
         while (this.spawn >= 1) {
           this.spawn -= 1;
-          if (this.list.length >= MAX) {
-            this.list.shift();
-          }
-          along = 1.0 + Math.random() * 2.5;
-          up = 0.6 + Math.random() * 2.2;
-          results.push(this.list.push({
-            x: ground.point.x,
-            y: ground.point.y + 0.05,
-            z: depth + (Math.random() * 2 - 1) * spread,
-            vx: backward.x * along + ground.normal.x * up,
-            vy: backward.y * along + ground.normal.y * up,
-            life: 0,
-            end: LIFE[0] + Math.random() * (LIFE[1] - LIFE[0]),
-            size: SIZE[0],
-            angle: Math.random() * Math.PI * 2,
-            spin: (Math.random() - 0.5) * 3,
-            r: color.r,
-            g: color.g,
-            b: color.b,
-            alpha: 0
-          }));
+          results.push(this.add(ground, backward, 1.0 + Math.random() * 2.5, 0.6 + Math.random() * 2.2));
         }
         return results;
+      }
+
+      // A wheel skids on the ground: dust dragged a bit forward, staying low
+      emit_brake(moto, wheel, radius, index, dt) {
+        var forward, ground, results, slip;
+        ground = moto.ground_below(wheel.getPosition(), radius + CONTACT);
+        slip = ground ? moto.wheel_slip(wheel, ground) : 0;
+        if (Math.abs(slip) < MIN_SKID) {
+          this.skids[index] = 0;
+          return;
+        }
+        this.skids[index] += Math.min(MAX_RATE / 2, SKID_RATE * Math.abs(slip)) * Constants.dust * dt;
+        forward = {
+          x: -ground.normal.y * Math.sign(slip),
+          y: ground.normal.x * Math.sign(slip) // where the bottom of the wheel goes
+        };
+        results = [];
+        while (this.skids[index] >= 1) {
+          this.skids[index] -= 1;
+          results.push(this.add(ground, forward, Math.min(2.0, Math.abs(slip) * (0.1 + Math.random() * 0.2)), 0.2 + Math.random() * 0.8));
+        }
+        return results;
+      }
+
+      // New puff on the ground, thrown along it (direction, speed) and away from it (speed)
+      add(ground, direction, along, up) {
+        var color, depth, spread;
+        if (this.list.length >= MAX) {
+          this.list.shift();
+        }
+        color = this.color(ground.block);
+        depth = this.level.layers.entity_depth(0);
+        spread = depth ? 0.35 * Constants.extrude.depth : 0;
+        return this.list.push({
+          x: ground.point.x,
+          y: ground.point.y + 0.05,
+          z: depth + (Math.random() * 2 - 1) * spread,
+          vx: direction.x * along + ground.normal.x * up,
+          vy: direction.y * along + ground.normal.y * up,
+          life: 0,
+          end: LIFE[0] + Math.random() * (LIFE[1] - LIFE[0]),
+          size: SIZE[0],
+          angle: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 3,
+          r: color.r,
+          g: color.g,
+          b: color.b,
+          alpha: 0
+        });
       }
 
       move(dt) {
@@ -5619,6 +5672,10 @@
 
     MIN_SPEED = 1.5; // m/s of wheel surface speed: no dust below
 
+    MIN_SKID = 1.0; // m/s of skid when braking: no dust below
+
+    SKID_RATE = 5.0; // particles per second per m/s of skid, per wheel
+
     CONTACT = 0.08; // units between the wheel and the ground to throw dust
 
     LIFE = [
@@ -5650,7 +5707,7 @@
   }).call(this);
 
   Dirt = (function() {
-    var CONTACT, FADE, GROUP, KICK, LIFE, MAX, MAX_RATE, MAX_THROW, MIN_SLIP, RADIUS, RATE, THROW;
+    var CONTACT, FADE, GROUP, KICK, LIFE, LIFT, MAX, MAX_PUSH, MAX_RATE, MAX_THROW, MIN_SLIP, PUSH, RADIUS, RATE, THROW;
 
     // Small pieces of ground thrown by a slipping wheel: spinning faster than the
     // moto goes (accelerating) or locked while the moto still moves (braking).
@@ -5790,16 +5847,14 @@
       }
 
       emit(moto, wheel, radius, index, dt) {
-        var along, direction, ground, kick, normal, results, slip, throw_, velocity;
+        var along, center, direction, ground, normal, results, skid, slip, speed, up;
         ground = moto.ground_below(wheel.getPosition(), radius + CONTACT);
         if (!ground) {
           this.spawns[index] = 0;
           return;
         }
-        // Slip: velocity of the bottom of the wheel along the ground (0 when rolling)
         normal = ground.normal;
-        velocity = wheel.getLinearVelocityFromWorldPoint(planck.Vec2(ground.point.x, ground.point.y));
-        along = velocity.x * -normal.y + velocity.y * normal.x;
+        along = moto.wheel_slip(wheel, ground);
         slip = Math.abs(along);
         if (!(slip > MIN_SLIP)) {
           return;
@@ -5809,14 +5864,24 @@
           x: -normal.y * Math.sign(along),
           y: normal.x * Math.sign(along) // where the bottom of the wheel goes
         };
+        
+        // The bottom of the wheel goes the way the wheel goes: it skids (braking) and
+        // pushes the pieces ahead, low. Otherwise it spins and throws them back, high.
+        center = wheel.getLinearVelocity();
+        skid = (center.x * direction.x + center.y * direction.y) > 0;
         results = [];
         while (this.spawns[index] >= 1) {
           this.spawns[index] -= 1;
-          throw_ = Math.min(MAX_THROW, slip * this.random(THROW));
-          kick = this.random(KICK);
+          if (skid) {
+            speed = Math.min(MAX_PUSH, slip * this.random(PUSH));
+            up = this.random(LIFT);
+          } else {
+            speed = Math.min(MAX_THROW, slip * this.random(THROW));
+            up = this.random(KICK);
+          }
           results.push(this.add(ground, {
-            x: direction.x * throw_ + normal.x * kick,
-            y: direction.y * throw_ + normal.y * kick
+            x: direction.x * speed + normal.x * up,
+            y: direction.y * speed + normal.y * up
           }));
         }
         return results;
@@ -5964,14 +6029,26 @@
 
     THROW = [
       0.1,
-      0.3 // share of the slip velocity given to the piece...
+      0.3 // spinning wheel: share of the slip velocity given to the piece (backward)...
     ];
 
     MAX_THROW = 4.0; // ...up to this (m/s)
 
     KICK = [
       1.5,
-      4.0 // m/s away from the ground
+      4.0 // ...and m/s away from the ground
+    ];
+
+    PUSH = [
+      0.4,
+      0.8 // skidding wheel: share of the skid velocity given to the piece (forward)...
+    ];
+
+    MAX_PUSH = 6.0; // ...up to this (m/s)
+
+    LIFT = [
+      0.2,
+      0.8 // ...and m/s away from the ground (pushed like a plough, they stay low)
     ];
 
     GROUP = -1; // pieces never collide together
