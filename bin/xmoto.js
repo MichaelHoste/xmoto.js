@@ -2441,10 +2441,11 @@
         candidates = (function() {
           var len2, o, ref, results;
           ref = this.plane_edges();
+          // (not overlay edges, see Edges.wall_parts)
           results = [];
           for (o = 0, len2 = ref.length; o < len2; o++) {
             edge = ref[o];
-            if (edge.block !== block && edge.min_x - margin <= block.aabb.upperBound.x && edge.max_x + margin >= block.aabb.lowerBound.x && edge.min_y - margin <= block.aabb.upperBound.y && edge.max_y + margin >= block.aabb.lowerBound.y) {
+            if (edge.block !== block && edge.min_x - margin <= block.aabb.upperBound.x && edge.max_x + margin >= block.aabb.lowerBound.x && edge.min_y - margin <= block.aabb.upperBound.y && edge.max_y + margin >= block.aabb.lowerBound.y && edge.block.edges.covers_walls(edge.polygon)) {
               results.push(edge);
             }
           }
@@ -3062,16 +3063,24 @@
     }
 
     // Parts of the 2.5D walls covered by edges: the edge texture continues on the
-    // wall, from the front (v = 0, like the surface of the edge) toward the back
+    // wall, from the front (v = 0, like the surface of the edge) toward the back.
+    // Not overlay edges (ex. "darken"): they tint the front face, the walls keep
+    // the texture of the block (else they would be black).
     wall_parts(pixels_per_unit) {
       var l, len1, polygon, ref, results;
       ref = this.polygons;
       results = [];
       for (l = 0, len1 = ref.length; l < len1; l++) {
         polygon = ref[l];
-        results.push(this.wall_part(polygon, polygon.segments, pixels_per_unit));
+        if (this.covers_walls(polygon)) {
+          results.push(this.wall_part(polygon, polygon.segments, pixels_per_unit));
+        }
       }
       return results;
+    }
+
+    covers_walls(polygon) {
+      return !Render.overlay(this.assets.get(polygon.theme.file));
     }
 
     // segments: { segment index of the block: [u0, u1] }
@@ -6722,6 +6731,11 @@
     average_color: function(image) {
       return ThreeBackend.average_color(image);
     },
+    // True when the visible pixels of an image are mostly semi-transparent (a
+    // gradient tinting what's under it, not the image of a thing)
+    overlay: function(image) {
+      return ThreeBackend.overlay(image);
+    },
     // Colors of the visible pixels of an image ([{ r, g, b } 0..1], on a small grid)
     palette: function(image) {
       return ThreeBackend.palette(image);
@@ -6965,6 +6979,39 @@
       };
       this.average_colors.set(image, color);
       return color;
+    },
+    // Overlay image: its visible pixels are mostly semi-transparent (ex. the
+    // "darken", "lighten" or "Glow" edges, gradients tinting what's under them),
+    // unlike images of things (grass, rocks, bricks: 78-100% of their visible
+    // pixels are opaque, 0-31% for overlays). Cached per image.
+    overlays: new Map(),
+    overlay: function(image) {
+      var cached, canvas, context, i, l, opaque, overlay, pixels, ref, visible;
+      cached = this.overlays.get(image);
+      if (cached != null) {
+        return cached;
+      }
+      canvas = document.createElement('canvas');
+      canvas.width = 32;
+      canvas.height = 32;
+      context = canvas.getContext('2d', {
+        willReadFrequently: true
+      });
+      context.drawImage(image, 0, 0, 32, 32);
+      pixels = context.getImageData(0, 0, 32, 32).data;
+      visible = 0;
+      opaque = 0;
+      for (i = l = 3, ref = pixels.length; l < ref; i = l += 4) {
+        if (pixels[i] > 10) {
+          visible += 1;
+        }
+        if (pixels[i] > 200) {
+          opaque += 1;
+        }
+      }
+      overlay = visible > 0 && opaque / visible < 0.5;
+      this.overlays.set(image, overlay);
+      return overlay;
     },
     // Colors of the visible pixels of an image, on a 16x16 grid ([{ r, g, b } 0..1]).
     // Cached per image.

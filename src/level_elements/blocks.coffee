@@ -195,7 +195,8 @@ class Blocks
     margin     = BORROW_DISTANCE
     candidates = (edge for edge in @plane_edges() when edge.block != block &&
       edge.min_x - margin <= block.aabb.upperBound.x && edge.max_x + margin >= block.aabb.lowerBound.x &&
-      edge.min_y - margin <= block.aabb.upperBound.y && edge.max_y + margin >= block.aabb.lowerBound.y)
+      edge.min_y - margin <= block.aabb.upperBound.y && edge.max_y + margin >= block.aabb.lowerBound.y &&
+      edge.block.edges.covers_walls(edge.polygon)) # (not overlay edges, see Edges.wall_parts)
     return [] unless candidates.length
 
     borrowed = new Map() # edge => part

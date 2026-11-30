@@ -219,9 +219,14 @@ class Edges
     inside
 
   # Parts of the 2.5D walls covered by edges: the edge texture continues on the
-  # wall, from the front (v = 0, like the surface of the edge) toward the back
+  # wall, from the front (v = 0, like the surface of the edge) toward the back.
+  # Not overlay edges (ex. "darken"): they tint the front face, the walls keep
+  # the texture of the block (else they would be black).
   wall_parts: (pixels_per_unit) ->
-    @wall_part(polygon, polygon.segments, pixels_per_unit) for polygon in @polygons
+    @wall_part(polygon, polygon.segments, pixels_per_unit) for polygon in @polygons when @covers_walls(polygon)
+
+  covers_walls: (polygon) ->
+    !Render.overlay(@assets.get(polygon.theme.file))
 
   # segments: { segment index of the block: [u0, u1] }
   wall_part: (polygon, segments, pixels_per_unit) ->

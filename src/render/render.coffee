@@ -69,6 +69,11 @@ Render =
   average_color: (image) ->
     ThreeBackend.average_color(image)
 
+  # True when the visible pixels of an image are mostly semi-transparent (a
+  # gradient tinting what's under it, not the image of a thing)
+  overlay: (image) ->
+    ThreeBackend.overlay(image)
+
   # Colors of the visible pixels of an image ([{ r, g, b } 0..1], on a small grid)
   palette: (image) ->
     ThreeBackend.palette(image)
