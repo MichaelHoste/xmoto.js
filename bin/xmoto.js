@@ -2368,12 +2368,13 @@
         return results;
       }
 
-      // 2.5D: the blocks of the level get side walls going back, seen when the
-      // camera turns (and near the screen borders). Not the drawings around them
-      // (layers, background or foreground blocks): they stay flat, glued to the
-      // level plane (see Layers.assemble_layers).
+      // 2.5D: the blocks of the ground (the ones the moto collides with, drawn with
+      // the level or in front of it) get side walls going back, seen when the
+      // camera turns (and near the screen borders). Not the drawings without
+      // collision (layers, background blocks): they stay flat (see
+      // Layers.assemble_layers).
       extruded(block) {
-        return this.extrusion_enabled() && this.level.layers.layer_for_block(block) === this.level.layers.static_level;
+        return this.extrusion_enabled() && !block.no_collision;
       }
 
       extrusion_enabled() {

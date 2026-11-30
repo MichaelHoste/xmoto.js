@@ -173,7 +173,8 @@ restart; the mouse wheel zoom only works in debug mode. In fullscreen, the
 camera shows 1.5x more of the level than in the window
 (`Constants.fullscreen_zoom_out`, see `Level.scale_for_size`).
 
-The blocks of the level are 2.5D (`Constants.extrude`): side walls built with
+The blocks of the ground (the ones the moto collides with, also `islayer` blocks
+without layer, drawn in front of the moto) are 2.5D (`Constants.extrude`): side walls built with
 `THREE.ExtrudeGeometry` go back from each block (60 px), so turning the camera
 shows their thickness (top of the ground, sides of the platforms). Walls under an edge use the edge texture (not under overlay edges like "darken", see `Render.overlay`), also when the edge belongs to
 another block that follows the side of the block (some levels draw the grass as
@@ -183,7 +184,7 @@ drawn before every front face. Everything else stays flat, in its 2D draw
 order: far parallax layers at their depth, what's drawn behind the level
 (layers moving exactly with it, `background="true"` blocks) at the back of the
 thickness, behind the moto, and what's drawn in front of it (layers moving with
-it, foreground blocks) on the front plane. The moto and
+it) on the front plane. The moto and
 the sprites stand inside that thickness: the moto (and strawberries, wreckers,
 ...) in the middle, background sprites further back, foreground sprites closer
 to the front (`extrude.entities=false` keeps them on the front plane). They are
