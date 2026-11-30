@@ -20,7 +20,7 @@ class Particles
   DRAG      = 2.0         # 1/s
   SKID_PUSH = [0.6, 1.0]  # braking: share of the skid speed given to the dust (forward)...
   SKID_DRAG = 0.8         # ...slowing down less than the moto, to roll past it (1/s)...
-  SKID_FALL = 0.3         # ...and floating along the ground (units/s²)
+  SKID_FALL = 0.8         # ...and floating along the ground, settling a little (units/s²)
   DUST      = { r: 0.97, g: 0.95, b: 0.9 } # light dust, mixed with a bit of the color of the ground
   GROUND    = 0.2         # share of the ground color in the dust
 

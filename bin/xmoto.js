@@ -5781,7 +5781,7 @@
 
     SKID_DRAG = 0.8; // ...slowing down less than the moto, to roll past it (1/s)...
 
-    SKID_FALL = 0.3; // ...and floating along the ground (units/s²)
+    SKID_FALL = 0.8; // ...and floating along the ground, settling a little (units/s²)
 
     DUST = {
       r: 0.97,
