@@ -12,8 +12,6 @@ class CameraEffects
   #    layers reveal their depth while riding (looking ahead when going fast).
   #  - Speed field of view: the field of view widens with speed while the level
   #    plane keeps its size (dolly zoom): far layers recede, near layers grow.
-  #  - Crash: slow motion for a moment (time_scale, used by Physics), while the
-  #    camera swings around the moto and zooms in a bit (until the restart).
   #
   # Everything is updated on physics steps (fixed 100 steps/s) with smooth
   # deterministic noise, so effects don't depend on the frame rate.
@@ -41,15 +39,6 @@ class CameraEffects
   FOV_MAX        = 12  # degrees
   FOV_SMOOTHING  = 0.5 # seconds
 
-  # Crash
-  CRASH_YAW       = 20   # degrees, swinging toward the front of the moto
-  CRASH_PITCH     = 8    # degrees, from above
-  CRASH_ZOOM      = 0.15 # zooms in by 15% (see Camera.move)
-  CRASH_SMOOTHING = 0.25 # seconds (game time, slowed down too)
-  SLOW_MOTION     = 0.3  # game speed just after the crash...
-  SLOW_MOTION_HOLD = 0.25 # ...for this long (seconds of game time, ~0.8 s for real)...
-  SLOW_MOTION_END  = 0.6  # ...then back to normal speed at this time
-
   constructor: (camera) ->
     @camera = camera
     @level  = camera.level
@@ -64,9 +53,6 @@ class CameraEffects
     @body     = null
     @velocity = null
     @was_dead = false
-    @crash    = 0    # 0..1: crash camera amount
-    @crash_t  = null # game time since the crash (seconds), null = no crash
-    @crash_side = 1
 
   enabled: ->
     @level.options.camera_effects != false && Constants.camera_effects.enabled
@@ -86,8 +72,6 @@ class CameraEffects
       @body     = body
       @velocity = { x: velocity.x, y: velocity.y }
       @was_dead = false
-      @crash    = 0
-      @crash_t  = null
 
     # Hard landing/impact: sudden velocity change
     delta = Math.hypot(velocity.x - @velocity.x, velocity.y - @velocity.y)
@@ -97,15 +81,8 @@ class CameraEffects
 
     # Crash
     dead = moto?.dead
-    if dead && !@was_dead
-      @raise_trauma(CRASH_TRAUMA)
-      @crash_t    = 0
-      @crash_side = if velocity.x >= 0 then -1 else 1 # the camera swings toward the front
+    @raise_trauma(CRASH_TRAUMA) if dead && !@was_dead
     @was_dead = dead
-
-    if @crash_t?
-      @crash_t += dt
-      @crash    = @smooth(@crash, Constants.camera_effects.crash, CRASH_SMOOTHING, dt)
 
     @trauma = Math.max(0, @trauma - TRAUMA_DECAY * dt)
 
@@ -139,24 +116,7 @@ class CameraEffects
     view.roll  +=          shake * SHAKE_ROLL   * @noise(t, 2)
     view.x      =          shake * SHAKE_OFFSET * @noise(t, 3)
     view.y      =          shake * SHAKE_OFFSET * @noise(t, 4)
-    view.yaw   += @crash * CRASH_YAW * @crash_side
-    view.pitch += @crash * CRASH_PITCH
     view
-
-  # Degrees the crash camera turns (the view then pivots on the moto, see Camera.apply_orbit)
-  crash_angle: ->
-    @crash * (CRASH_YAW + CRASH_PITCH)
-
-  # Zoom factor of the crash camera (1 = none)
-  crash_zoom: ->
-    1 + @crash * CRASH_ZOOM
-
-  # Game speed (1 = normal): slow motion just after a crash
-  time_scale: ->
-    return 1 unless @enabled() && @crash_t? && Constants.camera_effects.crash > 0
-    return SLOW_MOTION if @crash_t < SLOW_MOTION_HOLD
-    k = Math.min(1, (@crash_t - SLOW_MOTION_HOLD) / (SLOW_MOTION_END - SLOW_MOTION_HOLD))
-    SLOW_MOTION + (1 - SLOW_MOTION) * k * k * (3 - 2 * k)
 
   # Smooth deterministic noise in [-1, 1] (one channel per value)
   noise: (t, channel) ->

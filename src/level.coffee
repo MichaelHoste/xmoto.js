@@ -99,19 +99,14 @@ class Level
     @hide_loading()
     @show_level_name()
     @init_timer()
-    @update_timer()
-    @camera.start_intro()
 
   update: ->
-    if @camera.intro # the ride starts after the camera intro
-      @camera.update_intro()
-    else
-      @physics.update()
+    @physics.update()
 
     live_player = @options.playable  && !@moto.dead
     live_replay = !@options.playable && !@ghosts.player.moto.dead
 
-    @update_timer() if (live_player || live_replay) && !@camera.intro
+    @update_timer() if live_player || live_replay
 
     @camera   .update_view() # before elements, that adapt to the view (sky margin, culling)
     @lighting .update()

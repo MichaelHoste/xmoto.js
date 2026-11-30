@@ -57,8 +57,6 @@ class Constants
     shake:     1.0  # strength of the shakes on hard landings and crashes (0 = off)
     tilt:      1.0  # strength of the camera rotation following the moto velocity (0 = off)
     speed_fov: 1.0  # strength of the field of view widening with speed (0 = off)
-    crash:     1.0  # crash camera: slow motion, swing around the moto and zoom (0 = off)
-    intro:     1.0  # fly-over from the end of the level to the moto at the start (0 = off)
 
   # MOTO PARTS
 

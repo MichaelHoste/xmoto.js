@@ -164,16 +164,9 @@ parameters:
 
 On top of that, camera effects (`src/camera_effects.coffee`) shake the camera
 on hard landings and crashes, tilt it a few degrees with the moto velocity and
-widen the field of view with speed. A crash plays in slow motion for a moment
-while the camera swings around the moto. When a level starts, the camera flies
-from the end of the level back to the moto (the ride and the chrono start after
-it; any key or click skips it). Their strength can be changed (or set to 0)
-with `camera_effects.shake`, `camera_effects.tilt`, `camera_effects.speed_fov`,
-`camera_effects.crash` and `camera_effects.intro` in debug mode. They are
-disabled in the visual tests.
-
-The camera zooms out a little with the speed (20% at most) and the zoom is
-reset on restart; the mouse wheel zoom only works in debug mode.
+widen the field of view with speed. Their strength can be changed (or set to 0)
+with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
+in debug mode. They are disabled in the visual tests.
 
 Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
 `THREE.ExtrudeGeometry` go back from each block (60 px), so turning the camera

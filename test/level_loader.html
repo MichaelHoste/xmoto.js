@@ -74,7 +74,7 @@
         loading.style.display = 'block'; // ensure visible; the game hides it once init succeeds
 
         try {
-          $.xmoto(filename, { width: 320, height: 240, playable: true, intro: false });
+          $.xmoto(filename, { width: 320, height: 240, playable: true });
         } catch (e) {
           errors.push('throw: ' + (e.message || e));
         }

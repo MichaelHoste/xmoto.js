@@ -35,12 +35,8 @@ $.xmoto = (level_filename, options = {}) ->
       # Zoom
       zoom: Constants.default_scale.x # Zoom of camera
 
-      # Camera effects (shake, tilt, speed field of view, crash, intro), see Constants.camera_effects
+      # Camera effects (shake, tilt, speed field of view), see Constants.camera_effects
       camera_effects: true
-
-      # Camera fly-over from the end of the level to the moto when the level starts
-      # (a camera effect, see Camera.start_intro)
-      intro: true
 
       # Sounds and engine, can also be set with ?sound=false in the URL
       sound: $.url().param('sound') != 'false'
