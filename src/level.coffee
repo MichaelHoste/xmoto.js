@@ -168,6 +168,11 @@ class Level
     for entity in @entities.strawberries
       entity.display = true
 
+  # Level replaced by another one (the renderer is released by $.xmoto)
+  destroy: ->
+    @destroyed = true
+    @sounds.destroy()
+
   restart: ->
     @replay = new Replay(this)
 

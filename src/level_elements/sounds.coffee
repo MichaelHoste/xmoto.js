@@ -45,6 +45,9 @@ class Sounds
   update: ->
     @update_engine()
 
+  destroy: ->
+    @engine.destroy()
+
   # Drives the procedural motor with the live rear-wheel speed and throttle (the "up" key).
   update_engine: ->
     moto        = @level.moto

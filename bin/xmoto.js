@@ -1395,6 +1395,12 @@
       return results;
     }
 
+    // Level replaced by another one (the renderer is released by $.xmoto)
+    destroy() {
+      this.destroyed = true;
+      return this.sounds.destroy();
+    }
+
     restart() {
       this.replay = new Replay(this);
       this.ghosts.reload();
@@ -1636,21 +1642,32 @@
   $.xmoto = function(level_filename, options = {}) {
     var bind_render_to_dom, bind_stats_fps, bind_stats_ms, initialize, load_options, main_loop;
     initialize = async function() {
-      var ref, renderer;
+      var load_id, ref, ref1, renderer;
       options = load_options(options);
+      load_id = $.xmoto.load_id = ($.xmoto.load_id || 0) + 1; // a newer load cancels this one
       window.cancelAnimationFrame(window.game_loop);
-      // Release the previous level's renderer (GPU memory and WebGL context)
-      if ((ref = window.xmoto_renderer) != null) {
+      // Release the previous level (its engine sound) and its renderer (GPU memory and WebGL context)
+      if ((ref = window.level) != null) {
         ref.destroy();
       }
+      if ((ref1 = window.xmoto_renderer) != null) {
+        ref1.destroy();
+      }
+      window.xmoto_renderer = null;
       if (typeof options.lighting === 'object') {
         $.extend(Constants.lighting, options.lighting);
       }
       SoundPlayer.set_muted(!options.sound);
       options.lit = Lighting.enabled(options); // lit materials
-      renderer = window.xmoto_renderer = (await Render.create_renderer(options));
+      renderer = (await Render.create_renderer(options));
+      // Another level was asked while the renderer was created
+      if (load_id !== $.xmoto.load_id) {
+        renderer.destroy();
+        return;
+      }
+      window.xmoto_renderer = renderer;
       bind_render_to_dom(renderer, options);
-      return main_loop(level_filename, renderer, options);
+      return main_loop(level_filename, renderer, options, load_id);
     };
     load_options = function(options) {
       var defaults;
@@ -1720,7 +1737,7 @@
       $(container_selector).find('div:last').addClass('stats-ms');
       return stats;
     };
-    main_loop = function(level_filename, renderer, options) {
+    main_loop = function(level_filename, renderer, options, load_id) {
       var container_selector, level, stats_fps, stats_ms;
       container_selector = $(options.container);
       if (Constants.debug) {
@@ -1732,6 +1749,11 @@
       level = new Level(renderer, options);
       return level.load_from_file(level_filename, () => {
         var update;
+        // Another level was asked while this one was loading: it never starts
+        if (load_id !== $.xmoto.load_id) {
+          level.destroy();
+          return;
+        }
         level.init(renderer);
         update = () => {
           if (Constants.debug) {
@@ -4519,6 +4541,10 @@
 
       update() {
         return this.update_engine();
+      }
+
+      destroy() {
+        return this.engine.destroy();
       }
 
       // Drives the procedural motor with the live rear-wheel speed and throttle (the "up" key).
@@ -8173,7 +8199,7 @@
       }
 
       build_graph() {
-        var ctx, gain, l, len1, noise, osc, v, voices;
+        var ctx, gain, l, len1, osc, v, voices;
         ctx = this.ctx;
         // Dynamics safety net: keeps the summed voices from hard-clipping.
         this.compressor = ctx.createDynamicsCompressor();
@@ -8248,11 +8274,30 @@
         this.noise_gain.gain.value = 0;
         this.noise_filter.connect(this.noise_gain);
         this.noise_gain.connect(this.master);
-        noise = ctx.createBufferSource();
-        noise.buffer = this.make_noise_buffer();
-        noise.loop = true;
-        noise.start();
-        return noise.connect(this.noise_filter);
+        this.noise = ctx.createBufferSource();
+        this.noise.buffer = this.make_noise_buffer();
+        this.noise.loop = true;
+        this.noise.start();
+        return this.noise.connect(this.noise_filter);
+      }
+
+      // Stops the engine for good (level replaced): the audio context is shared
+      // between levels, so the voices would keep playing
+      destroy() {
+        var l, len1, ref, voice;
+        if (!this.master) {
+          return;
+        }
+        ref = this.voices;
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          voice = ref[l];
+          voice.osc.stop();
+          voice.osc.disconnect();
+        }
+        this.noise.stop();
+        this.noise.disconnect();
+        this.compressor.disconnect();
+        return this.master = null;
       }
 
       make_noise_buffer() {
@@ -8271,6 +8316,9 @@
       update(rpm01, throttle01) {
         var TWO_PI, brightness, chug, ctx, detune, effort, freq, g, idle, l, len1, now, ref, rpm, rpm_eff, rumble, thr, voice, volume, wobble;
         ctx = this.ctx;
+        if (!this.master) { // destroyed
+          return;
+        }
         if (!this.running) {
           if (ctx.state === 'suspended') { // still waiting for a user gesture
             return;
@@ -8826,7 +8874,7 @@
       }
 
       // A single shared AudioContext across every level/game, so we don't leak a
-      // context per `.xmoto()` load (Level has no destroy path).
+      // context per `.xmoto()` load (the engine of a replaced level is stopped, see Level.destroy).
       static context() {
         if (!window.__xmoto_audio_ctx) {
           window.__xmoto_audio_ctx = new (window.AudioContext || window.webkitAudioContext)();
