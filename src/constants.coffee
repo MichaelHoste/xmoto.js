@@ -51,7 +51,7 @@ class Constants
     enabled: true
     depth:   60      # thickness of the blocks (pixels at the default zoom)
     entities: true   # moto and sprites inside the thickness (see Layers.entity_depth)
-    background: 100  # blocks with background="true" are this further back (pixels, 0 = with the level)
+    background: true # blocks with background="true" are just behind the blocks (false = with the level)
 
   @camera_effects = # depth only (see camera_effects.coffee)
     enabled:   true

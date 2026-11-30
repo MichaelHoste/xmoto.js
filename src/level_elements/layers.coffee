@@ -131,10 +131,13 @@ class Layers
   walls_for_block: (block) ->
     if block.position.background then @background_walls else @walls
 
-  # 2.5D: blocks with background="true" are further back than the level
-  # (Constants.extrude.background pixels), so turning the camera separates them
-  # from the ground. A compensating scale around the camera target keeps them
-  # exactly where they were at rest (like the parallax layers).
+  # 2.5D: blocks with background="true" are just behind the blocks of the level
+  # (Constants.extrude.background), so turning the camera separates them from
+  # the ground. They overlap the back of the level blocks a little, so that no
+  # gap shows where they touch. A compensating scale around the camera target
+  # keeps them exactly where they were at rest (like the parallax layers).
+  BACKGROUND_OVERLAP = 4 # pixels
+
   update_background_depth: (target) ->
     depth = @background_depth()
     return unless depth
@@ -146,7 +149,8 @@ class Layers
     @background_blocks.set_position(target.x * (1 - scale), target.y * (1 - scale))
 
   background_depth: ->
-    if @level.blocks.extrusion_enabled() then Constants.extrude.background else 0
+    return 0 unless Constants.extrude.background && @level.blocks.extrusion_enabled()
+    Math.max(0, Constants.extrude.depth - BACKGROUND_OVERLAP)
 
   # Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them
   occlusion: ->

@@ -188,8 +188,9 @@ order). Edges sticking out of their block (grass hanging under a platform or
 on a steep side) hide them too, with an invisible copy that writes the depth of
 their opaque pixels only (their soft borders don't change). A soft shadow lies under each wheel on the top of the ground, and fades
 out when the wheel leaves it. Background blocks (`background="true"`) stand
-100 px further back (`extrude.background`), with a compensating scale so they
-look the same at rest, and separate from the ground when the camera turns. Disable it in
+just behind the blocks (`extrude.background`, overlapping their back a little so
+no gap shows where they touch), with a compensating scale so they look the same
+at rest, and separate from the ground when the camera turns. Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
 The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):

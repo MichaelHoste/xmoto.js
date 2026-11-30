@@ -416,7 +416,7 @@
         margin = (1.0 + Math.min(2.0, this.view_angles() / 15.0)) * Math.max(1.0, fov_ratio);
         if (Constants.extrude.enabled && this.options.extrude !== false) {
           // 2.5D blocks: their walls (and background blocks) go back and appear inside the screen near the borders
-          margin *= 1.0 + 2 * (Constants.extrude.depth + Constants.extrude.background) / this.view_distance();
+          margin *= 1.0 + 2 * (2 * Constants.extrude.depth) / this.view_distance();
         }
         return margin;
       }
@@ -681,7 +681,7 @@
       enabled: true,
       depth: 60, // thickness of the blocks (pixels at the default zoom)
       entities: true, // moto and sprites inside the thickness (see Layers.entity_depth)
-      background: 100 // blocks with background="true" are this further back (pixels, 0 = with the level)
+      background: true // blocks with background="true" are just behind the blocks (false = with the level)
     };
 
     Constants.camera_effects = { // depth only (see camera_effects.coffee)
@@ -3341,7 +3341,7 @@
   };
 
   Layers = (function() {
-    var ENTITY_DEPTHS;
+    var BACKGROUND_OVERLAP, ENTITY_DEPTHS;
 
     class Layers {
       constructor(level) {
@@ -3496,10 +3496,6 @@
         }
       }
 
-      // 2.5D: blocks with background="true" are further back than the level
-      // (Constants.extrude.background pixels), so turning the camera separates them
-      // from the ground. A compensating scale around the camera target keeps them
-      // exactly where they were at rest (like the parallax layers).
       update_background_depth(target) {
         var depth, distance, scale;
         depth = this.background_depth();
@@ -3514,11 +3510,10 @@
       }
 
       background_depth() {
-        if (this.level.blocks.extrusion_enabled()) {
-          return Constants.extrude.background;
-        } else {
+        if (!(Constants.extrude.background && this.level.blocks.extrusion_enabled())) {
           return 0;
         }
+        return Math.max(0, Constants.extrude.depth - BACKGROUND_OVERLAP);
       }
 
       // Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them
@@ -3540,6 +3535,13 @@
       level: 0.5,
       foreground: 0.15 // fraction of the thickness
     };
+
+    // 2.5D: blocks with background="true" are just behind the blocks of the level
+    // (Constants.extrude.background), so turning the camera separates them from
+    // the ground. They overlap the back of the level blocks a little, so that no
+    // gap shows where they touch. A compensating scale around the camera target
+    // keeps them exactly where they were at rest (like the parallax layers).
+    BACKGROUND_OVERLAP = 4; // pixels
 
     return Layers;
 

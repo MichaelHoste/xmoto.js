@@ -212,7 +212,7 @@ class Camera
     margin    = (1.0 + Math.min(2.0, @view_angles() / 15.0)) * Math.max(1.0, fov_ratio)
 
     # 2.5D blocks: their walls (and background blocks) go back and appear inside the screen near the borders
-    margin *= 1.0 + 2 * (Constants.extrude.depth + Constants.extrude.background) / @view_distance() if Constants.extrude.enabled && @options.extrude != false
+    margin *= 1.0 + 2 * (2 * Constants.extrude.depth) / @view_distance() if Constants.extrude.enabled && @options.extrude != false
     margin
 
   update: ->
