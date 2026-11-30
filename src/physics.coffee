@@ -44,9 +44,20 @@ class Physics
     @physics_drawing_service = new PhysicsDrawingService(@level.debug_ctx, @world)
 
   init: ->
-    @last_step_ms = performance.now()
+    @clock_ms     = performance.now() # game time: real time, slower in slow motion (see CameraEffects.time_scale)
+    @real_ms      = @clock_ms
+    @last_step_ms = @clock_ms
     @steps        = 0
     @step_ms      = 1000 / STEPS_PER_SEC # Time in ms of a single step
+
+  # After a pause (camera intro): no steps to catch up
+  resume: ->
+    @real_ms = performance.now()
+
+  advance_clock: ->
+    now       = performance.now()
+    @clock_ms += (now - @real_ms) * @level.camera.effects.time_scale()
+    @real_ms   = now
 
   restart: ->
     replay       = @level.replay
@@ -77,7 +88,9 @@ class Physics
       @level.ghosts.player.init()
 
   update: ->
-    while performance.now() - @last_step_ms > @step_ms
+    @advance_clock()
+
+    while @clock_ms - @last_step_ms > @step_ms
       @steps        += 1
       @last_step_ms += @step_ms
 
@@ -96,7 +109,7 @@ class Physics
         @level.need_to_restart = false
 
     # For Gaffer's fixed timestep
-    delta_ms = performance.now() - @last_step_ms # \ Leftover time not yet consumed by a full physics step (alpha is between 0.0 and 1.0)
+    delta_ms = @clock_ms - @last_step_ms         # \ Leftover time not yet consumed by a full physics step (alpha is between 0.0 and 1.0)
     @alpha   = delta_ms / @step_ms               # | Could be used in moto.update() and rider.update() to adjust the position/angle of sprite
                                                  # | based on previous and current physics data (without updating the physics object!)
                                                  # / It would allow the game to go through 120fps with only 60 physics steps

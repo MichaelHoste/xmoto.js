@@ -22,6 +22,17 @@ class Camera
   AUTO_ZOOM_OUT   = 1.0  # seconds (time constant) to zoom out
   AUTO_ZOOM_IN    = 0.4  # seconds to come back
 
+  # Intro (camera effect, Constants.camera_effects.intro): at the start of a
+  # level, the camera flies from the end of the level back to the moto, turned
+  # and zoomed out a bit. The ride (physics, chrono) starts at its end; any key
+  # or click skips it.
+  INTRO_MIN_TIME  = 2.5  # seconds
+  INTRO_MAX_TIME  = 4.5
+  INTRO_SPEED     = 40   # units per second (longer levels: faster, up to INTRO_MAX_TIME)
+  INTRO_YAW       = 22   # degrees at the start of the intro
+  INTRO_PITCH     = 10
+  INTRO_ZOOM_OUT  = 0.35 # zooms out by up to 35% in the middle of the flight
+
   constructor: (level) ->
     @level   = level
     @options = level.options
@@ -58,6 +69,7 @@ class Camera
 
   # New ride (restart): default zoom, no look-ahead nor effects left from the previous one
   reset: ->
+    @end_intro() if @intro
     @scale.x     = Constants.default_scale.x
     @scale.y     = Constants.default_scale.y
     @translate.x = 0
@@ -74,7 +86,7 @@ class Camera
     if Constants.automatic_scale
       velocity = @active_object().getLinearVelocity()
       speed    = Math2D.distance_between_points({x: 0, y: 0}, velocity)
-      target   = Constants.default_scale.x / (1.0 + AUTO_ZOOM_MAX * Math.min(1.0, speed / AUTO_ZOOM_SPEED))
+      target   = Constants.default_scale.x / (1.0 + AUTO_ZOOM_MAX * Math.min(1.0, speed / AUTO_ZOOM_SPEED)) * @effects.crash_zoom()
       time     = if target < @scale.x then AUTO_ZOOM_OUT else AUTO_ZOOM_IN
       blend    = 1.0 - Math.exp(-@level.physics.step_ms / 1000.0 / time)
 
@@ -114,7 +126,64 @@ class Camera
   # Called once per frame, before the elements are updated.
   update_view: ->
     @view = if @depth_enabled() then @effects.view() else null
+    @apply_intro_view() if @view && @intro
     @apply_orbit() if @view
+
+  # INTRO
+
+  intro_enabled: ->
+    @options.playable && @options.intro != false && @effects.enabled() && Constants.camera_effects.intro > 0
+
+  start_intro: ->
+    return unless @intro_enabled()
+
+    end = @level.entities.list.find((entity) -> entity.typeid == 'EndOfLevel')
+    return unless end
+
+    start    = @target()
+    distance = Math.hypot(end.position.x - start.x, end.position.y - start.y)
+    duration = Math.min(INTRO_MAX_TIME, Math.max(INTRO_MIN_TIME, distance / INTRO_SPEED))
+
+    @intro =
+      from:     { x: end.position.x, y: end.position.y }
+      start:    performance.now()
+      duration: duration * 1000
+      progress: 0
+      skip:     => @end_intro()
+
+    document.addEventListener('keydown',     @intro.skip)
+    document.addEventListener('pointerdown', @intro.skip)
+
+  # Each frame during the intro (the physics doesn't run)
+  update_intro: ->
+    @intro.progress = Math.min(1, (performance.now() - @intro.start) / @intro.duration)
+    return @end_intro() if @intro.progress >= 1
+
+    # Zoomed out in the middle of the flight
+    zoom     = 1 - INTRO_ZOOM_OUT * Math.sin(Math.PI * @intro_ease())
+    @scale.x = Constants.default_scale.x * zoom
+    @scale.y = Constants.default_scale.y * zoom
+    @compute_aabb()
+
+  end_intro: ->
+    document.removeEventListener('keydown',     @intro.skip)
+    document.removeEventListener('pointerdown', @intro.skip)
+    @intro   = null
+    @scale.x = Constants.default_scale.x
+    @scale.y = Constants.default_scale.y
+    @compute_aabb()
+    @level.physics.resume()
+    @level.init_timer()
+
+  # Smooth start and end of the flight (0..1)
+  intro_ease: ->
+    k = @intro.progress
+    k * k * (3 - 2 * k)
+
+  apply_intro_view: ->
+    rest = 1 - @intro_ease()
+    @view.yaw   += INTRO_YAW   * rest
+    @view.pitch += INTRO_PITCH * rest
 
   # MOUSE ORBIT
 
@@ -160,11 +229,12 @@ class Camera
       @orbit.pitch *= factor
       @orbit.yaw = @orbit.pitch = 0 if Math.abs(@orbit.yaw) + Math.abs(@orbit.pitch) < 0.01
 
-    angle = Math.abs(@orbit.yaw) + Math.abs(@orbit.pitch)
-    return if angle == 0
-
     @view.yaw   += @orbit.yaw
     @view.pitch += @orbit.pitch
+
+    # (the crash camera turns too, see CameraEffects)
+    angle = Math.abs(@orbit.yaw) + Math.abs(@orbit.pitch) + @effects.crash_angle()
+    return if angle == 0 || @intro
 
     # Pivot on the moto (it can be off-center with the look-ahead): offset of the
     # moto from the screen center, in pixels
@@ -307,6 +377,15 @@ class Camera
     adjusted_position =
       x: position.x + @translate.x
       y: position.y + @translate.y + 0.25
+
+    # Intro: flying from the end of the level to the moto
+    if @intro
+      k = @intro_ease()
+      adjusted_position =
+        x: @intro.from.x + (adjusted_position.x - @intro.from.x) * k
+        y: @intro.from.y + (adjusted_position.y - @intro.from.y) * k
+
+    adjusted_position
 
   # If there are some issues on other systems than MacOS,
   # check this to find a solution : http://stackoverflow.com/questions/5527601/normalizing-mousewheel-speed-across-browsers

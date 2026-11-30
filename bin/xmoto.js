@@ -4,7 +4,7 @@
     indexOf = [].indexOf;
 
   CameraEffects = (function() {
-    var CRASH_TRAUMA, FOV_MAX, FOV_PER_SPEED, FOV_SMOOTHING, LANDING_MAX, LANDING_THRESHOLD, LANDING_TRAUMA, SHAKE_ANGLE, SHAKE_OFFSET, SHAKE_ROLL, TILT_MAX_PITCH, TILT_MAX_YAW, TILT_PITCH_PER_SPEED, TILT_SMOOTHING, TILT_YAW_PER_SPEED, TRAUMA_DECAY;
+    var CRASH_PITCH, CRASH_SMOOTHING, CRASH_TRAUMA, CRASH_YAW, CRASH_ZOOM, FOV_MAX, FOV_PER_SPEED, FOV_SMOOTHING, LANDING_MAX, LANDING_THRESHOLD, LANDING_TRAUMA, SHAKE_ANGLE, SHAKE_OFFSET, SHAKE_ROLL, SLOW_MOTION, SLOW_MOTION_END, SLOW_MOTION_HOLD, TILT_MAX_PITCH, TILT_MAX_YAW, TILT_PITCH_PER_SPEED, TILT_SMOOTHING, TILT_YAW_PER_SPEED, TRAUMA_DECAY;
 
     class CameraEffects {
       constructor(camera) {
@@ -21,7 +21,10 @@
         this.fov = 0;
         this.body = null;
         this.velocity = null;
-        return this.was_dead = false;
+        this.was_dead = false;
+        this.crash = 0; // 0..1: crash camera amount
+        this.crash_t = null; // game time since the crash (seconds), null = no crash
+        return this.crash_side = 1;
       }
 
       enabled() {
@@ -46,6 +49,8 @@
             y: velocity.y
           };
           this.was_dead = false;
+          this.crash = 0;
+          this.crash_t = null;
         }
         // Hard landing/impact: sudden velocity change
         delta = Math.hypot(velocity.x - this.velocity.x, velocity.y - this.velocity.y);
@@ -58,8 +63,14 @@
         dead = moto != null ? moto.dead : void 0;
         if (dead && !this.was_dead) {
           this.raise_trauma(CRASH_TRAUMA);
+          this.crash_t = 0;
+          this.crash_side = velocity.x >= 0 ? -1 : 1; // the camera swings toward the front
         }
         this.was_dead = dead;
+        if (this.crash_t != null) {
+          this.crash_t += dt;
+          this.crash = this.smooth(this.crash, Constants.camera_effects.crash, CRASH_SMOOTHING, dt);
+        }
         this.trauma = Math.max(0, this.trauma - TRAUMA_DECAY * dt);
         // Tilt and field of view follow the velocity (smoothed)
         strength = Constants.camera_effects;
@@ -99,7 +110,32 @@
         view.roll += shake * SHAKE_ROLL * this.noise(t, 2);
         view.x = shake * SHAKE_OFFSET * this.noise(t, 3);
         view.y = shake * SHAKE_OFFSET * this.noise(t, 4);
+        view.yaw += this.crash * CRASH_YAW * this.crash_side;
+        view.pitch += this.crash * CRASH_PITCH;
         return view;
+      }
+
+      // Degrees the crash camera turns (the view then pivots on the moto, see Camera.apply_orbit)
+      crash_angle() {
+        return this.crash * (CRASH_YAW + CRASH_PITCH);
+      }
+
+      // Zoom factor of the crash camera (1 = none)
+      crash_zoom() {
+        return 1 + this.crash * CRASH_ZOOM;
+      }
+
+      // Game speed (1 = normal): slow motion just after a crash
+      time_scale() {
+        var k;
+        if (!(this.enabled() && (this.crash_t != null) && Constants.camera_effects.crash > 0)) {
+          return 1;
+        }
+        if (this.crash_t < SLOW_MOTION_HOLD) {
+          return SLOW_MOTION;
+        }
+        k = Math.min(1, (this.crash_t - SLOW_MOTION_HOLD) / (SLOW_MOTION_END - SLOW_MOTION_HOLD));
+        return SLOW_MOTION + (1 - SLOW_MOTION) * k * k * (3 - 2 * k);
       }
 
       // Smooth deterministic noise in [-1, 1] (one channel per value)
@@ -132,6 +168,8 @@
     //    layers reveal their depth while riding (looking ahead when going fast).
     //  - Speed field of view: the field of view widens with speed while the level
     //    plane keeps its size (dolly zoom): far layers recede, near layers grow.
+    //  - Crash: slow motion for a moment (time_scale, used by Physics), while the
+    //    camera swings around the moto and zooms in a bit (until the restart).
 
     // Everything is updated on physics steps (fixed 100 steps/s) with smooth
     // deterministic noise, so effects don't depend on the frame rate.
@@ -174,6 +212,22 @@
 
     FOV_SMOOTHING = 0.5; // seconds
 
+    
+    // Crash
+    CRASH_YAW = 20; // degrees, swinging toward the front of the moto
+
+    CRASH_PITCH = 8; // degrees, from above
+
+    CRASH_ZOOM = 0.15; // zooms in by 15% (see Camera.move)
+
+    CRASH_SMOOTHING = 0.25; // seconds (game time, slowed down too)
+
+    SLOW_MOTION = 0.3; // game speed just after the crash...
+
+    SLOW_MOTION_HOLD = 0.25; // ...for this long (seconds of game time, ~0.8 s for real)...
+
+    SLOW_MOTION_END = 0.6; // ...then back to normal speed at this time
+
     return CameraEffects;
 
   }).call(this);
@@ -181,7 +235,7 @@
   AABB = planck.AABB;
 
   Camera = (function() {
-    var AUTO_ZOOM_IN, AUTO_ZOOM_MAX, AUTO_ZOOM_OUT, AUTO_ZOOM_SPEED, MAX_PARALLAX, MIN_PARALLAX, ORBIT_DEGREES_PER_PIXEL, ORBIT_MAX_PITCH, ORBIT_MAX_YAW, ORBIT_PIVOT_ANGLE, ORBIT_RETURN_TIME;
+    var AUTO_ZOOM_IN, AUTO_ZOOM_MAX, AUTO_ZOOM_OUT, AUTO_ZOOM_SPEED, INTRO_MAX_TIME, INTRO_MIN_TIME, INTRO_PITCH, INTRO_SPEED, INTRO_YAW, INTRO_ZOOM_OUT, MAX_PARALLAX, MIN_PARALLAX, ORBIT_DEGREES_PER_PIXEL, ORBIT_MAX_PITCH, ORBIT_MAX_YAW, ORBIT_PIVOT_ANGLE, ORBIT_RETURN_TIME;
 
     class Camera {
       constructor(level) {
@@ -219,6 +273,9 @@
 
       // New ride (restart): default zoom, no look-ahead nor effects left from the previous one
       reset() {
+        if (this.intro) {
+          this.end_intro();
+        }
         this.scale.x = Constants.default_scale.x;
         this.scale.y = Constants.default_scale.y;
         this.translate.x = 0;
@@ -242,7 +299,7 @@
             x: 0,
             y: 0
           }, velocity);
-          target = Constants.default_scale.x / (1.0 + AUTO_ZOOM_MAX * Math.min(1.0, speed / AUTO_ZOOM_SPEED));
+          target = Constants.default_scale.x / (1.0 + AUTO_ZOOM_MAX * Math.min(1.0, speed / AUTO_ZOOM_SPEED)) * this.effects.crash_zoom();
           time = target < this.scale.x ? AUTO_ZOOM_OUT : AUTO_ZOOM_IN;
           blend = 1.0 - Math.exp(-this.level.physics.step_ms / 1000.0 / time);
           this.scale.x += (target - this.scale.x) * blend;
@@ -283,9 +340,86 @@
       // Called once per frame, before the elements are updated.
       update_view() {
         this.view = this.depth_enabled() ? this.effects.view() : null;
+        if (this.view && this.intro) {
+          this.apply_intro_view();
+        }
         if (this.view) {
           return this.apply_orbit();
         }
+      }
+
+      // INTRO
+      intro_enabled() {
+        return this.options.playable && this.options.intro !== false && this.effects.enabled() && Constants.camera_effects.intro > 0;
+      }
+
+      start_intro() {
+        var distance, duration, end, start;
+        if (!this.intro_enabled()) {
+          return;
+        }
+        end = this.level.entities.list.find(function(entity) {
+          return entity.typeid === 'EndOfLevel';
+        });
+        if (!end) {
+          return;
+        }
+        start = this.target();
+        distance = Math.hypot(end.position.x - start.x, end.position.y - start.y);
+        duration = Math.min(INTRO_MAX_TIME, Math.max(INTRO_MIN_TIME, distance / INTRO_SPEED));
+        this.intro = {
+          from: {
+            x: end.position.x,
+            y: end.position.y
+          },
+          start: performance.now(),
+          duration: duration * 1000,
+          progress: 0,
+          skip: () => {
+            return this.end_intro();
+          }
+        };
+        document.addEventListener('keydown', this.intro.skip);
+        return document.addEventListener('pointerdown', this.intro.skip);
+      }
+
+      // Each frame during the intro (the physics doesn't run)
+      update_intro() {
+        var zoom;
+        this.intro.progress = Math.min(1, (performance.now() - this.intro.start) / this.intro.duration);
+        if (this.intro.progress >= 1) {
+          return this.end_intro();
+        }
+        // Zoomed out in the middle of the flight
+        zoom = 1 - INTRO_ZOOM_OUT * Math.sin(Math.PI * this.intro_ease());
+        this.scale.x = Constants.default_scale.x * zoom;
+        this.scale.y = Constants.default_scale.y * zoom;
+        return this.compute_aabb();
+      }
+
+      end_intro() {
+        document.removeEventListener('keydown', this.intro.skip);
+        document.removeEventListener('pointerdown', this.intro.skip);
+        this.intro = null;
+        this.scale.x = Constants.default_scale.x;
+        this.scale.y = Constants.default_scale.y;
+        this.compute_aabb();
+        this.level.physics.resume();
+        return this.level.init_timer();
+      }
+
+      // Smooth start and end of the flight (0..1)
+      intro_ease() {
+        var k;
+        k = this.intro.progress;
+        return k * k * (3 - 2 * k);
+      }
+
+      apply_intro_view() {
+        var rest;
+        rest = 1 - this.intro_ease();
+        this.view.yaw += INTRO_YAW * rest;
+        return this.view.pitch += INTRO_PITCH * rest;
       }
 
       // MOUSE ORBIT
@@ -348,12 +482,13 @@
             this.orbit.yaw = this.orbit.pitch = 0;
           }
         }
-        angle = Math.abs(this.orbit.yaw) + Math.abs(this.orbit.pitch);
-        if (angle === 0) {
-          return;
-        }
         this.view.yaw += this.orbit.yaw;
         this.view.pitch += this.orbit.pitch;
+        // (the crash camera turns too, see CameraEffects)
+        angle = Math.abs(this.orbit.yaw) + Math.abs(this.orbit.pitch) + this.effects.crash_angle();
+        if (angle === 0 || this.intro) {
+          return;
+        }
         // Pivot on the moto (it can be off-center with the look-ahead): offset of the
         // moto from the screen center, in pixels
         moto = this.active_object().getPosition();
@@ -498,13 +633,22 @@
 
       // must be something with x and y values
       target() {
-        var adjusted_position, options, position;
+        var adjusted_position, k, options, position;
         options = this.level.options;
         position = this.active_object().getPosition();
-        return adjusted_position = {
+        adjusted_position = {
           x: position.x + this.translate.x,
           y: position.y + this.translate.y + 0.25
         };
+        // Intro: flying from the end of the level to the moto
+        if (this.intro) {
+          k = this.intro_ease();
+          adjusted_position = {
+            x: this.intro.from.x + (adjusted_position.x - this.intro.from.x) * k,
+            y: this.intro.from.y + (adjusted_position.y - this.intro.from.y) * k
+          };
+        }
+        return adjusted_position;
       }
 
       // If there are some issues on other systems than MacOS,
@@ -591,6 +735,23 @@
     AUTO_ZOOM_OUT = 1.0; // seconds (time constant) to zoom out
 
     AUTO_ZOOM_IN = 0.4; // seconds to come back
+
+    
+    // Intro (camera effect, Constants.camera_effects.intro): at the start of a
+    // level, the camera flies from the end of the level back to the moto, turned
+    // and zoomed out a bit. The ride (physics, chrono) starts at its end; any key
+    // or click skips it.
+    INTRO_MIN_TIME = 2.5; // seconds
+
+    INTRO_MAX_TIME = 4.5;
+
+    INTRO_SPEED = 40; // units per second (longer levels: faster, up to INTRO_MAX_TIME)
+
+    INTRO_YAW = 22; // degrees at the start of the intro
+
+    INTRO_PITCH = 10;
+
+    INTRO_ZOOM_OUT = 0.35; // zooms out by up to 35% in the middle of the flight
 
     return Camera;
 
@@ -685,7 +846,9 @@
       enabled: true,
       shake: 1.0, // strength of the shakes on hard landings and crashes (0 = off)
       tilt: 1.0, // strength of the camera rotation following the moto velocity (0 = off)
-      speed_fov: 1.0 // strength of the field of view widening with speed (0 = off)
+      speed_fov: 1.0, // strength of the field of view widening with speed (0 = off)
+      crash: 1.0, // crash camera: slow motion, swing around the moto and zoom (0 = off)
+      intro: 1.0 // fly-over from the end of the level to the moto at the start (0 = off)
     };
 
     
@@ -1294,15 +1457,21 @@
       }
       this.hide_loading();
       this.show_level_name();
-      return this.init_timer();
+      this.init_timer();
+      this.update_timer();
+      return this.camera.start_intro();
     }
 
     update() {
       var live_player, live_replay;
-      this.physics.update();
+      if (this.camera.intro) { // the ride starts after the camera intro
+        this.camera.update_intro();
+      } else {
+        this.physics.update();
+      }
       live_player = this.options.playable && !this.moto.dead;
       live_replay = !this.options.playable && !this.ghosts.player.moto.dead;
-      if (live_player || live_replay) {
+      if ((live_player || live_replay) && !this.camera.intro) {
         this.update_timer();
       }
       this.camera.update_view(); // before elements, that adapt to the view (sky margin, culling)
@@ -1645,8 +1814,11 @@
         // Zoom
         zoom: Constants.default_scale.x, // Zoom of camera
         
-        // Camera effects (shake, tilt, speed field of view), see Constants.camera_effects
+        // Camera effects (shake, tilt, speed field of view, crash, intro), see Constants.camera_effects
         camera_effects: true,
+        // Camera fly-over from the end of the level to the moto when the level starts
+        // (a camera effect, see Camera.start_intro)
+        intro: true,
         // Sounds and engine, can also be set with ?sound=false in the URL
         sound: $.url().param('sound') !== 'false',
         // Merge static meshes/sprites into fewer draw calls once the level is built, see Render.optimize
@@ -1753,9 +1925,24 @@
       }
 
       init() {
-        this.last_step_ms = performance.now();
+        this.clock_ms = performance.now(); // game time: real time, slower in slow motion (see CameraEffects.time_scale)
+        this.real_ms = this.clock_ms;
+        this.last_step_ms = this.clock_ms;
         this.steps = 0;
         return this.step_ms = 1000 / STEPS_PER_SEC; // Time in ms of a single step
+      }
+
+      
+        // After a pause (camera intro): no steps to catch up
+      resume() {
+        return this.real_ms = performance.now();
+      }
+
+      advance_clock() {
+        var now;
+        now = performance.now();
+        this.clock_ms += (now - this.real_ms) * this.level.camera.effects.time_scale();
+        return this.real_ms = now;
       }
 
       restart() {
@@ -1791,7 +1978,8 @@
 
       update() {
         var delta_ms;
-        while (performance.now() - this.last_step_ms > this.step_ms) {
+        this.advance_clock();
+        while (this.clock_ms - this.last_step_ms > this.step_ms) {
           this.steps += 1;
           this.last_step_ms += this.step_ms;
           this.level.moto.move();
@@ -1807,7 +1995,7 @@
           }
         }
         // For Gaffer's fixed timestep
-        delta_ms = performance.now() - this.last_step_ms; // \ Leftover time not yet consumed by a full physics step (alpha is between 0.0 and 1.0)
+        delta_ms = this.clock_ms - this.last_step_ms; // \ Leftover time not yet consumed by a full physics step (alpha is between 0.0 and 1.0)
         return this.alpha = delta_ms / this.step_ms; // | Could be used in moto.update() and rider.update() to adjust the position/angle of sprite
       }
 
