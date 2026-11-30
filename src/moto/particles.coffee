@@ -39,7 +39,7 @@ class Particles
 
     @graphics = Render.particles([@puff()], MAX, { depth: ('test' if @level.layers.occlusion()) })
     @graphics.set_label('dust')
-    @level.layers.static_level.add(@graphics)
+    @level.layers.entity_group(@level.layers.static_level).add(@graphics) # with the moto, inside the 2.5D blocks
 
   # Round puff, dense in the middle with soft borders (a glow is too thin for dust)
   puff: ->
@@ -117,13 +117,12 @@ class Particles
     @list.shift() if @list.length >= MAX
 
     color  = @color(ground.block)
-    depth  = @level.layers.entity_depth(0)
-    spread = if depth then 0.35 * Constants.extrude.depth else 0
+    spread = if @level.layers.occlusion() then 0.35 * Constants.extrude.depth else 0 # around the moto (its group is at its depth)
 
     @list.push(
       x:     ground.point.x + ground.normal.x * 0.05 # just above the ground
       y:     ground.point.y + ground.normal.y * 0.05
-      z:     depth + (Math.random() * 2 - 1) * spread
+      z:     (Math.random() * 2 - 1) * spread
       vx:    direction.x * along + ground.normal.x * up
       vy:    direction.y * along + ground.normal.y * up
       drag:    drag
@@ -216,7 +215,7 @@ class Dirt
 
     @graphics = Render.particles([@chip()], MAX, { depth: ('test' if @level.layers.occlusion()) })
     @graphics.set_label('dirt')
-    @level.layers.static_level.add(@graphics)
+    @level.layers.entity_group(@level.layers.static_level).add(@graphics) # with the moto, inside the 2.5D blocks
 
     @init_world()
 
@@ -325,14 +324,14 @@ class Dirt
       filterGroupIndex:   GROUP
     )
 
-    color = @color(ground.block)
-    depth = @level.layers.entity_depth(0)
+    color  = @color(ground.block)
+    spread = if @level.layers.occlusion() then 0.35 * Constants.extrude.depth else 0 # around the moto (its group is at its depth)
     @list.push(
       body:  body
       life:  0
       end:   @random(LIFE)
       size:  radius * 2.4
-      z:     depth + (if depth then (Math.random() * 2 - 1) * 0.35 * Constants.extrude.depth else 0)
+      z:     (Math.random() * 2 - 1) * spread
       r:     color.r
       g:     color.g
       b:     color.b

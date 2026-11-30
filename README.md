@@ -182,7 +182,10 @@ edge is shaded like a rounded edge (16 px). The walls are
 drawn before every front face, and far parallax layers stay flat. The moto and
 the sprites stand inside that thickness: the moto (and strawberries, wreckers,
 ...) in the middle, background sprites further back, foreground sprites closer
-to the front (`extrude.entities=false` keeps them on the front plane). Blocks of
+to the front (`extrude.entities=false` keeps them on the front plane). Like the
+background blocks, they are scaled around the camera target to compensate the
+perspective (`Layers.entity_group`), so they move exactly with the blocks when
+the camera moves and only separate from them when it turns. Blocks of
 the level hide what stands behind them (ex. the bottom of the wheels seen from
 below): their walls and front faces write the depth buffer, and the moto and
 sprites test it (`ThreeBackend.DEPTH_MODES`, everything else keeps the draw

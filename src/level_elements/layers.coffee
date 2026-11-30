@@ -18,6 +18,7 @@ class Layers
     @parallax_scale_layers     = [] # direct children of stage for scaling
     @parallax_translate_layers = [] # translate containers inside their container with parallax values
     @parallax_layers           = [] # parallax blocks
+    @depth_groups              = [] # entities inside the thickness of 2.5D blocks (see entity_group)
 
   parse: (xml) ->
     xml_layers = $(xml).find('layeroffsets layeroffset')
@@ -127,6 +128,23 @@ class Layers
     fraction = if z < 0 then ENTITY_DEPTHS.background else if z > 0 then ENTITY_DEPTHS.foreground else ENTITY_DEPTHS.level
     -fraction * Constants.extrude.depth
 
+  # Group of `container` where entities at depth `z` (sprites, moto, dust, dirt)
+  # are added: inside the thickness of the 2.5D blocks, with a scale
+  # compensating the perspective (see update_background_depth), so that they
+  # move exactly with the blocks when the camera moves, like at rest. The
+  # container itself when not in 2.5D.
+  entity_group: (container, z = 0) ->
+    depth = -@entity_depth(z)
+    return container unless depth > 0
+
+    container.depth_groups ?= {}
+    unless container.depth_groups[depth]
+      group = container.depth_groups[depth] = Render.group("#{container.label} (#{depth} px back)")
+      group.depth = depth
+      container.add(group) # (drawn after what's already in the container, like the nodes it holds)
+      @depth_groups.push(group)
+    container.depth_groups[depth]
+
   # Group of the side walls of a 2.5D block
   walls_for_block: (block) ->
     if block.position.background then @background_walls else @walls
@@ -140,12 +158,22 @@ class Layers
   BACKGROUND_OVERLAP = 4 # pixels
 
   update_background_depth: (target) ->
-    depth = @background_transform()
-    return unless depth
+    distance = @level.camera.current_view_distance()
 
-    @background_blocks.set_depth(depth.z)
-    @background_blocks.set_scale(depth.scale, depth.scale)
-    @background_blocks.set_position(target.x * (1 - depth.scale), target.y * (1 - depth.scale))
+    # Entities inside the thickness of the blocks
+    for group in @depth_groups
+      @place_at_depth(group, group.depth, distance, target)
+
+    depth = @background_depth()
+    @place_at_depth(@background_blocks, depth, distance, target) if depth
+
+  # Group `depth` pixels behind the level plane, scaled around the camera target
+  # to compensate the perspective of the current camera
+  place_at_depth: (group, depth, distance, target) ->
+    scale = (distance + depth) / distance
+    group.set_depth(-depth)
+    group.set_scale(scale, scale)
+    group.set_position(target.x * (1 - scale), target.y * (1 - scale))
 
   # { z, scale } of the background blocks: just behind the level blocks, with a
   # scale compensating the perspective of the current camera (also when the

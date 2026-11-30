@@ -3404,10 +3404,9 @@
           if (entity.position.reversed) {
             sprite.set_mirror(-1);
           }
-          sprite.set_depth(this.level.layers.entity_depth(entity.z));
           sprite.set_label(entity.params.name || entity.typeid);
           entity.graphics = sprite; // keep reference to the sprite
-          return container.add(sprite);
+          return this.level.layers.entity_group(container, entity.z).add(sprite); // (inside the thickness of 2.5D blocks)
         }
       }
 
@@ -3579,6 +3578,7 @@
         this.parallax_scale_layers = []; // direct children of stage for scaling
         this.parallax_translate_layers = []; // translate containers inside their container with parallax values
         this.parallax_layers = []; // parallax blocks
+        this.depth_groups = []; // entities inside the thickness of 2.5D blocks (see entity_group)
       }
 
       parse(xml) {
@@ -3707,6 +3707,29 @@
         return -fraction * Constants.extrude.depth;
       }
 
+      // Group of `container` where entities at depth `z` (sprites, moto, dust, dirt)
+      // are added: inside the thickness of the 2.5D blocks, with a scale
+      // compensating the perspective (see update_background_depth), so that they
+      // move exactly with the blocks when the camera moves, like at rest. The
+      // container itself when not in 2.5D.
+      entity_group(container, z = 0) {
+        var depth, group;
+        depth = -this.entity_depth(z);
+        if (!(depth > 0)) {
+          return container;
+        }
+        if (container.depth_groups == null) {
+          container.depth_groups = {};
+        }
+        if (!container.depth_groups[depth]) {
+          group = container.depth_groups[depth] = Render.group(`${container.label} (${depth} px back)`);
+          group.depth = depth;
+          container.add(group); // (drawn after what's already in the container, like the nodes it holds)
+          this.depth_groups.push(group);
+        }
+        return container.depth_groups[depth];
+      }
+
       // Group of the side walls of a 2.5D block
       walls_for_block(block) {
         if (block.position.background) {
@@ -3717,14 +3740,28 @@
       }
 
       update_background_depth(target) {
-        var depth;
-        depth = this.background_transform();
-        if (!depth) {
-          return;
+        var depth, distance, group, l, len1, ref;
+        distance = this.level.camera.current_view_distance();
+        ref = this.depth_groups;
+        // Entities inside the thickness of the blocks
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          group = ref[l];
+          this.place_at_depth(group, group.depth, distance, target);
         }
-        this.background_blocks.set_depth(depth.z);
-        this.background_blocks.set_scale(depth.scale, depth.scale);
-        return this.background_blocks.set_position(target.x * (1 - depth.scale), target.y * (1 - depth.scale));
+        depth = this.background_depth();
+        if (depth) {
+          return this.place_at_depth(this.background_blocks, depth, distance, target);
+        }
+      }
+
+      // Group `depth` pixels behind the level plane, scaled around the camera target
+      // to compensate the perspective of the current camera
+      place_at_depth(group, depth, distance, target) {
+        var scale;
+        scale = (distance + depth) / distance;
+        group.set_depth(-depth);
+        group.set_scale(scale, scale);
+        return group.set_position(target.x * (1 - scale), target.y * (1 - scale));
       }
 
       // { z, scale } of the background blocks: just behind the level blocks, with a
@@ -4907,28 +4944,20 @@
         this.world.destroyBody(this.left_axle);
         this.world.destroyBody(this.right_axle);
         // graphics
-        this.level.layers.static_level.remove(this.body_sprite);
-        this.level.layers.static_level.remove(this.left_wheel_sprite);
-        this.level.layers.static_level.remove(this.right_wheel_sprite);
-        this.level.layers.static_level.remove(this.left_axle_sprite);
-        this.level.layers.static_level.remove(this.right_axle_sprite);
-        if (this.headlight) {
-          this.level.layers.static_level.remove(this.headlight);
-        }
-        if (this.headlight_glow) {
-          this.level.layers.static_level.remove(this.headlight_glow);
-        }
-        if (this.taillight) {
-          this.level.layers.static_level.remove(this.taillight);
-        }
-        if (this.taillight_glow) {
-          this.level.layers.static_level.remove(this.taillight_glow);
-        }
+        this.remove_node(this.body_sprite);
+        this.remove_node(this.left_wheel_sprite);
+        this.remove_node(this.right_wheel_sprite);
+        this.remove_node(this.left_axle_sprite);
+        this.remove_node(this.right_axle_sprite);
+        this.remove_node(this.headlight);
+        this.remove_node(this.headlight_glow);
+        this.remove_node(this.taillight);
+        this.remove_node(this.taillight_glow);
         ref = this.shadows || [];
         results = [];
         for (l = 0, len1 = ref.length; l < len1; l++) {
           shadow = ref[l];
-          results.push(this.level.layers.static_level.remove(shadow.sprite));
+          results.push(this.remove_node(shadow.sprite));
         }
         return results;
       }
@@ -5021,11 +5050,16 @@
         // Moto sprites and lights: in the level, inside the thickness of 2.5D blocks
       // (hidden by the blocks in front of them)
       add_node(node) {
-        node.set_depth(this.level.layers.entity_depth(0));
         if (this.level.layers.occlusion()) {
           node.set_depth_mode('test');
         }
-        return this.level.layers.static_level.add(node);
+        return this.level.layers.entity_group(this.level.layers.static_level).add(node); // (inside the thickness of 2.5D blocks)
+      }
+
+      remove_node(node) {
+        if (node) {
+          return this.level.layers.entity_group(this.level.layers.static_level).remove(node);
+        }
       }
 
       init_shadows() {
@@ -5643,10 +5677,11 @@
           depth: (this.level.layers.occlusion() ? 'test' : void 0)
         });
         this.graphics.set_label('dust');
-        return this.level.layers.static_level.add(this.graphics);
+        return this.level.layers.entity_group(this.level.layers.static_level).add(this.graphics); // with the moto, inside the 2.5D blocks
       }
 
-      // Round puff, dense in the middle with soft borders (a glow is too thin for dust)
+      
+        // Round puff, dense in the middle with soft borders (a glow is too thin for dust)
       puff() {
         return Particles.puff != null ? Particles.puff : Particles.puff = (function() {
           var canvas, context, gradient, size;
@@ -5745,17 +5780,16 @@
 
       // New puff on the ground, thrown along it (direction, speed) and away from it (speed), slowed by drag (1/s) and gravity (units/s²)
       add(ground, direction, along, up, drag, gravity) {
-        var color, depth, spread;
+        var color, spread;
         if (this.list.length >= MAX) {
           this.list.shift();
         }
         color = this.color(ground.block);
-        depth = this.level.layers.entity_depth(0);
-        spread = depth ? 0.35 * Constants.extrude.depth : 0;
+        spread = this.level.layers.occlusion() ? 0.35 * Constants.extrude.depth : 0; // around the moto (its group is at its depth)
         return this.list.push({
           x: ground.point.x + ground.normal.x * 0.05, // just above the ground
           y: ground.point.y + ground.normal.y * 0.05,
-          z: depth + (Math.random() * 2 - 1) * spread,
+          z: (Math.random() * 2 - 1) * spread,
           vx: direction.x * along + ground.normal.x * up,
           vy: direction.y * along + ground.normal.y * up,
           drag: drag,
@@ -5918,7 +5952,7 @@
           depth: (this.level.layers.occlusion() ? 'test' : void 0)
         });
         this.graphics.set_label('dirt');
-        this.level.layers.static_level.add(this.graphics);
+        this.level.layers.entity_group(this.level.layers.static_level).add(this.graphics); // with the moto, inside the 2.5D blocks
         return this.init_world();
       }
 
@@ -6067,7 +6101,7 @@
       }
 
       add(ground, velocity, size = 1) {
-        var body, color, depth, radius;
+        var body, color, radius, spread;
         if (this.list.length >= MAX) {
           this.remove(this.list.shift());
         }
@@ -6090,13 +6124,13 @@
           filterGroupIndex: GROUP
         });
         color = this.color(ground.block);
-        depth = this.level.layers.entity_depth(0);
+        spread = this.level.layers.occlusion() ? 0.35 * Constants.extrude.depth : 0; // around the moto (its group is at its depth)
         return this.list.push({
           body: body,
           life: 0,
           end: this.random(LIFE),
           size: radius * 2.4,
-          z: depth + (depth ? (Math.random() * 2 - 1) * 0.35 * Constants.extrude.depth : 0),
+          z: (Math.random() * 2 - 1) * spread,
           r: color.r,
           g: color.g,
           b: color.b
@@ -6432,7 +6466,7 @@
       results = [];
       for (l = 0, len1 = ref.length; l < len1; l++) {
         part = ref[l];
-        results.push(this.level.layers.static_level.remove(this[`${part}_sprite`]));
+        results.push(this.moto.remove_node(this[`${part}_sprite`]));
       }
       return results;
     }

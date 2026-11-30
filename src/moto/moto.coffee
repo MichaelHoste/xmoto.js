@@ -22,16 +22,16 @@ class Moto
     @world.destroyBody(@right_axle)
 
     # graphics
-    @level.layers.static_level.remove(@body_sprite)
-    @level.layers.static_level.remove(@left_wheel_sprite)
-    @level.layers.static_level.remove(@right_wheel_sprite)
-    @level.layers.static_level.remove(@left_axle_sprite)
-    @level.layers.static_level.remove(@right_axle_sprite)
-    @level.layers.static_level.remove(@headlight) if @headlight
-    @level.layers.static_level.remove(@headlight_glow) if @headlight_glow
-    @level.layers.static_level.remove(@taillight) if @taillight
-    @level.layers.static_level.remove(@taillight_glow) if @taillight_glow
-    @level.layers.static_level.remove(shadow.sprite) for shadow in (@shadows || [])
+    @remove_node(@body_sprite)
+    @remove_node(@left_wheel_sprite)
+    @remove_node(@right_wheel_sprite)
+    @remove_node(@left_axle_sprite)
+    @remove_node(@right_axle_sprite)
+    @remove_node(@headlight)
+    @remove_node(@headlight_glow)
+    @remove_node(@taillight)
+    @remove_node(@taillight_glow)
+    @remove_node(shadow.sprite) for shadow in (@shadows || [])
 
   load_assets: ->
     parts = [ Constants.body, Constants.left_wheel, Constants.right_wheel,
@@ -99,9 +99,11 @@ class Moto
   # Moto sprites and lights: in the level, inside the thickness of 2.5D blocks
   # (hidden by the blocks in front of them)
   add_node: (node) ->
-    node.set_depth(@level.layers.entity_depth(0))
     node.set_depth_mode('test') if @level.layers.occlusion()
-    @level.layers.static_level.add(node)
+    @level.layers.entity_group(@level.layers.static_level).add(node) # (inside the thickness of 2.5D blocks)
+
+  remove_node: (node) ->
+    @level.layers.entity_group(@level.layers.static_level).remove(node) if node
 
   # Soft shadow under each wheel, lying on the top of the 2.5D ground (it shows
   # when the camera turns) and fading out when the wheel leaves the ground
