@@ -654,9 +654,6 @@
       y: -70.0
     };
 
-    Constants.fullscreen_zoom_out = 1.5; // in fullscreen, the camera shows 1.5x more of the level
-
-    
     // Parallax layers and sky are placed at real depths and seen by a perspective
     // camera (false = flat orthographic rendering). At rest, both look the same.
     Constants.depth = true;
@@ -1444,36 +1441,25 @@
       return $(this.options.container).find('.fullscreen-button').hide();
     }
 
+    // The zoom (pixels per level unit, Constants.default_scale) is the same in the
+    // window and in fullscreen: the density of the level on screen stays the
+    // same, and a bigger screen shows more of the level.
     bind_fullscreen_change() {
       return $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange').on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', () => { // unbind if level changed to avoid binding several times
-        var debug_canvas, new_scale_x, new_scale_y, ratio;
+        var debug_canvas;
         debug_canvas = $('#xmoto-debug')[0];
         if (document.fullscreenElement) {
           this.hide_fullscreen_button();
           this.original_width = this.options.width;
           this.original_height = this.options.height;
-          this.original_scale_x = Constants.default_scale.x;
-          this.original_scale_y = Constants.default_scale.y;
           this.renderer.resize(screen.width, screen.height);
           this.options.width = screen.width;
           this.options.height = screen.height;
           if (debug_canvas) {
             debug_canvas.width = screen.width;
             debug_canvas.height = screen.height;
-            this.debug_ctx.lineWidth = 0.03; // must be redefined
+            return this.debug_ctx.lineWidth = 0.03; // must be redefined
           }
-          
-          // Same view as the window, scaled to the screen, then zoomed out (a big
-          // screen shows more of the level)
-          ratio = Math.min(screen.width / this.original_width, screen.height / this.original_height) / Constants.fullscreen_zoom_out;
-          new_scale_x = this.original_scale_x * ratio;
-          new_scale_y = this.original_scale_y * ratio;
-          Constants.default_scale = {
-            x: new_scale_x,
-            y: new_scale_y
-          };
-          this.camera.scale.x = new_scale_x;
-          return this.camera.scale.y = new_scale_y;
         } else {
           this.show_fullscreen_button();
           this.renderer.resize(this.original_width, this.original_height);
@@ -1482,14 +1468,8 @@
           if (debug_canvas) {
             debug_canvas.width = this.original_width;
             debug_canvas.height = this.original_height;
-            this.debug_ctx.lineWidth = 0.03; // must be redefined
+            return this.debug_ctx.lineWidth = 0.03; // must be redefined
           }
-          Constants.default_scale = {
-            x: this.original_scale_x,
-            y: this.original_scale_y
-          };
-          this.camera.scale.x = this.original_scale_x;
-          return this.camera.scale.y = this.original_scale_y;
         }
       });
     }

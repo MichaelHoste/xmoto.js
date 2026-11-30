@@ -213,6 +213,9 @@ class Level
   hide_fullscreen_button: ->
     $(@options.container).find('.fullscreen-button').hide()
 
+  # The zoom (pixels per level unit, Constants.default_scale) is the same in the
+  # window and in fullscreen: the density of the level on screen stays the
+  # same, and a bigger screen shows more of the level.
   bind_fullscreen_change: ->
     $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange') # unbind if level changed to avoid binding several times
                .on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', =>
@@ -223,8 +226,6 @@ class Level
 
         @original_width   = @options.width
         @original_height  = @options.height
-        @original_scale_x = Constants.default_scale.x
-        @original_scale_y = Constants.default_scale.y
 
         @renderer.resize(screen.width, screen.height)
 
@@ -235,16 +236,6 @@ class Level
           debug_canvas.width   = screen.width
           debug_canvas.height  = screen.height
           @debug_ctx.lineWidth = 0.03 # must be redefined
-
-        # Same view as the window, scaled to the screen, then zoomed out (a big
-        # screen shows more of the level)
-        ratio       = Math.min(screen.width / @original_width, screen.height / @original_height) / Constants.fullscreen_zoom_out
-        new_scale_x = @original_scale_x * ratio
-        new_scale_y = @original_scale_y * ratio
-
-        Constants.default_scale = { x: new_scale_x, y: new_scale_y }
-        @camera.scale.x = new_scale_x
-        @camera.scale.y = new_scale_y
       else
         @show_fullscreen_button()
 
@@ -257,7 +248,4 @@ class Level
           debug_canvas.height  = @original_height
           @debug_ctx.lineWidth = 0.03 # must be redefined
 
-        Constants.default_scale = { x: @original_scale_x, y: @original_scale_y }
-        @camera.scale.x = @original_scale_x
-        @camera.scale.y = @original_scale_y
     )
