@@ -4051,10 +4051,45 @@
           uvs: uvs,
           indices: new Uint32Array([0, 1, 2, 0, 2, 3])
         }, {
-          normal_map: Constants.lighting.normal_maps
+          normal_map: Constants.lighting.normal_maps,
+          depth: this.level.layers.occlusion() ? 'front' : void 0 // hides the moto inside the thickness, like blocks
         });
         wall.graphic.set_label(`limit (${wall.name})`);
-        results.push(this.level.layers.static_level.add(wall.graphic));
+        this.level.layers.static_level.add(wall.graphic);
+        if (this.level.blocks.extrusion_enabled()) {
+          results.push(wall.sides = this.build_sides(wall, corners, images, uv_scale));
+        } else {
+          results.push(void 0);
+        }
+      }
+      return results;
+    }
+
+    // 2.5D: the limits have the thickness of the blocks (ex. the bottom limit is
+    // the floor at the start of some levels), with side walls going back
+    build_sides(wall, corners, images, uv_scale) {
+      var contour, corner, i, l, len1, len2, o, parts, ref, results, sides;
+      contour = new Float32Array(8);
+      for (i = l = 0, len1 = corners.length; l < len1; i = ++l) {
+        corner = corners[i];
+        contour[i * 2] = corner.x;
+        contour[i * 2 + 1] = corner.y;
+      }
+      parts = [
+        {
+          images: images,
+          uv_scale: uv_scale,
+          v_per_pixel: uv_scale / Constants.default_scale.x,
+          depth: (this.level.layers.occlusion() ? 'wall' : void 0)
+        }
+      ];
+      ref = Render.walls(contour, Constants.extrude.depth, parts);
+      results = [];
+      for (o = 0, len2 = ref.length; o < len2; o++) {
+        sides = ref[o];
+        sides.set_label(`limit (${wall.name}) (walls)`);
+        this.level.layers.walls.add(sides);
+        results.push(sides);
       }
       return results;
     }
@@ -4067,13 +4102,18 @@
     }
 
     update() {
-      var l, len1, now, ref, wall;
+      var l, len1, len2, now, o, ref, ref1, ref2, sides, wall;
       now = performance.now();
       if (!Constants.debug_physics) {
         ref = this.walls;
         for (l = 0, len1 = ref.length; l < len1; l++) {
           wall = ref[l];
           wall.graphic.set_visible(this.visible(wall));
+          ref2 = (ref1 = wall.sides) != null ? ref1 : [];
+          for (o = 0, len2 = ref2.length; o < len2; o++) {
+            sides = ref2[o];
+            sides.set_visible(wall.graphic.is_visible());
+          }
           this.update_animation(wall, now);
         }
       }
@@ -4083,8 +4123,16 @@
     }
 
     update_animation(wall, now) {
+      var l, len1, ref, ref1, results, sides;
       if (wall.graphic.is_visible() && this.frames_count) {
-        return wall.graphic.set_frame(Render.frame_index(now, this.animation_start, this.delay, this.frames_count));
+        wall.graphic.set_frame(Render.frame_index(now, this.animation_start, this.delay, this.frames_count));
+        ref1 = (ref = wall.sides) != null ? ref : [];
+        results = [];
+        for (l = 0, len1 = ref1.length; l < len1; l++) {
+          sides = ref1[l];
+          results.push(sides.set_frame(wall.graphic.frame));
+        }
+        return results;
       }
     }
 

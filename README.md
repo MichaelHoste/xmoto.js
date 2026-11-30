@@ -192,7 +192,8 @@ their opaque pixels only (their soft borders don't change). A soft shadow lies u
 out when the wheel leaves it. Background blocks (`background="true"`) stand
 just behind the blocks (`extrude.background`, overlapping their back a little so
 no gap shows where they touch), with a compensating scale so they look the same
-at rest, and separate from the ground when the camera turns. Disable it in
+at rest, and separate from the ground when the camera turns. The level limits
+(the floor at the start of some levels) get the same thickness. Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
 The rear wheel throws dust when the throttle makes it spin on the ground, and
