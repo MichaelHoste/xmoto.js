@@ -1824,7 +1824,7 @@
           this.level.ghosts.move();
           this.level.replay.add_step();
           this.level.camera.move();
-          this.level.dirt.step(1 / STEPS_PER_SEC); // creates/destroys bodies: before the world step
+          this.level.dirt.step(1 / STEPS_PER_SEC); // (in its own world)
           
           // Cf. top of file and https://piqnt.com/planck.js/docs/world/simulation.html#simulating-the-world
           this.world.step(1 / STEPS_PER_SEC, VELOCITY_ITERATIONS, POSITION_ITERATIONS);
@@ -5650,19 +5650,20 @@
   }).call(this);
 
   Dirt = (function() {
-    var CATEGORY, CONTACT, FADE, GROUP, KICK, LIFE, MASK, MAX, MAX_RATE, MAX_THROW, MIN_SLIP, RADIUS, RATE, THROW;
+    var CONTACT, FADE, GROUP, KICK, LIFE, MAX, MAX_RATE, MAX_THROW, MIN_SLIP, RADIUS, RATE, THROW;
 
     // Small pieces of ground thrown by a slipping wheel: spinning faster than the
     // moto goes (accelerating) or locked while the moto still moves (braking).
-    // Pieces are real physics bodies of the level world: they bounce, roll and
-    // settle on the blocks, but never touch the motos (same negative group) nor
-    // each other. Each piece takes the color of a pixel of the block texture under
+    // Pieces are real physics bodies: they bounce, roll and settle on the blocks,
+    // but never touch each other. They live in their own physics world, with a
+    // copy of the ground, so they can't change the physics of the motos (even
+    // bodies that never touch the moto change the order of its contacts, and a
+    // run would no longer be reproducible). Each piece takes the color of a pixel of the block texture under
     // the wheel. All drawn in one draw call, lit like the level, inside the 2.5D
     // blocks with the moto.
     class Dirt {
       constructor(level) {
         this.level = level;
-        this.world = level.physics.world;
         this.list = [];
         this.spawns = [
           0,
@@ -5683,7 +5684,40 @@
           depth: (this.level.layers.occlusion() ? 'test' : void 0)
         });
         this.graphics.set_label('dirt');
-        return this.level.layers.static_level.add(this.graphics);
+        this.level.layers.static_level.add(this.graphics);
+        return this.init_world();
+      }
+
+      // World of the pieces: the ground of the level world (static bodies, same shapes)
+      init_world() {
+        var body, copy, fixture, level_world, ref, results;
+        this.world = new planck.World({
+          x: 0,
+          y: -Constants.gravity
+        });
+        level_world = this.level.physics.world;
+        body = level_world.getBodyList();
+        results = [];
+        while (body) {
+          if (((ref = body.getUserData()) != null ? ref.name : void 0) === 'ground') {
+            copy = this.world.createBody({
+              type: 'static',
+              position: body.getPosition(),
+              angle: body.getAngle()
+            });
+            fixture = body.getFixtureList();
+            while (fixture) {
+              if (!fixture.isSensor()) {
+                copy.createFixture(fixture.getShape(), {
+                  friction: fixture.getFriction()
+                });
+              }
+              fixture = fixture.getNext();
+            }
+          }
+          results.push(body = body.getNext());
+        }
+        return results;
       }
 
       // Small stone, lighter on its upper-left (lit) side
@@ -5746,11 +5780,13 @@
           return results;
         }).call(this);
         moto = this.level.moto;
-        if (moto.dead) {
-          return;
+        if (!moto.dead) {
+          this.emit(moto, moto.left_wheel, Constants.left_wheel.radius, 0, dt);
+          this.emit(moto, moto.right_wheel, Constants.right_wheel.radius, 1, dt);
         }
-        this.emit(moto, moto.left_wheel, Constants.left_wheel.radius, 0, dt);
-        return this.emit(moto, moto.right_wheel, Constants.right_wheel.radius, 1, dt);
+        if (this.list.length > 0) { // fewer iterations: nothing rests on the pieces
+          return this.world.step(dt, 4, 2);
+        }
       }
 
       emit(moto, wheel, radius, index, dt) {
@@ -5807,9 +5843,7 @@
           density: 1.0,
           friction: 0.9,
           restitution: 0.25,
-          filterGroupIndex: GROUP,
-          filterCategoryBits: CATEGORY,
-          filterMaskBits: MASK
+          filterGroupIndex: GROUP
         });
         color = this.color(ground.block);
         depth = this.level.layers.entity_depth(0);
@@ -5940,11 +5974,7 @@
       4.0 // m/s away from the ground
     ];
 
-    GROUP = -1; // like the moto/rider parts: never collide together
-
-    CATEGORY = 0x0002;
-
-    MASK = 0x0001; // collide with the level (default category)
+    GROUP = -1; // pieces never collide together
 
     return Dirt;
 

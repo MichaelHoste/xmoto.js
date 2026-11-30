@@ -201,12 +201,12 @@ ground, lit like the level, all drawn in one draw call (`Render.particles`).
 
 Wheels that slip on the ground (spinning when accelerating, locked when
 braking) also throw small pieces of ground (`Dirt` in the same file,
-`Constants.dirt`). They are physics bodies of the level world: they bounce and
-settle on the blocks but never touch the motos (same negative collision group)
-nor each other, take the color of a pixel of the block texture, and disappear
-after 1.5 to 3 s. They don't change the physics of the moto itself, but their
-presence in the world can change the order of its contacts, so a run is no
-longer reproducible to the bit (replays are resynchronized by their key steps).
+`Constants.dirt`). They are physics bodies: they bounce and settle on the
+blocks but never touch each other, take the color of a pixel of the block
+texture, and disappear after 1.5 to 3 s. They live in their own physics world,
+with a copy of the ground: even bodies that never touch the moto change the
+order of its contacts in a shared world, and runs would no longer be
+reproducible.
 
 The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):
 

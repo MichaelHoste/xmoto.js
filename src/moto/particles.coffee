@@ -134,9 +134,11 @@ class Particles
 
 # Small pieces of ground thrown by a slipping wheel: spinning faster than the
 # moto goes (accelerating) or locked while the moto still moves (braking).
-# Pieces are real physics bodies of the level world: they bounce, roll and
-# settle on the blocks, but never touch the motos (same negative group) nor
-# each other. Each piece takes the color of a pixel of the block texture under
+# Pieces are real physics bodies: they bounce, roll and settle on the blocks,
+# but never touch each other. They live in their own physics world, with a
+# copy of the ground, so they can't change the physics of the motos (even
+# bodies that never touch the moto change the order of its contacts, and a
+# run would no longer be reproducible). Each piece takes the color of a pixel of the block texture under
 # the wheel. All drawn in one draw call, lit like the level, inside the 2.5D
 # blocks with the moto.
 class Dirt
@@ -152,13 +154,10 @@ class Dirt
   THROW     = [0.1, 0.3]   # share of the slip velocity given to the piece...
   MAX_THROW = 4.0          # ...up to this (m/s)
   KICK      = [1.5, 4.0]   # m/s away from the ground
-  GROUP     = -1           # like the moto/rider parts: never collide together
-  CATEGORY  = 0x0002
-  MASK      = 0x0001       # collide with the level (default category)
+  GROUP     = -1           # pieces never collide together
 
   constructor: (level) ->
     @level   = level
-    @world   = level.physics.world
     @list    = []
     @spawns  = [0, 0] # pieces to throw per wheel (fractional)
     @palettes = new Map() # block => colors
@@ -172,6 +171,23 @@ class Dirt
     @graphics = Render.particles([@chip()], MAX, { depth: ('test' if @level.layers.occlusion()) })
     @graphics.set_label('dirt')
     @level.layers.static_level.add(@graphics)
+
+    @init_world()
+
+  # World of the pieces: the ground of the level world (static bodies, same shapes)
+  init_world: ->
+    @world = new planck.World({ x: 0, y: -Constants.gravity })
+
+    level_world = @level.physics.world
+    body        = level_world.getBodyList()
+    while body
+      if body.getUserData()?.name == 'ground'
+        copy    = @world.createBody({ type: 'static', position: body.getPosition(), angle: body.getAngle() })
+        fixture = body.getFixtureList()
+        while fixture
+          copy.createFixture(fixture.getShape(), { friction: fixture.getFriction() }) unless fixture.isSensor()
+          fixture = fixture.getNext()
+      body = body.getNext()
 
   # Small stone, lighter on its upper-left (lit) side
   chip: ->
@@ -203,10 +219,11 @@ class Dirt
     @list = (p for p in @list when p.life < p.end)
 
     moto = @level.moto
-    return if moto.dead
+    unless moto.dead
+      @emit(moto, moto.left_wheel,  Constants.left_wheel.radius,  0, dt)
+      @emit(moto, moto.right_wheel, Constants.right_wheel.radius, 1, dt)
 
-    @emit(moto, moto.left_wheel,  Constants.left_wheel.radius,  0, dt)
-    @emit(moto, moto.right_wheel, Constants.right_wheel.radius, 1, dt)
+    @world.step(dt, 4, 2) if @list.length > 0 # fewer iterations: nothing rests on the pieces
 
   emit: (moto, wheel, radius, index, dt) ->
     ground = moto.ground_below(wheel.getPosition(), radius + CONTACT)
@@ -251,8 +268,6 @@ class Dirt
       friction:           0.9
       restitution:        0.25
       filterGroupIndex:   GROUP
-      filterCategoryBits: CATEGORY
-      filterMaskBits:     MASK
     )
 
     color = @color(ground.block)
