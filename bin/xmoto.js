@@ -6684,13 +6684,14 @@
       return {
         positions: positions,
         normals: normals,
-        walls: walls
+        walls: walls,
+        depth: depth
       };
     }
   };
 
   ThreeWalls = (function() {
-    var WALL_SHADE;
+    var BEVEL, WALL_SHADE;
 
     class ThreeWalls extends ThreeNode {
       
@@ -6698,8 +6699,15 @@
       // uv(wall, x, y, z): uv of a vertex, options: tint, alpha, blend.
       // Walls are solid: transparent parts of the texture (grass blades of an edge)
       // take the main color of the texture.
+
+      // Rounded front edge: each wall is split in a front strip (BEVEL pixels deep)
+      // and the rest. Over the strip, the normal turns from the front (0, 0, 1) to
+      // the wall's one, and the shade from the front's (1) to WALL_SHADE, so the
+      // front face and the top of a block meet like on a rounded edge. Only the
+      // shading is rounded: a real bevel would shrink the front face, which must
+      // stay the same at rest.
       constructor(images, extrusion, walls, uv, options) {
-        var alpha, buffer, colors, count, i, image, l, len1, m, normals, o, positions, ref, ref1, ref2, tint, uvs, v, w, wall;
+        var alpha, bevel, buffer, colors, count, depth, front, i, image, l, len1, len2, m, normals, o, positions, q, ref, ref1, ref2, ref3, shades, source, strip, tint, uvs, v, w, wall, x, y, z;
         super();
         this.textures = (function() {
           var l, len1, results;
@@ -6711,26 +6719,49 @@
           return results;
         })();
         this.frame = 0;
-        count = walls.length * 6;
+        depth = extrusion.depth;
+        bevel = Math.min(BEVEL, depth / 2);
+        count = walls.length * 12;
         positions = new Float32Array(count * 3);
         normals = new Float32Array(count * 3);
         uvs = new Float32Array(count * 2);
+        shades = new Float32Array(count);
         for (w = l = 0, len1 = walls.length; l < len1; w = ++l) {
           wall = walls[w];
-          positions.set(extrusion.positions.subarray(wall.start * 3, (wall.start + 6) * 3), w * 18);
-          normals.set(extrusion.normals.subarray(wall.start * 3, (wall.start + 6) * 3), w * 18);
-          for (v = m = 0; m < 6; v = ++m) {
-            i = (w * 6 + v) * 3;
-            [uvs[(w * 6 + v) * 2], uvs[(w * 6 + v) * 2 + 1]] = uv(wall, positions[i], positions[i + 1], positions[i + 2]);
+          ref = [0, 1];
+          // 0: front strip, 1: the rest (same triangles, other depths)
+          for (m = 0, len2 = ref.length; m < len2; m++) {
+            strip = ref[m];
+            for (v = o = 0; o < 6; v = ++o) {
+              source = (wall.start + v) * 3;
+              i = w * 12 + strip * 6 + v;
+              front = extrusion.positions[source + 2] > -depth / 2; // vertex on the level plane
+              z = strip === 0 ? (front ? 0 : -bevel) : (front ? -bevel : -depth);
+              x = extrusion.positions[source];
+              y = extrusion.positions[source + 1];
+              positions[i * 3] = x;
+              positions[i * 3 + 1] = y;
+              positions[i * 3 + 2] = z;
+              [uvs[i * 2], uvs[i * 2 + 1]] = uv(wall, x, y, z);
+              if (z === 0) { // front of the rounded edge: like the front face
+                normals[i * 3 + 2] = 1;
+                shades[i] = 1;
+              } else {
+                normals[i * 3] = extrusion.normals[source];
+                normals[i * 3 + 1] = extrusion.normals[source + 1];
+                normals[i * 3 + 2] = extrusion.normals[source + 2];
+                shades[i] = WALL_SHADE;
+              }
+            }
           }
         }
-        alpha = (ref = options.alpha) != null ? ref : 1;
-        tint = new THREE.Color((ref1 = options.tint) != null ? ref1 : 0xFFFFFF).multiplyScalar(alpha * WALL_SHADE);
+        alpha = (ref1 = options.alpha) != null ? ref1 : 1;
+        tint = new THREE.Color((ref2 = options.tint) != null ? ref2 : 0xFFFFFF).multiplyScalar(alpha);
         colors = new Float32Array(count * 4);
-        for (i = o = 0, ref2 = count; (0 <= ref2 ? o < ref2 : o > ref2); i = 0 <= ref2 ? ++o : --o) {
-          colors[i * 4] = tint.r;
-          colors[i * 4 + 1] = tint.g;
-          colors[i * 4 + 2] = tint.b;
+        for (i = q = 0, ref3 = count; (0 <= ref3 ? q < ref3 : q > ref3); i = 0 <= ref3 ? ++q : --q) {
+          colors[i * 4] = tint.r * shades[i];
+          colors[i * 4 + 1] = tint.g * shades[i];
+          colors[i * 4 + 2] = tint.b * shades[i];
           colors[i * 4 + 3] = alpha;
         }
         buffer = new THREE.BufferGeometry();
@@ -6781,6 +6812,8 @@
     };
 
     WALL_SHADE = 0.7; // walls are a bit darker than the front, even without lighting
+
+    BEVEL = 12; // pixels: rounded front edge (shading only, see constructor)
 
     return ThreeWalls;
 

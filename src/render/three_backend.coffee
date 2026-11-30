@@ -668,40 +668,68 @@ ThreeExtrusion =
       segment = if front.length == 2 then segments[front[0] + '|' + front[1]] else undefined
       walls.push({ start: start, segment: segment ? -1 })
 
-    { positions: positions, normals: normals, walls: walls }
+    { positions: positions, normals: normals, walls: walls, depth: depth }
 
 class ThreeWalls extends ThreeNode
 
   WALL_SHADE = 0.7 # walls are a bit darker than the front, even without lighting
+  BEVEL      = 12  # pixels: rounded front edge (shading only, see constructor)
 
   # extrusion: from ThreeExtrusion.build, walls: the walls of this mesh
   # uv(wall, x, y, z): uv of a vertex, options: tint, alpha, blend.
   # Walls are solid: transparent parts of the texture (grass blades of an edge)
   # take the main color of the texture.
+  #
+  # Rounded front edge: each wall is split in a front strip (BEVEL pixels deep)
+  # and the rest. Over the strip, the normal turns from the front (0, 0, 1) to
+  # the wall's one, and the shade from the front's (1) to WALL_SHADE, so the
+  # front face and the top of a block meet like on a rounded edge. Only the
+  # shading is rounded: a real bevel would shrink the front face, which must
+  # stay the same at rest.
   constructor: (images, extrusion, walls, uv, options) ->
     super()
     @textures = (ThreeBackend.texture(ThreeBackend.opaque(image), true) for image in images)
     @frame    = 0
 
-    count     = walls.length * 6
+    depth     = extrusion.depth
+    bevel     = Math.min(BEVEL, depth / 2)
+    count     = walls.length * 12
     positions = new Float32Array(count * 3)
     normals   = new Float32Array(count * 3)
     uvs       = new Float32Array(count * 2)
+    shades    = new Float32Array(count)
 
     for wall, w in walls
-      positions.set(extrusion.positions.subarray(wall.start * 3, (wall.start + 6) * 3), w * 18)
-      normals.set(  extrusion.normals.subarray(  wall.start * 3, (wall.start + 6) * 3), w * 18)
-      for v in [0...6]
-        i = (w * 6 + v) * 3
-        [uvs[(w * 6 + v) * 2], uvs[(w * 6 + v) * 2 + 1]] = uv(wall, positions[i], positions[i + 1], positions[i + 2])
+      for strip in [0, 1] # 0: front strip, 1: the rest (same triangles, other depths)
+        for v in [0...6]
+          source = (wall.start + v) * 3
+          i      = w * 12 + strip * 6 + v
+          front  = extrusion.positions[source + 2] > -depth / 2 # vertex on the level plane
+          z      = if strip == 0 then (if front then 0 else -bevel) else (if front then -bevel else -depth)
+          x      = extrusion.positions[source]
+          y      = extrusion.positions[source + 1]
+
+          positions[i * 3]     = x
+          positions[i * 3 + 1] = y
+          positions[i * 3 + 2] = z
+          [uvs[i * 2], uvs[i * 2 + 1]] = uv(wall, x, y, z)
+
+          if z == 0 # front of the rounded edge: like the front face
+            normals[i * 3 + 2] = 1
+            shades[i] = 1
+          else
+            normals[i * 3]     = extrusion.normals[source]
+            normals[i * 3 + 1] = extrusion.normals[source + 1]
+            normals[i * 3 + 2] = extrusion.normals[source + 2]
+            shades[i] = WALL_SHADE
 
     alpha  = options.alpha ? 1
-    tint   = new THREE.Color(options.tint ? 0xFFFFFF).multiplyScalar(alpha * WALL_SHADE)
+    tint   = new THREE.Color(options.tint ? 0xFFFFFF).multiplyScalar(alpha)
     colors = new Float32Array(count * 4)
     for i in [0...count]
-      colors[i * 4]     = tint.r
-      colors[i * 4 + 1] = tint.g
-      colors[i * 4 + 2] = tint.b
+      colors[i * 4]     = tint.r * shades[i]
+      colors[i * 4 + 1] = tint.g * shades[i]
+      colors[i * 4 + 2] = tint.b * shades[i]
       colors[i * 4 + 3] = alpha
 
     buffer = new THREE.BufferGeometry()

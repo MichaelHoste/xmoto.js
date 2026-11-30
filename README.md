@@ -170,7 +170,8 @@ in debug mode. They are disabled in the visual tests.
 
 Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
 `THREE.ExtrudeGeometry` go back from each block (40 px), so turning the camera
-shows their thickness (top of the ground, sides of the platforms). The walls are
+shows their thickness (top of the ground, sides of the platforms). Their front
+edge is shaded like a rounded edge (12 px). The walls are
 drawn before every front face, and far parallax layers stay flat. The moto and
 the sprites stand inside that thickness: the moto (and strawberries, wreckers,
 ...) in the middle, background sprites further back, foreground sprites closer
