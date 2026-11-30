@@ -24,6 +24,7 @@ class Level
     @listeners = new Listeners(this)
     @moto      = new Moto(this)
     @particles = new Particles(this)
+    @dirt      = new Dirt(this)
 
     # Level dependent objects
     @infos        = new Infos(this)
@@ -87,6 +88,7 @@ class Level
     @entities .init()
     @sounds   .init()
     @particles.init() # (drawn behind the moto)
+    @dirt     .init()
     @moto     .init()
     @ghosts   .init()
     @physics  .init()
@@ -121,6 +123,7 @@ class Level
     @moto     .update() if @options.playable
     @ghosts   .update()
     @particles.update()
+    @dirt     .update()
 
   show_loading: ->
     $(@options.loading).show()
@@ -170,6 +173,7 @@ class Level
 
     @ghosts.reload()
 
+    @dirt.clear()
     @moto.destroy()
     @moto = new Moto(this)
     @moto.init()

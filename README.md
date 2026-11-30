@@ -199,6 +199,15 @@ The rear wheel throws dust when the throttle makes it spin on the ground
 (`src/moto/particles.coffee`, `Constants.dust`): light puffs, a bit colored like the
 ground, lit like the level, all drawn in one draw call (`Render.particles`).
 
+Wheels that slip on the ground (spinning when accelerating, locked when
+braking) also throw small pieces of ground (`Dirt` in the same file,
+`Constants.dirt`). They are physics bodies of the level world: they bounce and
+settle on the blocks but never touch the motos (same negative collision group)
+nor each other, take the color of a pixel of the block texture, and disappear
+after 1.5 to 3 s. They don't change the physics of the moto itself, but their
+presence in the world can change the order of its contacts, so a run is no
+longer reproducible to the bit (replays are resynchronized by their key steps).
+
 The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):
 
  * An ambient light and a "sun" from the upper-left add up, on a flat surface,

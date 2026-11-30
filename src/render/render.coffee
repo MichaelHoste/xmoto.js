@@ -69,6 +69,10 @@ Render =
   average_color: (image) ->
     ThreeBackend.average_color(image)
 
+  # Colors of the visible pixels of an image ([{ r, g, b } 0..1], on a small grid)
+  palette: (image) ->
+    ThreeBackend.palette(image)
+
   # Side walls of a polygon extruded toward the back (2.5D blocks), see ThreeWalls.
   # Returns one node per part (texture).
   #

@@ -130,3 +130,177 @@ class Particles
       )
 
     @colors.get(block)
+
+
+# Small pieces of ground thrown by a slipping wheel: spinning faster than the
+# moto goes (accelerating) or locked while the moto still moves (braking).
+# Pieces are real physics bodies of the level world: they bounce, roll and
+# settle on the blocks, but never touch the motos (same negative group) nor
+# each other. Each piece takes the color of a pixel of the block texture under
+# the wheel. All drawn in one draw call, lit like the level, inside the 2.5D
+# blocks with the moto.
+class Dirt
+
+  MAX       = 60           # pieces at the same time (the oldest goes first)
+  MIN_SLIP  = 1.5          # m/s of slip between the wheel and the ground: no dirt below
+  RATE      = 2.0          # pieces per second per m/s of slip above MIN_SLIP...
+  MAX_RATE  = 25           # ...up to this, per wheel
+  CONTACT   = 0.08         # units between the wheel and the ground to throw dirt
+  RADIUS    = [0.03, 0.07] # units
+  LIFE      = [1.5, 3.0]   # seconds
+  FADE      = 0.5          # seconds of fade out at the end of the life
+  THROW     = [0.1, 0.3]   # share of the slip velocity given to the piece...
+  MAX_THROW = 4.0          # ...up to this (m/s)
+  KICK      = [1.5, 4.0]   # m/s away from the ground
+  GROUP     = -1           # like the moto/rider parts: never collide together
+  CATEGORY  = 0x0002
+  MASK      = 0x0001       # collide with the level (default category)
+
+  constructor: (level) ->
+    @level   = level
+    @world   = level.physics.world
+    @list    = []
+    @spawns  = [0, 0] # pieces to throw per wheel (fractional)
+    @palettes = new Map() # block => colors
+
+  enabled: ->
+    Constants.dirt > 0 && @level.options.playable
+
+  init: ->
+    return unless @enabled()
+
+    @graphics = Render.particles([@chip()], MAX, { depth: ('test' if @level.layers.occlusion()) })
+    @graphics.set_label('dirt')
+    @level.layers.static_level.add(@graphics)
+
+  # Small stone, lighter on its upper-left (lit) side
+  chip: ->
+    Dirt.chip ?= do ->
+      size    = 32
+      canvas  = document.createElement('canvas')
+      canvas.width  = size
+      canvas.height = size
+      context = canvas.getContext('2d')
+      points  = [[0.50, 0.06], [0.88, 0.24], [0.96, 0.62], [0.66, 0.94], [0.22, 0.88], [0.04, 0.50], [0.18, 0.16]]
+      gradient = context.createLinearGradient(0, 0, size, size)
+      gradient.addColorStop(0, 'rgb(255, 255, 255)')
+      gradient.addColorStop(1, 'rgb(150, 150, 150)')
+      context.fillStyle = gradient
+      context.beginPath()
+      for [x, y], i in points
+        if i == 0 then context.moveTo(x * size, y * size) else context.lineTo(x * size, y * size)
+      context.closePath()
+      context.fill()
+      canvas
+
+  # Physics step (before the world step: bodies can't be created during it)
+  step: (dt) ->
+    return unless @graphics
+
+    for p in @list
+      p.life += dt
+    @remove(p) for p in @list when p.life >= p.end
+    @list = (p for p in @list when p.life < p.end)
+
+    moto = @level.moto
+    return if moto.dead
+
+    @emit(moto, moto.left_wheel,  Constants.left_wheel.radius,  0, dt)
+    @emit(moto, moto.right_wheel, Constants.right_wheel.radius, 1, dt)
+
+  emit: (moto, wheel, radius, index, dt) ->
+    ground = moto.ground_below(wheel.getPosition(), radius + CONTACT)
+    unless ground
+      @spawns[index] = 0
+      return
+
+    # Slip: velocity of the bottom of the wheel along the ground (0 when rolling)
+    normal   = ground.normal
+    velocity = wheel.getLinearVelocityFromWorldPoint(planck.Vec2(ground.point.x, ground.point.y))
+    along    = velocity.x * -normal.y + velocity.y * normal.x
+    slip     = Math.abs(along)
+    return unless slip > MIN_SLIP
+
+    @spawns[index] += Math.min(MAX_RATE, RATE * (slip - MIN_SLIP)) * Constants.dirt * dt
+    direction = { x: -normal.y * Math.sign(along), y: normal.x * Math.sign(along) } # where the bottom of the wheel goes
+
+    while @spawns[index] >= 1
+      @spawns[index] -= 1
+      throw_ = Math.min(MAX_THROW, slip * @random(THROW))
+      kick   = @random(KICK)
+      @add(ground,
+        x: direction.x * throw_ + normal.x * kick
+        y: direction.y * throw_ + normal.y * kick
+      )
+
+  add: (ground, velocity) ->
+    @remove(@list.shift()) if @list.length >= MAX
+
+    radius = @random(RADIUS)
+    body   = @world.createBody(
+      type:           'dynamic'
+      position:       planck.Vec2(ground.point.x + ground.normal.x * (radius + 0.02), ground.point.y + ground.normal.y * (radius + 0.02))
+      angle:          Math.random() * Math.PI * 2
+      linearVelocity: planck.Vec2(velocity.x, velocity.y)
+      angularVelocity: (Math.random() - 0.5) * 30
+      angularDamping: 2.0
+      userData:       { name: 'dirt' }
+    )
+    body.createFixture(new planck.Circle(radius),
+      density:            1.0
+      friction:           0.9
+      restitution:        0.25
+      filterGroupIndex:   GROUP
+      filterCategoryBits: CATEGORY
+      filterMaskBits:     MASK
+    )
+
+    color = @color(ground.block)
+    depth = @level.layers.entity_depth(0)
+    @list.push(
+      body:  body
+      life:  0
+      end:   @random(LIFE)
+      size:  radius * 2.4
+      z:     depth + (if depth then (Math.random() * 2 - 1) * 0.35 * Constants.extrude.depth else 0)
+      r:     color.r
+      g:     color.g
+      b:     color.b
+    )
+
+  remove: (piece) ->
+    @world.destroyBody(piece.body) if piece
+
+  # Random pixel color of the block texture (with its tint)
+  color: (block) ->
+    unless @palettes.has(block)
+      name  = block?.texture_name ? block?.texture_names?[0]
+      image = @level.assets.get(name) if name
+      tint  = block?.usetexture?.color ? { r: 255, g: 255, b: 255 }
+      colors = if image then Render.palette(image) else [{ r: 0.45, g: 0.35, b: 0.25 }]
+      @palettes.set(block, ({ r: c.r * tint.r / 255, g: c.g * tint.g / 255, b: c.b * tint.b / 255 } for c in colors))
+
+    colors = @palettes.get(block)
+    colors[Math.floor(Math.random() * colors.length)]
+
+  # Graphics follow the bodies (each frame)
+  update: ->
+    return unless @graphics
+
+    for p in @list
+      position = p.body.getPosition()
+      p.x      = position.x
+      p.y      = position.y
+      p.angle  = p.body.getAngle()
+      p.alpha  = Math.min(1, (p.end - p.life) / FADE)
+    @graphics.set_particles(@list)
+
+  # Restart: no piece left
+  clear: ->
+    @remove(p) for p in @list
+    @list   = []
+    @spawns = [0, 0]
+    @graphics?.set_particles(@list)
+
+  random: ([min, max]) ->
+    min + Math.random() * (max - min)
