@@ -1,20 +1,21 @@
 # Dust thrown by the rear (driven) wheel when the throttle makes it spin on the
-# ground: soft puffs colored like the ground, thrown backward and up, growing
+# ground: soft light puffs, a bit colored like the ground, thrown backward and up, growing
 # and fading out. Visual only (no physics), all drawn in one draw call
 # (Render.particles), lit like the level, inside the 2.5D blocks with the moto.
 class Particles
 
-  MAX       = 120         # particles at the same time
-  RATE      = 3.0         # particles per second per m/s of wheel surface speed...
-  MAX_RATE  = 60          # ...up to this
-  MIN_SPEED = 2.0         # m/s of wheel surface speed: no dust below
+  MAX       = 300         # particles at the same time
+  RATE      = 8.0         # particles per second per m/s of wheel surface speed...
+  MAX_RATE  = 160         # ...up to this
+  MIN_SPEED = 1.5         # m/s of wheel surface speed: no dust below
   CONTACT   = 0.08        # units between the wheel and the ground to throw dust
-  LIFE      = [0.45, 0.9] # seconds
-  SIZE      = [0.15, 0.7] # units, at birth and at the end
-  ALPHA     = 0.65
+  LIFE      = [0.6, 1.3]  # seconds
+  SIZE      = [0.3, 1.4]  # units, at birth and at the end
+  ALPHA     = 1.0
   GRAVITY   = 2.0         # units/s² (dust floats)
   DRAG      = 2.0         # 1/s
-  DUST      = { r: 0.82, g: 0.76, b: 0.66 } # mixed with the color of the ground
+  DUST      = { r: 0.97, g: 0.95, b: 0.9 } # light dust, mixed with a bit of the color of the ground
+  GROUND    = 0.2         # share of the ground color in the dust
 
   constructor: (level) ->
     @level  = level
@@ -26,9 +27,26 @@ class Particles
   init: ->
     return unless Constants.dust > 0 && @level.options.playable
 
-    @graphics = Render.particles([Render.glow('255, 255, 255')], MAX, { depth: ('test' if @level.layers.occlusion()) })
+    @graphics = Render.particles([@puff()], MAX, { depth: ('test' if @level.layers.occlusion()) })
     @graphics.set_label('dust')
     @level.layers.static_level.add(@graphics)
+
+  # Round puff, dense in the middle with soft borders (a glow is too thin for dust)
+  puff: ->
+    Particles.puff ?= do ->
+      size     = 64
+      canvas   = document.createElement('canvas')
+      canvas.width  = size
+      canvas.height = size
+      context  = canvas.getContext('2d')
+      gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+      gradient.addColorStop(0,   'rgba(255, 255, 255, 1)')
+      gradient.addColorStop(0.4, 'rgba(255, 255, 255, 0.85)')
+      gradient.addColorStop(0.7, 'rgba(255, 255, 255, 0.35)')
+      gradient.addColorStop(1,   'rgba(255, 255, 255, 0)')
+      context.fillStyle = gradient
+      context.fillRect(0, 0, size, size)
+      canvas
 
   update: ->
     return unless @graphics
@@ -63,7 +81,7 @@ class Particles
       @list.shift() if @list.length >= MAX
 
       along = 1.0 + Math.random() * 2.5
-      up    = 0.3 + Math.random() * 1.4
+      up    = 0.6 + Math.random() * 2.2
       @list.push(
         x:     ground.point.x
         y:     ground.point.y + 0.05
@@ -92,11 +110,11 @@ class Particles
 
       k       = Math.min(1, p.life / p.end)
       p.size  = SIZE[0] + (SIZE[1] - SIZE[0]) * Math.sqrt(k)
-      p.alpha = ALPHA * Math.min(1, k * 8) * (1 - k) * (1 - k) # quick fade in, slow fade out
+      p.alpha = ALPHA * Math.min(1, k * 8) * Math.pow(1 - k, 1.5) # quick fade in, slow fade out
 
     @list = (p for p in @list when p.life < p.end)
 
-  # Dust color of a block: its texture's main color (with its tint), mixed with a light dust color
+  # Dust color of a block: a light dust color, mixed with a bit of its texture's main color (with its tint)
   color: (block) ->
     return DUST unless block
 
@@ -106,9 +124,9 @@ class Particles
       base  = if image then Render.average_color(image) else DUST
       tint  = block.usetexture?.color ? { r: 255, g: 255, b: 255 }
       @colors.set(block,
-        r: 0.5 * base.r * tint.r / 255 + 0.5 * DUST.r
-        g: 0.5 * base.g * tint.g / 255 + 0.5 * DUST.g
-        b: 0.5 * base.b * tint.b / 255 + 0.5 * DUST.b
+        r: GROUND * base.r * tint.r / 255 + (1 - GROUND) * DUST.r
+        g: GROUND * base.g * tint.g / 255 + (1 - GROUND) * DUST.g
+        b: GROUND * base.b * tint.b / 255 + (1 - GROUND) * DUST.b
       )
 
     @colors.get(block)
