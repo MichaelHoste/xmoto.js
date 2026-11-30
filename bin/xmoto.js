@@ -401,8 +401,8 @@
         fov_ratio = Math.tan(this.view.fov / 2 * Math.PI / 180) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180);
         margin = (1.0 + Math.min(2.0, this.view_angles() / 15.0)) * Math.max(1.0, fov_ratio);
         if (Constants.extrude.enabled && this.options.extrude !== false) {
-          // 2.5D blocks: their walls go back and appear inside the screen near the borders
-          margin *= 1.0 + 2 * Constants.extrude.depth / this.view_distance();
+          // 2.5D blocks: their walls (and background blocks) go back and appear inside the screen near the borders
+          margin *= 1.0 + 2 * (Constants.extrude.depth + Constants.extrude.background) / this.view_distance();
         }
         return margin;
       }
@@ -424,6 +424,7 @@
           this.level.layers.scale_layer.set_position(this.options.width / 2, this.options.height / 2);
           this.level.layers.scale_layer.set_scale(this.scale.x, -this.scale.y);
           this.level.layers.translate_layer.set_position(-t.x, -t.y);
+          this.level.layers.update_background_depth(t);
           // Containers for parallax scale/translate transforms
           delta_x = 5; // Special delta so that x parallax is exactly the same as original XMOTO
           level_left = this.level.limits.player.left + delta_x;
@@ -651,7 +652,8 @@
     Constants.extrude = { // 2.5D blocks, depth view only (see Blocks.build_walls)
       enabled: true,
       depth: 40, // thickness of the blocks (pixels at the default zoom)
-      entities: true // moto and sprites inside the thickness (see Layers.entity_depth)
+      entities: true, // moto and sprites inside the thickness (see Layers.entity_depth)
+      background: 80 // blocks with background="true" are this further back (pixels, 0 = with the level)
     };
 
     Constants.camera_effects = { // depth only (see camera_effects.coffee)
@@ -2273,7 +2275,7 @@
           for (m = 0, len2 = ref1.length; m < len2; m++) {
             walls = ref1[m];
             walls.set_label(`${block.id} (walls)`);
-            results1.push(this.level.layers.walls.add(walls));
+            results1.push(this.level.layers.walls_for_block(block).add(walls));
           }
           return results1;
         }).call(this));
@@ -3308,8 +3310,11 @@
 
       // Static level layers
       init_static_layers() {
+        this.background_blocks = Render.group('background blocks'); // blocks with background="true" (2.5D: further back)
+        this.background_walls = Render.group('background walls'); // | their side walls,
+        this.background_front = Render.group('background front'); // / then their front faces and edges
         this.walls = Render.group('walls'); // side walls of 2.5D blocks: behind every front face
-        this.static_background = Render.group('background'); // entity.z < 0 or blocks with background="true"
+        this.static_background = Render.group('background'); // entity.z < 0
         this.static_level = Render.group('level'); // entity.z = 0 or blocks with classic blocks
         return this.static_foreground = Render.group('foreground'); // entity.z > 0 or blocks with islayer="true" and no layerid
       }
@@ -3342,6 +3347,8 @@
             - n Scale > Translate > Parallax layers with frontlayer="false"
             - Scale
               -> Translate
+                -> background-blocks (walls, front)
+                -> walls
                 -> static-background
                 -> static-level
                 -> static-foreground
@@ -3355,6 +3362,9 @@
         }
         this.level.stage.add(this.scale_layer);
         this.scale_layer.add(this.translate_layer);
+        this.background_blocks.add(this.background_walls);
+        this.background_blocks.add(this.background_front);
+        this.translate_layer.add(this.background_blocks);
         this.translate_layer.add(this.walls);
         this.translate_layer.add(this.static_background);
         this.translate_layer.add(this.static_level);
@@ -3374,7 +3384,7 @@
 
       layer_for_block(block) {
         if (block.position.background) {
-          return this.static_background;
+          return this.background_front;
         } else if (block.position.islayer) {
           if (block.position.layerid !== void 0) {
             return this.parallax_layers[block.position.layerid];
@@ -3393,6 +3403,40 @@
         }
         fraction = z < 0 ? ENTITY_DEPTHS.background : z > 0 ? ENTITY_DEPTHS.foreground : ENTITY_DEPTHS.level;
         return -fraction * Constants.extrude.depth;
+      }
+
+      // Group of the side walls of a 2.5D block
+      walls_for_block(block) {
+        if (block.position.background) {
+          return this.background_walls;
+        } else {
+          return this.walls;
+        }
+      }
+
+      // 2.5D: blocks with background="true" are further back than the level
+      // (Constants.extrude.background pixels), so turning the camera separates them
+      // from the ground. A compensating scale around the camera target keeps them
+      // exactly where they were at rest (like the parallax layers).
+      update_background_depth(target) {
+        var depth, distance, scale;
+        depth = this.background_depth();
+        if (!depth) {
+          return;
+        }
+        distance = this.level.camera.view_distance();
+        scale = (distance + depth) / distance;
+        this.background_blocks.set_depth(-depth);
+        this.background_blocks.set_scale(scale, scale);
+        return this.background_blocks.set_position(target.x * (1 - scale), target.y * (1 - scale));
+      }
+
+      background_depth() {
+        if (this.level.blocks.extrusion_enabled()) {
+          return Constants.extrude.background;
+        } else {
+          return 0;
+        }
       }
 
       // Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them

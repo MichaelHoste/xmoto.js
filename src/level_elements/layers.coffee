@@ -48,8 +48,11 @@ class Layers
 
   # Static level layers
   init_static_layers: ->
+    @background_blocks = Render.group('background blocks') # blocks with background="true" (2.5D: further back)
+    @background_walls  = Render.group('background walls')  # | their side walls,
+    @background_front  = Render.group('background front')  # / then their front faces and edges
     @walls             = Render.group('walls')      # side walls of 2.5D blocks: behind every front face
-    @static_background = Render.group('background') # entity.z < 0 or blocks with background="true"
+    @static_background = Render.group('background') # entity.z < 0
     @static_level      = Render.group('level')      # entity.z = 0 or blocks with classic blocks
     @static_foreground = Render.group('foreground') # entity.z > 0 or blocks with islayer="true" and no layerid
 
@@ -75,6 +78,8 @@ class Layers
      - n Scale > Translate > Parallax layers with frontlayer="false"
      - Scale
        -> Translate
+         -> background-blocks (walls, front)
+         -> walls
          -> static-background
          -> static-level
          -> static-foreground
@@ -87,6 +92,9 @@ class Layers
 
     @level.stage.add(@scale_layer)
     @scale_layer.add(@translate_layer)
+    @background_blocks.add(@background_walls)
+    @background_blocks.add(@background_front)
+    @translate_layer.add(@background_blocks)
     @translate_layer.add(@walls)
     @translate_layer.add(@static_background)
     @translate_layer.add(@static_level)
@@ -98,7 +106,7 @@ class Layers
 
   layer_for_block: (block) ->
     if block.position.background
-      @static_background
+      @background_front
     else if block.position.islayer
       if block.position.layerid != undefined
         @parallax_layers[block.position.layerid]
@@ -118,6 +126,27 @@ class Layers
     return 0 unless @occlusion()
     fraction = if z < 0 then ENTITY_DEPTHS.background else if z > 0 then ENTITY_DEPTHS.foreground else ENTITY_DEPTHS.level
     -fraction * Constants.extrude.depth
+
+  # Group of the side walls of a 2.5D block
+  walls_for_block: (block) ->
+    if block.position.background then @background_walls else @walls
+
+  # 2.5D: blocks with background="true" are further back than the level
+  # (Constants.extrude.background pixels), so turning the camera separates them
+  # from the ground. A compensating scale around the camera target keeps them
+  # exactly where they were at rest (like the parallax layers).
+  update_background_depth: (target) ->
+    depth = @background_depth()
+    return unless depth
+
+    distance = @level.camera.view_distance()
+    scale    = (distance + depth) / distance
+    @background_blocks.set_depth(-depth)
+    @background_blocks.set_scale(scale, scale)
+    @background_blocks.set_position(target.x * (1 - scale), target.y * (1 - scale))
+
+  background_depth: ->
+    if @level.blocks.extrusion_enabled() then Constants.extrude.background else 0
 
   # Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them
   occlusion: ->

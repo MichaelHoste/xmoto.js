@@ -191,8 +191,8 @@ class Camera
     fov_ratio = Math.tan(@view.fov / 2 * Math.PI / 180) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180)
     margin    = (1.0 + Math.min(2.0, @view_angles() / 15.0)) * Math.max(1.0, fov_ratio)
 
-    # 2.5D blocks: their walls go back and appear inside the screen near the borders
-    margin *= 1.0 + 2 * Constants.extrude.depth / @view_distance() if Constants.extrude.enabled && @options.extrude != false
+    # 2.5D blocks: their walls (and background blocks) go back and appear inside the screen near the borders
+    margin *= 1.0 + 2 * (Constants.extrude.depth + Constants.extrude.background) / @view_distance() if Constants.extrude.enabled && @options.extrude != false
     margin
 
   update: ->
@@ -217,6 +217,7 @@ class Camera
       @level.layers.scale_layer.set_position(@options.width / 2, @options.height / 2)
       @level.layers.scale_layer.set_scale(@scale.x, -@scale.y)
       @level.layers.translate_layer.set_position(-t.x, -t.y)
+      @level.layers.update_background_depth(t)
 
       # Containers for parallax scale/translate transforms
       delta_x     = 5 # Special delta so that x parallax is exactly the same as original XMOTO
