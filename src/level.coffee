@@ -174,6 +174,7 @@ class Level
     @moto.init()
 
     @respawn_strawberries()
+    @camera.reset()
 
     @init_timer()
     @update_timer()

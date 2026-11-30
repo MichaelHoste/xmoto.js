@@ -181,7 +181,7 @@
   AABB = planck.AABB;
 
   Camera = (function() {
-    var MAX_PARALLAX, MIN_PARALLAX, ORBIT_DEGREES_PER_PIXEL, ORBIT_MAX_PITCH, ORBIT_MAX_YAW, ORBIT_PIVOT_ANGLE, ORBIT_RETURN_TIME;
+    var AUTO_ZOOM_IN, AUTO_ZOOM_MAX, AUTO_ZOOM_OUT, AUTO_ZOOM_SPEED, MAX_PARALLAX, MIN_PARALLAX, ORBIT_DEGREES_PER_PIXEL, ORBIT_MAX_PITCH, ORBIT_MAX_YAW, ORBIT_PIVOT_ANGLE, ORBIT_RETURN_TIME;
 
     class Camera {
       constructor(level) {
@@ -217,6 +217,15 @@
         return this.compute_aabb();
       }
 
+      // New ride (restart): default zoom, no look-ahead nor effects left from the previous one
+      reset() {
+        this.scale.x = Constants.default_scale.x;
+        this.scale.y = Constants.default_scale.y;
+        this.translate.x = 0;
+        this.translate.y = 0;
+        return this.effects.reset();
+      }
+
       active_object() {
         if (this.level.options.playable) {
           return this.level.moto.body;
@@ -226,15 +235,18 @@
       }
 
       move() {
-        var speed, velocity;
+        var blend, speed, target, time, velocity;
         if (Constants.automatic_scale) {
           velocity = this.active_object().getLinearVelocity();
           speed = Math2D.distance_between_points({
             x: 0,
             y: 0
           }, velocity);
-          this.scale.x = this.scale.x * 0.995 + (Constants.default_scale.x / (1.0 + speed / 7.5)) * 0.005;
-          this.scale.y = this.scale.y * 0.995 + (Constants.default_scale.y / (1.0 + speed / 7.5)) * 0.005;
+          target = Constants.default_scale.x / (1.0 + AUTO_ZOOM_MAX * Math.min(1.0, speed / AUTO_ZOOM_SPEED));
+          time = target < this.scale.x ? AUTO_ZOOM_OUT : AUTO_ZOOM_IN;
+          blend = 1.0 - Math.exp(-this.level.physics.step_ms / 1000.0 / time);
+          this.scale.x += (target - this.scale.x) * blend;
+          this.scale.y = this.scale.x * Constants.default_scale.y / Constants.default_scale.x;
           this.translate.x = this.translate.x * 0.97 + velocity.x / 3.0 * 0.03;
           this.translate.y = this.translate.y * 0.99 + velocity.y / 3.0 * 0.01;
         }
@@ -568,6 +580,17 @@
     ORBIT_RETURN_TIME = 0.35; // seconds (time constant)
 
     ORBIT_PIVOT_ANGLE = 4; // degrees of orbit to fully pivot on the moto
+
+    
+    // Automatic zoom (Constants.automatic_scale): the camera zooms out a little
+    // with the speed, and comes back faster when the moto slows down
+    AUTO_ZOOM_MAX = 0.2; // zooms out up to 20% (sees 20% more of the level)...
+
+    AUTO_ZOOM_SPEED = 25; // ...at this speed (m/s) and above
+
+    AUTO_ZOOM_OUT = 1.0; // seconds (time constant) to zoom out
+
+    AUTO_ZOOM_IN = 0.4; // seconds to come back
 
     return Camera;
 
@@ -1368,6 +1391,7 @@
       this.moto = new Moto(this);
       this.moto.init();
       this.respawn_strawberries();
+      this.camera.reset();
       this.init_timer();
       return this.update_timer();
     }

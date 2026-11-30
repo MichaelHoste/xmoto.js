@@ -15,6 +15,13 @@ class Camera
   ORBIT_RETURN_TIME       = 0.35 # seconds (time constant)
   ORBIT_PIVOT_ANGLE       = 4    # degrees of orbit to fully pivot on the moto
 
+  # Automatic zoom (Constants.automatic_scale): the camera zooms out a little
+  # with the speed, and comes back faster when the moto slows down
+  AUTO_ZOOM_MAX   = 0.2  # zooms out up to 20% (sees 20% more of the level)...
+  AUTO_ZOOM_SPEED = 25   # ...at this speed (m/s) and above
+  AUTO_ZOOM_OUT   = 1.0  # seconds (time constant) to zoom out
+  AUTO_ZOOM_IN    = 0.4  # seconds to come back
+
   constructor: (level) ->
     @level   = level
     @options = level.options
@@ -49,6 +56,14 @@ class Camera
 
     @compute_aabb()
 
+  # New ride (restart): default zoom, no look-ahead nor effects left from the previous one
+  reset: ->
+    @scale.x     = Constants.default_scale.x
+    @scale.y     = Constants.default_scale.y
+    @translate.x = 0
+    @translate.y = 0
+    @effects.reset()
+
   active_object: ->
     if @level.options.playable
       @level.moto.body
@@ -58,10 +73,13 @@ class Camera
   move: ->
     if Constants.automatic_scale
       velocity = @active_object().getLinearVelocity()
+      speed    = Math2D.distance_between_points({x: 0, y: 0}, velocity)
+      target   = Constants.default_scale.x / (1.0 + AUTO_ZOOM_MAX * Math.min(1.0, speed / AUTO_ZOOM_SPEED))
+      time     = if target < @scale.x then AUTO_ZOOM_OUT else AUTO_ZOOM_IN
+      blend    = 1.0 - Math.exp(-@level.physics.step_ms / 1000.0 / time)
 
-      speed = Math2D.distance_between_points({x: 0, y: 0}, velocity)
-      @scale.x = @scale.x * 0.995 + (Constants.default_scale.x / (1.0 + speed/7.5)) * 0.005
-      @scale.y = @scale.y * 0.995 + (Constants.default_scale.y / (1.0 + speed/7.5)) * 0.005
+      @scale.x += (target - @scale.x) * blend
+      @scale.y  = @scale.x * Constants.default_scale.y / Constants.default_scale.x
 
       @translate.x = @translate.x * 0.97 + velocity.x/3.0 * 0.03
       @translate.y = @translate.y * 0.99 + velocity.y/3.0 * 0.01
