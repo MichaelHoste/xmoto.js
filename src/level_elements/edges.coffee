@@ -221,16 +221,24 @@ class Edges
   # Parts of the 2.5D walls covered by edges: the edge texture continues on the
   # wall, from the front (v = 0, like the surface of the edge) toward the back
   wall_parts: (pixels_per_unit) ->
-    for polygon in @polygons
-      color = polygon.theme.color
-      depth = Math.abs(polygon.theme.depth) || 1
+    @wall_part(polygon, polygon.segments, pixels_per_unit) for polygon in @polygons
 
-      images:      [@assets.get(polygon.theme.file)]
-      segments:    polygon.segments
-      v_per_pixel: 0.99 / (depth * pixels_per_unit) # the edge depth (world units) covers the texture
-      v_max:       0.99
-      tint:        Render.color(color)
-      alpha:       color.a / 255.0
+  # segments: { segment index of the block: [u0, u1] }
+  wall_part: (polygon, segments, pixels_per_unit) ->
+    color = polygon.theme.color
+    depth = Math.abs(polygon.theme.depth) || 1
+
+    images:      [@assets.get(polygon.theme.file)]
+    segments:    segments
+    v_per_pixel: 0.99 / (depth * pixels_per_unit) # the edge depth (world units) covers the texture
+    v_max:       0.99
+    tint:        Render.color(color)
+    alpha:       color.a / 255.0
+
+  # Surface of an edge polygon: [{ x, y, u }] (its first half of vertices)
+  surface: (polygon) ->
+    for s in [0...polygon.vertices.length / 2]
+      { x: polygon.vertices[s].x, y: polygon.vertices[s].y, u: polygon.uvs[s * 2] }
 
   # only display edges present on the screen zone
   update: ->

@@ -175,7 +175,9 @@ camera shows 1.5x more of the level than in the window
 
 Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
 `THREE.ExtrudeGeometry` go back from each block (60 px), so turning the camera
-shows their thickness (top of the ground, sides of the platforms). Their front
+shows their thickness (top of the ground, sides of the platforms). Walls under an edge use the edge texture, also when the edge belongs to
+another block that follows the side of the block (some levels draw the grass as
+a separate block in a layer moving with the level). Their front
 edge is shaded like a rounded edge (16 px). The walls are
 drawn before every front face, and far parallax layers stay flat. The moto and
 the sprites stand inside that thickness: the moto (and strawberries, wreckers,

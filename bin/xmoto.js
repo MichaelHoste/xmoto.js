@@ -1858,7 +1858,7 @@
       // => https://piqnt.com/planck.js/docs/shape/polygon.html
       // type should be in: static, kinematic, dynamic
       create_polygon(vertices, position, angle = 0, type = 'static', user_data = {}, opts = {}) {
-        var body, convex_polygon, l, len1, len2, m, polygon, ref, ref1, shape, sub_polygon;
+        var body, convex_polygon, l, len1, len2, o, polygon, ref, ref1, shape, sub_polygon;
         polygon = new Polygon(vertices);
         polygon.optimize(); // remove duplicate/collinear
         if (polygon.length() < 3) {
@@ -1879,8 +1879,8 @@
           convex_polygon = ref[l];
           ref1 = convex_polygon.split();
           // default max vertices is 12 (SPLIT_MAX_VERTICES)
-          for (m = 0, len2 = ref1.length; m < len2; m++) {
-            sub_polygon = ref1[m];
+          for (o = 0, len2 = ref1.length; o < len2; o++) {
+            sub_polygon = ref1[o];
             shape = new planck.Polygon(sub_polygon.vertices);
             body.createFixture(shape, this.fixture_options(opts));
           }
@@ -2130,462 +2130,621 @@
 
   AABB = planck.AABB;
 
-  Blocks = class Blocks {
-    constructor(level) {
-      this.level = level;
-      this.assets = level.assets;
-      this.blocks = [];
-    }
+  Blocks = (function() {
+    var BORROW_DISTANCE;
 
-    parse(xml) {
-      var block, l, len1, len2, m, ref, texture_params, vertex, xml_block, xml_blocks, xml_vertex;
-      xml_blocks = $(xml).find('block');
-      for (l = 0, len1 = xml_blocks.length; l < len1; l++) {
-        xml_block = xml_blocks[l];
-        block = {
-          id: $(xml_block).attr('id'),
-          position: {
-            x: parseFloat($(xml_block).find('position').attr('x')),
-            y: parseFloat($(xml_block).find('position').attr('y')),
-            dynamic: $(xml_block).find('position').attr('dynamic') === 'true',
-            background: $(xml_block).find('position').attr('background') === 'true',
-            islayer: $(xml_block).find('position').attr('islayer') === 'true',
-            layerid: (function() {
-              var attr;
-              attr = $(xml_block).find('position').attr('layerid');
-              if (attr != null) {
-                return parseInt(attr);
-              } else {
-                return void 0; // integer or undefined if no attribute
+    class Blocks {
+      constructor(level) {
+        this.level = level;
+        this.assets = level.assets;
+        this.blocks = [];
+      }
+
+      parse(xml) {
+        var block, l, len1, len2, o, ref, texture_params, vertex, xml_block, xml_blocks, xml_vertex;
+        xml_blocks = $(xml).find('block');
+        for (l = 0, len1 = xml_blocks.length; l < len1; l++) {
+          xml_block = xml_blocks[l];
+          block = {
+            id: $(xml_block).attr('id'),
+            position: {
+              x: parseFloat($(xml_block).find('position').attr('x')),
+              y: parseFloat($(xml_block).find('position').attr('y')),
+              dynamic: $(xml_block).find('position').attr('dynamic') === 'true',
+              background: $(xml_block).find('position').attr('background') === 'true',
+              islayer: $(xml_block).find('position').attr('islayer') === 'true',
+              layerid: (function() {
+                var attr;
+                attr = $(xml_block).find('position').attr('layerid');
+                if (attr != null) {
+                  return parseInt(attr);
+                } else {
+                  return void 0; // integer or undefined if no attribute
+                }
+              })()
+            },
+            usetexture: {
+              id: $(xml_block).find('usetexture').attr('id'),
+              scale: parseFloat($(xml_block).find('usetexture').attr('scale')) || 1.0,
+              color: {
+                r: this.parse_color(xml_block, 'r'),
+                g: this.parse_color(xml_block, 'g'),
+                b: this.parse_color(xml_block, 'b'),
+                a: this.parse_color(xml_block, 'a')
               }
-            })()
-          },
-          usetexture: {
-            id: $(xml_block).find('usetexture').attr('id'),
-            scale: parseFloat($(xml_block).find('usetexture').attr('scale')) || 1.0,
-            color: {
-              r: this.parse_color(xml_block, 'r'),
-              g: this.parse_color(xml_block, 'g'),
-              b: this.parse_color(xml_block, 'b'),
-              a: this.parse_color(xml_block, 'a')
-            }
-          },
-          physics: {
-            grip: parseFloat($(xml_block).find('physics').attr('grip'))
-          },
-          vertices: []
-        };
-        block.no_collision = block.position.background; // background                   => no collision (old syntax)
-        block.no_collision || (block.no_collision = block.position.islayer && block.position.layerid !== void 0); // layer with specific layerid  => no collision
-        if (!block.usetexture.id || block.usetexture.id === 'default') {
-          
-          // 'dirt' fallback if no texture or 'default'
-          block.usetexture.id = 'dirt';
-        }
-        texture_params = this.assets.theme.texture_params(block.usetexture.id);
-        if (!texture_params) {
-          console.error(`XMoto error: block texture \"${block.usetexture.id}\" was not found in the theme, falling back to dirt.`);
-          block.usetexture.id = 'dirt';
+            },
+            physics: {
+              grip: parseFloat($(xml_block).find('physics').attr('grip'))
+            },
+            vertices: []
+          };
+          block.no_collision = block.position.background; // background                   => no collision (old syntax)
+          block.no_collision || (block.no_collision = block.position.islayer && block.position.layerid !== void 0); // layer with specific layerid  => no collision
+          if (!block.usetexture.id || block.usetexture.id === 'default') {
+            
+            // 'dirt' fallback if no texture or 'default'
+            block.usetexture.id = 'dirt';
+          }
           texture_params = this.assets.theme.texture_params(block.usetexture.id);
-        }
-        if (texture_params.frames_count) {
-          block.frames_count = texture_params.frames_count;
-          block.delay = texture_params.delay;
-          block.texture_names = this.texture_names(texture_params);
-        } else {
-          block.texture_name = texture_params.file;
-        }
-        ref = $(xml_block).find('vertex');
-        for (m = 0, len2 = ref.length; m < len2; m++) {
-          xml_vertex = ref[m];
-          vertex = {
-            x: this.parse_coordinate(xml_vertex, 'x'),
-            y: this.parse_coordinate(xml_vertex, 'y'),
-            absolute_x: this.parse_coordinate(xml_vertex, 'x') + block.position.x, // | absolutes positions are practical
-            absolute_y: this.parse_coordinate(xml_vertex, 'y') + block.position.y, // / for edges creation
-            edge: $(xml_vertex).attr('edge')
-          };
-          block.vertices.push(vertex);
-        }
-        // Only keep Blocks of more than 3 vertices (and create edges)
-        if (block.vertices.length >= 3) {
-          block.edges = new Edges(this.level, block, xml_block);
-          block.edges.parse();
-          this.blocks.push(block);
-        } else {
-          if (block.vertices.length === 0) {
-            console.warn(`XMoto warning: block ${block.id} was ignored because it has no vertices.`);
+          if (!texture_params) {
+            console.error(`XMoto error: block texture \"${block.usetexture.id}\" was not found in the theme, falling back to dirt.`);
+            block.usetexture.id = 'dirt';
+            texture_params = this.assets.theme.texture_params(block.usetexture.id);
+          }
+          if (texture_params.frames_count) {
+            block.frames_count = texture_params.frames_count;
+            block.delay = texture_params.delay;
+            block.texture_names = this.texture_names(texture_params);
           } else {
-            console.error(`XMoto error: block ${block.id} was ignored because it has only ${block.vertices.length} vertices.`);
+            block.texture_name = texture_params.file;
+          }
+          ref = $(xml_block).find('vertex');
+          for (o = 0, len2 = ref.length; o < len2; o++) {
+            xml_vertex = ref[o];
+            vertex = {
+              x: this.parse_coordinate(xml_vertex, 'x'),
+              y: this.parse_coordinate(xml_vertex, 'y'),
+              absolute_x: this.parse_coordinate(xml_vertex, 'x') + block.position.x, // | absolutes positions are practical
+              absolute_y: this.parse_coordinate(xml_vertex, 'y') + block.position.y, // / for edges creation
+              edge: $(xml_vertex).attr('edge')
+            };
+            block.vertices.push(vertex);
+          }
+          // Only keep Blocks of more than 3 vertices (and create edges)
+          if (block.vertices.length >= 3) {
+            block.edges = new Edges(this.level, block, xml_block);
+            block.edges.parse();
+            this.blocks.push(block);
+          } else {
+            if (block.vertices.length === 0) {
+              console.warn(`XMoto warning: block ${block.id} was ignored because it has no vertices.`);
+            } else {
+              console.error(`XMoto error: block ${block.id} was ignored because it has only ${block.vertices.length} vertices.`);
+            }
           }
         }
+        this.blocks.sort(this.sort_blocks_by_texture);
+        return this;
       }
-      this.blocks.sort(this.sort_blocks_by_texture);
-      return this;
-    }
 
-    load_assets() {
-      var block, l, len1, len2, m, ref, ref1, results, texture_name;
-      ref = this.blocks;
-      results = [];
-      for (l = 0, len1 = ref.length; l < len1; l++) {
-        block = ref[l];
-        if (block.frames_count) {
-          ref1 = block.texture_names;
-          for (m = 0, len2 = ref1.length; m < len2; m++) {
-            texture_name = ref1[m];
-            this.assets.textures.push(texture_name);
-          }
-        } else {
-          this.assets.textures.push(block.texture_name);
-        }
-        results.push(block.edges.load_assets());
-      }
-      return results;
-    }
-
-    init() {
-      var block, l, len1, ref;
-      this.init_physics();
-      this.init_graphics();
-      this.init_culling_debug();
-      ref = this.blocks;
-      for (l = 0, len1 = ref.length; l < len1; l++) {
-        block = ref[l];
-        block.edges.init();
-      }
-      return this.init_walls();
-    }
-
-    init_physics() {
-      var block, ground, l, len1, ref, results, user_data;
-      ground = Constants.ground;
-      ref = this.blocks;
-      results = [];
-      for (l = 0, len1 = ref.length; l < len1; l++) {
-        block = ref[l];
-        if (!block.no_collision) {
-          user_data = {
-            name: 'ground'
-          };
-          // create_polygon_with_chains / create_polygon_with_rectangles / create_polygon_with_edges / create_polygon
-          results.push(this.level.physics.create_polygon_with_chains(block.vertices, block.position, 0, 'static', user_data, {
-            density: ground.density,
-            restitution: ground.restitution,
-            friction: ground.friction
-          }));
-        } else {
-          results.push(void 0);
-        }
-      }
-      return results;
-    }
-
-    init_graphics() {
-      var block, l, len1, now, ref, results;
-      now = performance.now();
-      ref = this.blocks;
-      results = [];
-      for (l = 0, len1 = ref.length; l < len1; l++) {
-        block = ref[l];
-        block.aabb = this.compute_aabb(block);
-        if (block.frames_count) {
-          block.current_frame = 0;
-          block.animation_start = now;
-        }
-        block.graphics = this.build_mesh(block);
-        block.graphics.set_label(block.id);
-        results.push(this.level.layers.layer_for_block(block).add(block.graphics));
-      }
-      return results;
-    }
-
-    // 2.5D walls (after the edges are parsed: walls under an edge use its texture)
-    init_walls() {
-      var block, l, len1, ref, results, walls;
-      ref = this.blocks;
-      results = [];
-      for (l = 0, len1 = ref.length; l < len1; l++) {
-        block = ref[l];
-        if (!(this.extruded(block))) {
-          continue;
-        }
-        block.walls = this.build_walls(block);
-        results.push((function() {
-          var len2, m, ref1, results1;
-          ref1 = block.walls;
-          results1 = [];
-          for (m = 0, len2 = ref1.length; m < len2; m++) {
-            walls = ref1[m];
-            walls.set_label(`${block.id} (walls)`);
-            results1.push(this.level.layers.walls_for_block(block).add(walls));
-          }
-          return results1;
-        }).call(this));
-      }
-      return results;
-    }
-
-    // 2.5D: blocks of the level plane (not far parallax layers) get side walls
-    // going back, seen when the camera turns (and near the screen borders)
-    extruded(block) {
-      return this.extrusion_enabled() && !this.level.layers.layer_for_block(block).parallax;
-    }
-
-    extrusion_enabled() {
-      return this.level.options.extrude !== false && Constants.extrude.enabled && Constants.depth;
-    }
-
-    // Opaque blocks of the level hide the moto and sprites standing inside the
-    // thickness (ex. the bottom of the wheels when the camera looks from below).
-    // Not background blocks: they stay behind the moto.
-    occluder(block, alpha) {
-      return alpha === 1 && this.extruded(block) && this.level.layers.occlusion() && this.level.layers.layer_for_block(block) === this.level.layers.static_level;
-    }
-
-    // Walls under an edge use the edge texture, the others the block texture
-    build_walls(block) {
-      var color, contour, i, images, l, len1, len2, m, name, part, parts, pixels_per_unit, ref, ref1, texture_names, uv_scale, vertex;
-      texture_names = block.frames_count ? block.texture_names : [block.texture_name];
-      images = (function() {
-        var l, len1, results;
-        results = [];
-        for (l = 0, len1 = texture_names.length; l < len1; l++) {
-          name = texture_names[l];
-          results.push(this.assets.get(name));
-        }
-        return results;
-      }).call(this);
-      pixels_per_unit = Constants.default_scale.x;
-      contour = new Float32Array(block.vertices.length * 2);
-      ref = block.vertices;
-      for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
-        vertex = ref[i];
-        contour[i * 2] = vertex.absolute_x;
-        contour[i * 2 + 1] = vertex.absolute_y;
-      }
-      color = block.usetexture.color;
-      uv_scale = block.usetexture.scale * 64.0 / images[0].width; // same as the front
-      parts = block.edges.wall_parts(pixels_per_unit);
-      parts.push({
-        images: images,
-        uv_scale: uv_scale,
-        v_per_pixel: uv_scale / pixels_per_unit,
-        tint: Render.color(color),
-        alpha: color.a / 255.0
-      });
-      for (m = 0, len2 = parts.length; m < len2; m++) {
-        part = parts[m];
-        if (this.occluder(block, (ref1 = part.alpha) != null ? ref1 : 1)) {
-          part.depth = 'wall';
-        }
-      }
-      return Render.walls(contour, Constants.extrude.depth, parts);
-    }
-
-    // Every block (static or animated) is rendered as a Mesh (faster!).
-    // Animated blocks switch between frame textures
-    build_mesh(block) {
-      var color, i, images, indices, l, len1, name, positions, ref, texture_names, uv_scale, uvs, vertex;
-      texture_names = block.frames_count ? block.texture_names : [block.texture_name];
-      images = (function() {
-        var l, len1, results;
-        results = [];
-        for (l = 0, len1 = texture_names.length; l < len1; l++) {
-          name = texture_names[l];
-          results.push(this.assets.get(name));
-        }
-        return results;
-      }).call(this);
-      uv_scale = block.usetexture.scale * 64.0 / images[0].width;
-      positions = new Float32Array(block.vertices.length * 2);
-      uvs = new Float32Array(block.vertices.length * 2);
-      ref = block.vertices;
-      for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
-        vertex = ref[i];
-        positions[i * 2] = vertex.absolute_x;
-        positions[i * 2 + 1] = vertex.absolute_y;
-        uvs[i * 2] = uv_scale * vertex.absolute_x;
-        uvs[i * 2 + 1] = uv_scale * vertex.absolute_y;
-      }
-      indices = new Uint32Array(earcut(positions)); // Polygon Triangulation
-      color = block.usetexture.color;
-      return Render.mesh(images, {
-        positions: positions,
-        uvs: uvs,
-        indices: indices
-      }, {
-        tint: Render.color(color),
-        alpha: color.a / 255.0,
-        normal_map: Constants.lighting.normal_maps,
-        lit: !this.level.layers.layer_for_block(block).parallax, // far layers: no visible relief, not worth the cost
-        depth: this.occluder(block, color.a / 255.0) ? 'front' : void 0
-      });
-    }
-
-    // One Graphic is created in each block layer (parallax or static)
-    // for drawing culling rectangles. It's because parallax layers
-    // have their own scale/translate reference
-    init_culling_debug() {
-      var block, graphics, l, layer, len1, ref, results;
-      if (Constants.debug_culling) {
-        this.culling_debug_graphics = {}; // { label => graphics }
+      load_assets() {
+        var block, l, len1, len2, o, ref, ref1, results, texture_name;
         ref = this.blocks;
         results = [];
         for (l = 0, len1 = ref.length; l < len1; l++) {
           block = ref[l];
-          layer = this.level.layers.layer_for_block(block);
-          if (!this.culling_debug_graphics[layer.label]) {
-            graphics = Render.lines(`culling (blocks - ${layer.label})`);
-            graphics.parallax = layer.parallax; // needed for later
-            layer.add(graphics);
-            results.push(this.culling_debug_graphics[layer.label] = graphics);
+          if (block.frames_count) {
+            ref1 = block.texture_names;
+            for (o = 0, len2 = ref1.length; o < len2; o++) {
+              texture_name = ref1[o];
+              this.assets.textures.push(texture_name);
+            }
+          } else {
+            this.assets.textures.push(block.texture_name);
+          }
+          results.push(block.edges.load_assets());
+        }
+        return results;
+      }
+
+      init() {
+        var block, l, len1, ref;
+        this.init_physics();
+        this.init_graphics();
+        this.init_culling_debug();
+        ref = this.blocks;
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          block = ref[l];
+          block.edges.init();
+        }
+        return this.init_walls();
+      }
+
+      init_physics() {
+        var block, ground, l, len1, ref, results, user_data;
+        ground = Constants.ground;
+        ref = this.blocks;
+        results = [];
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          block = ref[l];
+          if (!block.no_collision) {
+            user_data = {
+              name: 'ground'
+            };
+            // create_polygon_with_chains / create_polygon_with_rectangles / create_polygon_with_edges / create_polygon
+            results.push(this.level.physics.create_polygon_with_chains(block.vertices, block.position, 0, 'static', user_data, {
+              density: ground.density,
+              restitution: ground.restitution,
+              friction: ground.friction
+            }));
           } else {
             results.push(void 0);
           }
         }
         return results;
       }
-    }
 
-    update() {
-      var block, l, len1, len2, len3, m, now, o, ref, ref1, ref2, ref3, ref4, walls;
-      if (!Constants.debug_physics) {
+      init_graphics() {
+        var block, l, len1, now, ref, results;
         now = performance.now();
         ref = this.blocks;
+        results = [];
         for (l = 0, len1 = ref.length; l < len1; l++) {
           block = ref[l];
-          block.graphics.set_visible(this.visible(block));
-          ref2 = (ref1 = block.walls) != null ? ref1 : [];
-          for (m = 0, len2 = ref2.length; m < len2; m++) {
-            walls = ref2[m];
-            walls.set_visible(block.graphics.is_visible());
+          block.aabb = this.compute_aabb(block);
+          if (block.frames_count) {
+            block.current_frame = 0;
+            block.animation_start = now;
           }
-          block.edges.update();
-          if (block.frames_count && block.graphics.is_visible()) {
-            this.update_animation(block, now);
-            ref4 = (ref3 = block.walls) != null ? ref3 : [];
-            for (o = 0, len3 = ref4.length; o < len3; o++) {
-              walls = ref4[o];
-              if (walls.textures.length > 1) {
-                walls.set_frame(block.graphics.frame);
+          block.graphics = this.build_mesh(block);
+          block.graphics.set_label(block.id);
+          results.push(this.level.layers.layer_for_block(block).add(block.graphics));
+        }
+        return results;
+      }
+
+      // 2.5D walls (after the edges are parsed: walls under an edge use its texture)
+      init_walls() {
+        var block, l, len1, ref, results, walls;
+        ref = this.blocks;
+        results = [];
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          block = ref[l];
+          if (!(this.extruded(block))) {
+            continue;
+          }
+          block.walls = this.build_walls(block);
+          results.push((function() {
+            var len2, o, ref1, results1;
+            ref1 = block.walls;
+            results1 = [];
+            for (o = 0, len2 = ref1.length; o < len2; o++) {
+              walls = ref1[o];
+              walls.set_label(`${block.id} (walls)`);
+              results1.push(this.level.layers.walls_for_block(block).add(walls));
+            }
+            return results1;
+          }).call(this));
+        }
+        return results;
+      }
+
+      // 2.5D: blocks of the level plane (not far parallax layers) get side walls
+      // going back, seen when the camera turns (and near the screen borders)
+      extruded(block) {
+        return this.extrusion_enabled() && !this.level.layers.layer_for_block(block).parallax;
+      }
+
+      extrusion_enabled() {
+        return this.level.options.extrude !== false && Constants.extrude.enabled && Constants.depth;
+      }
+
+      // Opaque blocks of the level hide the moto and sprites standing inside the
+      // thickness (ex. the bottom of the wheels when the camera looks from below).
+      // Not background blocks: they stay behind the moto.
+      occluder(block, alpha) {
+        return alpha === 1 && this.extruded(block) && this.level.layers.occlusion() && this.level.layers.layer_for_block(block) === this.level.layers.static_level;
+      }
+
+      // Walls under an edge use the edge texture, the others the block texture
+      build_walls(block) {
+        var color, contour, i, images, l, len1, len2, name, o, part, parts, pixels_per_unit, ref, ref1, texture_names, uv_scale, vertex;
+        texture_names = block.frames_count ? block.texture_names : [block.texture_name];
+        images = (function() {
+          var l, len1, results;
+          results = [];
+          for (l = 0, len1 = texture_names.length; l < len1; l++) {
+            name = texture_names[l];
+            results.push(this.assets.get(name));
+          }
+          return results;
+        }).call(this);
+        pixels_per_unit = Constants.default_scale.x;
+        contour = new Float32Array(block.vertices.length * 2);
+        ref = block.vertices;
+        for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
+          vertex = ref[i];
+          contour[i * 2] = vertex.absolute_x;
+          contour[i * 2 + 1] = vertex.absolute_y;
+        }
+        color = block.usetexture.color;
+        uv_scale = block.usetexture.scale * 64.0 / images[0].width; // same as the front
+        parts = block.edges.wall_parts(pixels_per_unit);
+        parts.push(...this.borrowed_wall_parts(block, parts, pixels_per_unit));
+        parts.push({
+          images: images,
+          uv_scale: uv_scale,
+          v_per_pixel: uv_scale / pixels_per_unit,
+          tint: Render.color(color),
+          alpha: color.a / 255.0
+        });
+        for (o = 0, len2 = parts.length; o < len2; o++) {
+          part = parts[o];
+          if (this.occluder(block, (ref1 = part.alpha) != null ? ref1 : 1)) {
+            part.depth = 'wall';
+          }
+        }
+        return Render.walls(contour, Constants.extrude.depth, parts);
+      }
+
+      borrowed_wall_parts(block, parts, pixels_per_unit) {
+        var a, b, borrowed, candidates, count, covered, edge, i, l, len1, len2, m, margin, o, pa, part, pb, pm, r, ref;
+        covered = new Set();
+        for (l = 0, len1 = parts.length; l < len1; l++) {
+          part = parts[l];
+          for (i in part.segments) {
+            covered.add(Number(i));
+          }
+        }
+        margin = BORROW_DISTANCE;
+        candidates = (function() {
+          var len2, o, ref, results;
+          ref = this.plane_edges();
+          results = [];
+          for (o = 0, len2 = ref.length; o < len2; o++) {
+            edge = ref[o];
+            if (edge.block !== block && edge.min_x - margin <= block.aabb.upperBound.x && edge.max_x + margin >= block.aabb.lowerBound.x && edge.min_y - margin <= block.aabb.upperBound.y && edge.max_y + margin >= block.aabb.lowerBound.y) {
+              results.push(edge);
+            }
+          }
+          return results;
+        }).call(this);
+        if (!candidates.length) {
+          return [];
+        }
+        borrowed = new Map(); // edge => part
+        count = block.vertices.length;
+        for (i = o = 0, ref = count; (0 <= ref ? o < ref : o > ref); i = 0 <= ref ? ++o : --o) {
+          if (!(!covered.has(i))) {
+            continue;
+          }
+          a = {
+            x: block.vertices[i].absolute_x,
+            y: block.vertices[i].absolute_y
+          };
+          b = {
+            x: block.vertices[(i + 1) % count].absolute_x,
+            y: block.vertices[(i + 1) % count].absolute_y
+          };
+          m = {
+            x: (a.x + b.x) / 2,
+            y: (a.y + b.y) / 2
+          };
+          for (r = 0, len2 = candidates.length; r < len2; r++) {
+            edge = candidates[r];
+            pa = this.project_on(edge.surface, a);
+            if (pa.distance > BORROW_DISTANCE) {
+              continue;
+            }
+            pb = this.project_on(edge.surface, b);
+            if (pb.distance > BORROW_DISTANCE) {
+              continue;
+            }
+            pm = this.project_on(edge.surface, m);
+            if (pm.distance > BORROW_DISTANCE) {
+              continue;
+            }
+            if (!block.edges.inside_block(m.x, m.y - edge.polygon.theme.depth / 2)) { // the edge goes into this block
+              continue;
+            }
+            if (!borrowed.has(edge)) {
+              borrowed.set(edge, edge.block.edges.wall_part(edge.polygon, {}, pixels_per_unit));
+            }
+            borrowed.get(edge).segments[i] = [pa.u, pb.u];
+            break;
+          }
+        }
+        return Array.from(borrowed.values());
+      }
+
+      // Edges of the blocks of the level plane (static layers and layers moving
+      // with the level): [{ block, polygon, surface, min_x, max_x, min_y, max_y }]
+      plane_edges() {
+        return this._plane_edges != null ? this._plane_edges : this._plane_edges = (() => {
+          var block, edges, l, layer, len1, len2, o, p, polygon, ref, ref1, surface, xs, ys;
+          edges = [];
+          ref = this.blocks;
+          for (l = 0, len1 = ref.length; l < len1; l++) {
+            block = ref[l];
+            layer = block.position.islayer && block.position.layerid !== void 0 ? this.level.layers.list[block.position.layerid] : null;
+            if (layer && !(layer.x === 1 && layer.y === 1)) {
+              continue;
+            }
+            ref1 = block.edges.polygons;
+            for (o = 0, len2 = ref1.length; o < len2; o++) {
+              polygon = ref1[o];
+              surface = block.edges.surface(polygon);
+              xs = (function() {
+                var len3, r, results;
+                results = [];
+                for (r = 0, len3 = surface.length; r < len3; r++) {
+                  p = surface[r];
+                  results.push(p.x);
+                }
+                return results;
+              })();
+              ys = (function() {
+                var len3, r, results;
+                results = [];
+                for (r = 0, len3 = surface.length; r < len3; r++) {
+                  p = surface[r];
+                  results.push(p.y);
+                }
+                return results;
+              })();
+              edges.push({
+                block: block,
+                polygon: polygon,
+                surface: surface,
+                min_x: Math.min(...xs),
+                max_x: Math.max(...xs),
+                min_y: Math.min(...ys),
+                max_y: Math.max(...ys)
+              });
+            }
+          }
+          return edges;
+        })();
+      }
+
+      // Closest point of a polyline [{ x, y, u }]: { distance, u }
+      project_on(polyline, point) {
+        var best, distance, dx, dy, k, l, p, q, ref, t;
+        best = {
+          distance: 2e308,
+          u: 0
+        };
+        for (k = l = 0, ref = polyline.length - 1; (0 <= ref ? l < ref : l > ref); k = 0 <= ref ? ++l : --l) {
+          p = polyline[k];
+          q = polyline[k + 1];
+          dx = q.x - p.x;
+          dy = q.y - p.y;
+          t = Math.max(0, Math.min(1, ((point.x - p.x) * dx + (point.y - p.y) * dy) / ((dx * dx + dy * dy) || 1)));
+          distance = Math.hypot(p.x + dx * t - point.x, p.y + dy * t - point.y);
+          if (distance < best.distance) {
+            best = {
+              distance: distance,
+              u: p.u + (q.u - p.u) * t
+            };
+          }
+        }
+        return best;
+      }
+
+      // Every block (static or animated) is rendered as a Mesh (faster!).
+      // Animated blocks switch between frame textures
+      build_mesh(block) {
+        var color, i, images, indices, l, len1, name, positions, ref, texture_names, uv_scale, uvs, vertex;
+        texture_names = block.frames_count ? block.texture_names : [block.texture_name];
+        images = (function() {
+          var l, len1, results;
+          results = [];
+          for (l = 0, len1 = texture_names.length; l < len1; l++) {
+            name = texture_names[l];
+            results.push(this.assets.get(name));
+          }
+          return results;
+        }).call(this);
+        uv_scale = block.usetexture.scale * 64.0 / images[0].width;
+        positions = new Float32Array(block.vertices.length * 2);
+        uvs = new Float32Array(block.vertices.length * 2);
+        ref = block.vertices;
+        for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
+          vertex = ref[i];
+          positions[i * 2] = vertex.absolute_x;
+          positions[i * 2 + 1] = vertex.absolute_y;
+          uvs[i * 2] = uv_scale * vertex.absolute_x;
+          uvs[i * 2 + 1] = uv_scale * vertex.absolute_y;
+        }
+        indices = new Uint32Array(earcut(positions)); // Polygon Triangulation
+        color = block.usetexture.color;
+        return Render.mesh(images, {
+          positions: positions,
+          uvs: uvs,
+          indices: indices
+        }, {
+          tint: Render.color(color),
+          alpha: color.a / 255.0,
+          normal_map: Constants.lighting.normal_maps,
+          lit: !this.level.layers.layer_for_block(block).parallax, // far layers: no visible relief, not worth the cost
+          depth: this.occluder(block, color.a / 255.0) ? 'front' : void 0
+        });
+      }
+
+      // One Graphic is created in each block layer (parallax or static)
+      // for drawing culling rectangles. It's because parallax layers
+      // have their own scale/translate reference
+      init_culling_debug() {
+        var block, graphics, l, layer, len1, ref, results;
+        if (Constants.debug_culling) {
+          this.culling_debug_graphics = {}; // { label => graphics }
+          ref = this.blocks;
+          results = [];
+          for (l = 0, len1 = ref.length; l < len1; l++) {
+            block = ref[l];
+            layer = this.level.layers.layer_for_block(block);
+            if (!this.culling_debug_graphics[layer.label]) {
+              graphics = Render.lines(`culling (blocks - ${layer.label})`);
+              graphics.parallax = layer.parallax; // needed for later
+              layer.add(graphics);
+              results.push(this.culling_debug_graphics[layer.label] = graphics);
+            } else {
+              results.push(void 0);
+            }
+          }
+          return results;
+        }
+      }
+
+      update() {
+        var block, l, len1, len2, len3, now, o, r, ref, ref1, ref2, ref3, ref4, walls;
+        if (!Constants.debug_physics) {
+          now = performance.now();
+          ref = this.blocks;
+          for (l = 0, len1 = ref.length; l < len1; l++) {
+            block = ref[l];
+            block.graphics.set_visible(this.visible(block));
+            ref2 = (ref1 = block.walls) != null ? ref1 : [];
+            for (o = 0, len2 = ref2.length; o < len2; o++) {
+              walls = ref2[o];
+              walls.set_visible(block.graphics.is_visible());
+            }
+            block.edges.update();
+            if (block.frames_count && block.graphics.is_visible()) {
+              this.update_animation(block, now);
+              ref4 = (ref3 = block.walls) != null ? ref3 : [];
+              for (r = 0, len3 = ref4.length; r < len3; r++) {
+                walls = ref4[r];
+                if (walls.textures.length > 1) {
+                  walls.set_frame(block.graphics.frame);
+                }
               }
             }
           }
         }
-      }
-      if (Constants.debug_culling) {
-        return this.draw_debug_culling();
-      }
-    }
-
-    update_animation(block, now) {
-      return block.graphics.set_frame(Render.frame_index(now, block.animation_start, block.delay, block.frames_count));
-    }
-
-    draw_debug_culling() {
-      var block, calling_debug, culling_debug, culling_debugs, l, layer, len1, len2, len3, line_width, m, o, ref, ref1, results;
-      culling_debugs = Object.values(this.culling_debug_graphics);
-      for (l = 0, len1 = culling_debugs.length; l < len1; l++) {
-        culling_debug = culling_debugs[l];
-        culling_debug.clear();
-      }
-      ref = this.blocks;
-      for (m = 0, len2 = ref.length; m < len2; m++) {
-        block = ref[m];
-        if (block.aabb && block.graphics.is_visible()) {
-          layer = this.level.layers.layer_for_block(block);
-          culling_debug = this.culling_debug_graphics[layer.label];
-          culling_debug.rect(block.aabb.lowerBound.x, block.aabb.lowerBound.y, block.aabb.upperBound.x - block.aabb.lowerBound.x, block.aabb.upperBound.y - block.aabb.lowerBound.y);
+        if (Constants.debug_culling) {
+          return this.draw_debug_culling();
         }
       }
-      ref1 = Object.values(this.culling_debug_graphics);
-      // Parallax layers use a fixed 1px stroke (pixel_line) to stay readable
-      results = [];
-      for (o = 0, len3 = ref1.length; o < len3; o++) {
-        calling_debug = ref1[o];
-        if (calling_debug.parallax) {
-          results.push(calling_debug.stroke({
-            color: 0xC7C778,
-            alpha: 0.7,
-            pixel_line: true
-          }));
+
+      update_animation(block, now) {
+        return block.graphics.set_frame(Render.frame_index(now, block.animation_start, block.delay, block.frames_count));
+      }
+
+      draw_debug_culling() {
+        var block, calling_debug, culling_debug, culling_debugs, l, layer, len1, len2, len3, line_width, o, r, ref, ref1, results;
+        culling_debugs = Object.values(this.culling_debug_graphics);
+        for (l = 0, len1 = culling_debugs.length; l < len1; l++) {
+          culling_debug = culling_debugs[l];
+          culling_debug.clear();
+        }
+        ref = this.blocks;
+        for (o = 0, len2 = ref.length; o < len2; o++) {
+          block = ref[o];
+          if (block.aabb && block.graphics.is_visible()) {
+            layer = this.level.layers.layer_for_block(block);
+            culling_debug = this.culling_debug_graphics[layer.label];
+            culling_debug.rect(block.aabb.lowerBound.x, block.aabb.lowerBound.y, block.aabb.upperBound.x - block.aabb.lowerBound.x, block.aabb.upperBound.y - block.aabb.lowerBound.y);
+          }
+        }
+        ref1 = Object.values(this.culling_debug_graphics);
+        // Parallax layers use a fixed 1px stroke (pixel_line) to stay readable
+        results = [];
+        for (r = 0, len3 = ref1.length; r < len3; r++) {
+          calling_debug = ref1[r];
+          if (calling_debug.parallax) {
+            results.push(calling_debug.stroke({
+              color: 0xC7C778,
+              alpha: 0.7,
+              pixel_line: true
+            }));
+          } else {
+            line_width = 0.04 * Constants.default_scale.x / this.level.camera.scale.x;
+            results.push(calling_debug.stroke({
+              width: line_width,
+              color: 0xC7C778,
+              alpha: 0.7
+            }));
+          }
+        }
+        return results;
+      }
+
+      visible(block) {
+        var parallax_layer;
+        if (block.position.islayer && block.position.layerid !== void 0) {
+          parallax_layer = this.level.layers.list[block.position.layerid];
+          return AABB.testOverlap(block.aabb, parallax_layer.camera_aabb);
         } else {
-          line_width = 0.04 * Constants.default_scale.x / this.level.camera.scale.x;
-          results.push(calling_debug.stroke({
-            width: line_width,
-            color: 0xC7C778,
-            alpha: 0.7
-          }));
+          return AABB.testOverlap(block.aabb, this.level.camera.aabb);
         }
       }
-      return results;
-    }
 
-    visible(block) {
-      var parallax_layer;
-      if (block.position.islayer && block.position.layerid !== void 0) {
-        parallax_layer = this.level.layers.list[block.position.layerid];
-        return AABB.testOverlap(block.aabb, parallax_layer.camera_aabb);
-      } else {
-        return AABB.testOverlap(block.aabb, this.level.camera.aabb);
+      compute_aabb(block) {
+        var aabb, x_positions, y_positions;
+        x_positions = block.vertices.map(function(v) {
+          return v.absolute_x;
+        });
+        y_positions = block.vertices.map(function(v) {
+          return v.absolute_y;
+        });
+        aabb = new AABB();
+        aabb.lowerBound.set(Math.min.apply(null, x_positions), Math.min.apply(null, y_positions));
+        aabb.upperBound.set(Math.max.apply(null, x_positions), Math.max.apply(null, y_positions));
+        return aabb;
       }
-    }
 
-    compute_aabb(block) {
-      var aabb, x_positions, y_positions;
-      x_positions = block.vertices.map(function(v) {
-        return v.absolute_x;
-      });
-      y_positions = block.vertices.map(function(v) {
-        return v.absolute_y;
-      });
-      aabb = new AABB();
-      aabb.lowerBound.set(Math.min.apply(null, x_positions), Math.min.apply(null, y_positions));
-      aabb.upperBound.set(Math.max.apply(null, x_positions), Math.max.apply(null, y_positions));
-      return aabb;
-    }
-
-    texture_names(texture_params) {
-      var frame_i, l, ref, results;
-      results = [];
-      for (frame_i = l = 0, ref = texture_params.frames_count - 1; (0 <= ref ? l <= ref : l >= ref); frame_i = 0 <= ref ? ++l : --l) {
-        results.push(`${texture_params.file_base}${(frame_i / 100.0).toFixed(2).toString().substring(2)}.${texture_params.file_extension}`);
+      texture_names(texture_params) {
+        var frame_i, l, ref, results;
+        results = [];
+        for (frame_i = l = 0, ref = texture_params.frames_count - 1; (0 <= ref ? l <= ref : l >= ref); frame_i = 0 <= ref ? ++l : --l) {
+          results.push(`${texture_params.file_base}${(frame_i / 100.0).toFixed(2).toString().substring(2)}.${texture_params.file_extension}`);
+        }
+        return results;
       }
-      return results;
-    }
 
-    parse_color(xml_block, channel) {
-      var value;
-      value = $(xml_block).find('usetexture').attr(`color_${channel}`);
-      if (value != null) {
-        return parseInt(value);
-      } else {
-        return 255; // to manage that if NaN => 255, but if 0 => 0
+      parse_color(xml_block, channel) {
+        var value;
+        value = $(xml_block).find('usetexture').attr(`color_${channel}`);
+        if (value != null) {
+          return parseInt(value);
+        } else {
+          return 255; // to manage that if NaN => 255, but if 0 => 0
+        }
       }
-    }
 
-    
-      // Some levels have malformed vertex coordinates with a duplicated sign (e.g. "--0.366141")
-    parse_coordinate(xml_vertex, axis) {
-      var value;
-      value = $(xml_vertex).attr(axis).replaceAll('--', '-');
-      return parseFloat(value);
-    }
-
-    // Blocks drawing is sorted by textures + order in XML (if same texture)
-    // http://wiki.xmoto.tuxfamily.org/index.php?title=Others_tips_to_make_levels#Parallax_layers
-    sort_blocks_by_texture(a, b) {
-      if (a.usetexture.id > b.usetexture.id) {
-        return 1;
+      
+        // Some levels have malformed vertex coordinates with a duplicated sign (e.g. "--0.366141")
+      parse_coordinate(xml_vertex, axis) {
+        var value;
+        value = $(xml_vertex).attr(axis).replaceAll('--', '-');
+        return parseFloat(value);
       }
-      if (a.usetexture.id < b.usetexture.id) {
-        return -1;
-      }
-      return 0;
-    }
 
-  };
+      // Blocks drawing is sorted by textures + order in XML (if same texture)
+      // http://wiki.xmoto.tuxfamily.org/index.php?title=Others_tips_to_make_levels#Parallax_layers
+      sort_blocks_by_texture(a, b) {
+        if (a.usetexture.id > b.usetexture.id) {
+          return 1;
+        }
+        if (a.usetexture.id < b.usetexture.id) {
+          return -1;
+        }
+        return 0;
+      }
+
+    };
+
+    // Edges drawn by other blocks of the level plane: some levels draw the grass of
+    // the ground as a separate block (ex. in a front layer moving with the level,
+    // l7388) instead of an edge of the ground. A segment of a block without its own
+    // edge uses such an edge for its wall when the edge follows the segment (within
+    // BORROW_DISTANCE) and goes into the block.
+    BORROW_DISTANCE = 0.1; // units
+
+    return Blocks;
+
+  }).call(this);
 
   // New Edges implementation:
   // -> 1 polygon for the continuous vertices with texture
@@ -2604,7 +2763,7 @@
     }
 
     parse() {
-      var l, len1, len2, m, polygon, ref, results, run, runs, theme, xml_edges, xml_material;
+      var l, len1, len2, o, polygon, ref, results, run, runs, theme, xml_edges, xml_material;
       xml_edges = $(this.xml_block).find('edges');
       this.angle = parseFloat(xml_edges.attr('angle')); // Not currently used!
       this.drawmethod = xml_edges.attr('drawmethod'); // Not currently used! Could be: 'angle' | 'in' | 'out'
@@ -2627,8 +2786,8 @@
       // Create polygons for run of successive edge vertices (needed before load_assets)
       runs = this.extract_runs(this.block.vertices);
       results = [];
-      for (m = 0, len2 = runs.length; m < len2; m++) {
-        run = runs[m];
+      for (o = 0, len2 = runs.length; o < len2; o++) {
+        run = runs[o];
         theme = this.edge_params(run.texture);
         // Some theme edges have no scale/depth (ex. "rock_edge"): they can't be drawn
         if (isNaN(theme.scale) || isNaN(theme.depth)) {
@@ -2711,7 +2870,7 @@
     // Collects the surface vertices from run.start through (run.end + 1),
     // then builds a triangle strip projecting downward by theme.depth.
     build_edge_polygon(vertices, run, theme) {
-      var bot_curr, bot_next, depth, dx, dy, i, indices, k, l, lengths, m, n, o, poly_vertices, q, r, ref, ref1, ref2, ref3, ref4, ref5, s, scale, segments, span, surface, surface_count, u, uvs, v;
+      var bot_curr, bot_next, depth, dx, dy, i, i1, indices, j1, k, l, lengths, n, o, poly_vertices, r, ref, ref1, ref2, ref3, ref4, ref5, s, scale, segments, span, surface, surface_count, u, uvs, v;
       n = vertices.length;
       depth = theme.depth;
       scale = theme.scale;
@@ -2730,7 +2889,7 @@
       surface_count = surface.length;
       // Cumulative arc length along the surface → U texture coordinate
       lengths = [0];
-      for (s = m = 1, ref1 = surface_count; (1 <= ref1 ? m < ref1 : m > ref1); s = 1 <= ref1 ? ++m : --m) {
+      for (s = o = 1, ref1 = surface_count; (1 <= ref1 ? o < ref1 : o > ref1); s = 1 <= ref1 ? ++o : --o) {
         dx = surface[s].x - surface[s - 1].x;
         dy = surface[s].y - surface[s - 1].y;
         lengths.push(lengths[s - 1] + Math.sqrt(dx * dx + dy * dy));
@@ -2739,7 +2898,7 @@
       // then bottom row (same vertices reversed, offset by -depth)
       poly_vertices = [];
       uvs = [];
-      for (s = o = 0, ref2 = surface_count; (0 <= ref2 ? o < ref2 : o > ref2); s = 0 <= ref2 ? ++o : --o) {
+      for (s = r = 0, ref2 = surface_count; (0 <= ref2 ? r < ref2 : r > ref2); s = 0 <= ref2 ? ++r : --r) {
         v = surface[s];
         poly_vertices.push({
           x: v.x,
@@ -2747,7 +2906,7 @@
         });
         uvs.push(lengths[s] * scale, 0.0);
       }
-      for (s = q = 0, ref3 = surface_count; (0 <= ref3 ? q < ref3 : q > ref3); s = 0 <= ref3 ? ++q : --q) {
+      for (s = u = 0, ref3 = surface_count; (0 <= ref3 ? u < ref3 : u > ref3); s = 0 <= ref3 ? ++u : --u) {
         v = surface[surface_count - 1 - s];
         poly_vertices.push({
           x: v.x,
@@ -2757,7 +2916,7 @@
       }
       // Triangle strip indices (2 triangles per segment)
       indices = [];
-      for (s = r = 0, ref4 = surface_count - 1; (0 <= ref4 ? r < ref4 : r > ref4); s = 0 <= ref4 ? ++r : --r) {
+      for (s = i1 = 0, ref4 = surface_count - 1; (0 <= ref4 ? i1 < ref4 : i1 > ref4); s = 0 <= ref4 ? ++i1 : --i1) {
         bot_curr = 2 * surface_count - 1 - s;
         bot_next = 2 * surface_count - 2 - s;
         indices.push(s, s + 1, bot_curr);
@@ -2765,7 +2924,7 @@
       }
       // Segments of the block covered by this edge, with their u range (for 2.5D walls)
       segments = {};
-      for (k = u = 0, ref5 = surface_count - 1; (0 <= ref5 ? u < ref5 : u > ref5); k = 0 <= ref5 ? ++u : --u) {
+      for (k = j1 = 0, ref5 = surface_count - 1; (0 <= ref5 ? j1 < ref5 : j1 > ref5); k = 0 <= ref5 ? ++j1 : --j1) {
         segments[(run.start + k) % n] = [lengths[k] * scale, lengths[k + 1] * scale];
       }
       return {
@@ -2793,14 +2952,14 @@
     }
 
     init_graphics() {
-      var color, i, l, len1, len2, m, polygon, positions, ref, ref1, results, v;
+      var color, i, l, len1, len2, o, polygon, positions, ref, ref1, results, v;
       ref = this.polygons;
       results = [];
       for (l = 0, len1 = ref.length; l < len1; l++) {
         polygon = ref[l];
         positions = new Float32Array(polygon.vertices.length * 2);
         ref1 = polygon.vertices;
-        for (i = m = 0, len2 = ref1.length; m < len2; i = ++m) {
+        for (i = o = 0, len2 = ref1.length; o < len2; i = ++o) {
           v = ref1[i];
           positions[i * 2] = v.x;
           positions[i * 2 + 1] = v.y;
@@ -2864,20 +3023,40 @@
     // Parts of the 2.5D walls covered by edges: the edge texture continues on the
     // wall, from the front (v = 0, like the surface of the edge) toward the back
     wall_parts(pixels_per_unit) {
-      var color, depth, l, len1, polygon, ref, results;
+      var l, len1, polygon, ref, results;
       ref = this.polygons;
       results = [];
       for (l = 0, len1 = ref.length; l < len1; l++) {
         polygon = ref[l];
-        color = polygon.theme.color;
-        depth = Math.abs(polygon.theme.depth) || 1;
+        results.push(this.wall_part(polygon, polygon.segments, pixels_per_unit));
+      }
+      return results;
+    }
+
+    // segments: { segment index of the block: [u0, u1] }
+    wall_part(polygon, segments, pixels_per_unit) {
+      var color, depth;
+      color = polygon.theme.color;
+      depth = Math.abs(polygon.theme.depth) || 1;
+      return {
+        images: [this.assets.get(polygon.theme.file)],
+        segments: segments,
+        v_per_pixel: 0.99 / (depth * pixels_per_unit), // the edge depth (world units) covers the texture
+        v_max: 0.99,
+        tint: Render.color(color),
+        alpha: color.a / 255.0
+      };
+    }
+
+    // Surface of an edge polygon: [{ x, y, u }] (its first half of vertices)
+    surface(polygon) {
+      var l, ref, results, s;
+      results = [];
+      for (s = l = 0, ref = polygon.vertices.length / 2; (0 <= ref ? l < ref : l > ref); s = 0 <= ref ? ++l : --l) {
         results.push({
-          images: [this.assets.get(polygon.theme.file)],
-          segments: polygon.segments,
-          v_per_pixel: 0.99 / (depth * pixels_per_unit), // the edge depth (world units) covers the texture
-          v_max: 0.99,
-          tint: Render.color(color),
-          alpha: color.a / 255.0
+          x: polygon.vertices[s].x,
+          y: polygon.vertices[s].y,
+          u: polygon.uvs[s * 2]
         });
       }
       return results;
@@ -2956,7 +3135,7 @@
       }
 
       parse(xml) {
-        var entity, l, len1, len2, m, name, texture_name, theme_center_x, theme_center_y, theme_height, theme_sprite, theme_width, value, xml_entities, xml_entity, xml_param, xml_params;
+        var entity, l, len1, len2, name, o, texture_name, theme_center_x, theme_center_y, theme_height, theme_sprite, theme_width, value, xml_entities, xml_entity, xml_param, xml_params;
         xml_entities = $(xml).find('entity');
 // parse entity xml
         for (l = 0, len1 = xml_entities.length; l < len1; l++) {
@@ -3000,8 +3179,8 @@
           };
           // parse params tags
           xml_params = $(xml_entity).find('param');
-          for (m = 0, len2 = xml_params.length; m < len2; m++) {
-            xml_param = xml_params[m];
+          for (o = 0, len2 = xml_params.length; o < len2; o++) {
+            xml_param = xml_params[o];
             name = $(xml_param).attr('name');
             value = $(xml_param).attr('value');
             entity.params[name] = value;
@@ -3072,9 +3251,9 @@
               results.push(this.assets.anims.push(entity.file));
             } else {
               results.push((function() {
-                var m, ref1, results1;
+                var o, ref1, results1;
                 results1 = [];
-                for (i = m = 0, ref1 = entity.frames_count - 1; (0 <= ref1 ? m <= ref1 : m >= ref1); i = 0 <= ref1 ? ++m : --m) {
+                for (i = o = 0, ref1 = entity.frames_count - 1; (0 <= ref1 ? o <= ref1 : o >= ref1); i = 0 <= ref1 ? ++o : --o) {
                   results1.push(this.assets.anims.push(this.frame_name(entity, i)));
                 }
                 return results1;
@@ -3421,7 +3600,7 @@
       }
 
       assemble_layers() {
-        var i, l, len1, len2, m, parallax, ref, ref1, results;
+        var i, l, len1, len2, o, parallax, ref, ref1, results;
         ref = this.list;
         /* Structure is like this
            Root
@@ -3453,7 +3632,7 @@
         this.translate_layer.add(this.static_foreground);
         ref1 = this.list;
         results = [];
-        for (i = m = 0, len2 = ref1.length; m < len2; i = ++m) {
+        for (i = o = 0, len2 = ref1.length; o < len2; i = ++o) {
           parallax = ref1[i];
           if (parallax.frontlayer) {
             results.push(this.level.stage.add(this.parallax_scale_layers[i]));
@@ -3786,7 +3965,7 @@
     }
 
     init_graphics() {
-      var corner, corners, i, images, l, len1, len2, m, name, positions, ref, results, uv_scale, uvs, wall;
+      var corner, corners, i, images, l, len1, len2, name, o, positions, ref, results, uv_scale, uvs, wall;
       images = (function() {
         var l, len1, ref, results;
         ref = this.texture_names;
@@ -3826,7 +4005,7 @@
         positions = new Float32Array(8);
         uvs = new Float32Array(8);
         uv_scale = 64.0 / images[0].width; // Same world-space UV formula as Blocks so the texture stays continuous
-        for (i = m = 0, len2 = corners.length; m < len2; i = ++m) {
+        for (i = o = 0, len2 = corners.length; o < len2; i = ++o) {
           corner = corners[i];
           positions[i * 2] = corner.x;
           positions[i * 2 + 1] = corner.y;
@@ -3925,7 +4104,7 @@
     }
 
     parse(xml) {
-      var l, len1, len2, m, new_name, old_name, ref, ref1, results, sound_replacement, sprite_replacement, xml_replacements;
+      var l, len1, len2, new_name, o, old_name, ref, ref1, results, sound_replacement, sprite_replacement, xml_replacements;
       xml_replacements = $(xml).find('theme_replacements');
       ref = xml_replacements.find('sprite_replacement');
       for (l = 0, len1 = ref.length; l < len1; l++) {
@@ -3936,8 +4115,8 @@
       }
       ref1 = xml_replacements.find('sound_replacement');
       results = [];
-      for (m = 0, len2 = ref1.length; m < len2; m++) {
-        sound_replacement = ref1[m];
+      for (o = 0, len2 = ref1.length; o < len2; o++) {
+        sound_replacement = ref1[o];
         old_name = $(sound_replacement).attr('old_name');
         new_name = $(sound_replacement).attr('new_name');
         results.push(this.sounds[old_name] = new_name);
@@ -4438,7 +4617,7 @@
     }
 
     move_with_key_step() {
-      var key_step, l, len1, len2, m, part, ref, ref1, results;
+      var key_step, l, len1, len2, o, part, ref, ref1, results;
       key_step = this.replay.key_steps[this.level.physics.steps];
       if (key_step) {
         ref = ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle'];
@@ -4448,8 +4627,8 @@
         }
         ref1 = ['torso', 'upper_leg', 'lower_leg', 'upper_arm', 'lower_arm'];
         results = [];
-        for (m = 0, len2 = ref1.length; m < len2; m++) {
-          part = ref1[m];
+        for (o = 0, len2 = ref1.length; o < len2; o++) {
+          part = ref1[o];
           results.push(this.set_part_position(this.moto.rider, part, key_step));
         }
         return results;
@@ -5317,7 +5496,7 @@
     }
 
     clone() {
-      var key, l, len1, len2, m, new_replay, part, ref, ref1, ref2, value;
+      var key, l, len1, len2, new_replay, o, part, ref, ref1, ref2, value;
       new_replay = new Replay(this.level);
       new_replay.success = this.success;
       new_replay.steps = this.steps;
@@ -5334,8 +5513,8 @@
         value = ref1[key];
         new_replay.key_steps[key] = {};
         ref2 = ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle', 'torso', 'upper_leg', 'lower_leg', 'upper_arm', 'lower_arm'];
-        for (m = 0, len2 = ref2.length; m < len2; m++) {
-          part = ref2[m];
+        for (o = 0, len2 = ref2.length; o < len2; o++) {
+          part = ref2[o];
           new_replay.key_steps[key][part] = {
             position: {
               x: value[part].position.x,
@@ -5377,7 +5556,7 @@
     }
 
     add_key_steps() {
-      var key_step, l, len1, len2, m, moto, part, ref, ref1, results, rider;
+      var key_step, l, len1, len2, moto, o, part, ref, ref1, results, rider;
       moto = this.level.moto;
       rider = moto.rider;
       if (this.steps % Constants.replay_key_step === 0) {
@@ -5389,8 +5568,8 @@
         }
         ref1 = ['torso', 'upper_leg', 'lower_leg', 'upper_arm', 'lower_arm'];
         results = [];
-        for (m = 0, len2 = ref1.length; m < len2; m++) {
-          part = ref1[m];
+        for (o = 0, len2 = ref1.length; o < len2; o++) {
+          part = ref1[o];
           results.push(key_step[part] = this.physics_values(rider[part]));
         }
         return results;
@@ -5745,7 +5924,7 @@
     //     unit along the wall, v_per_pixel along the depth): the block texture
     //   and depth ('wall': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
     walls: function(contour, depth, parts) {
-      var count, extrusion, l, len1, len2, len3, m, nodes, o, part, used, uv, wall, walls;
+      var count, extrusion, l, len1, len2, len3, nodes, o, part, r, used, uv, wall, walls;
       extrusion = ThreeBackend.Extrusion.build(contour, depth);
       count = contour.length / 2;
       used = new Set();
@@ -5756,11 +5935,11 @@
           continue;
         }
         walls = (function() {
-          var len2, m, ref, results;
+          var len2, o, ref, results;
           ref = extrusion.walls;
           results = [];
-          for (m = 0, len2 = ref.length; m < len2; m++) {
-            wall = ref[m];
+          for (o = 0, len2 = ref.length; o < len2; o++) {
+            wall = ref[o];
             if (part.segments[wall.segment] != null) {
               results.push(wall);
             }
@@ -5770,8 +5949,8 @@
         if (!walls.length) {
           continue;
         }
-        for (m = 0, len2 = walls.length; m < len2; m++) {
-          wall = walls[m];
+        for (o = 0, len2 = walls.length; o < len2; o++) {
+          wall = walls[o];
           used.add(wall);
         }
         uv = function(wall, x, y, z) {
@@ -5787,17 +5966,17 @@
         nodes.push(new ThreeBackend.Walls(part.images, extrusion, walls, uv, part));
       }
 // Block texture walls first: edges (often the top of the ground) are drawn over them
-      for (o = 0, len3 = parts.length; o < len3; o++) {
-        part = parts[o];
+      for (r = 0, len3 = parts.length; r < len3; r++) {
+        part = parts[r];
         if (!(!part.segments)) {
           continue;
         }
         walls = (function() {
-          var len4, q, ref, results;
+          var len4, ref, results, u;
           ref = extrusion.walls;
           results = [];
-          for (q = 0, len4 = ref.length; q < len4; q++) {
-            wall = ref[q];
+          for (u = 0, len4 = ref.length; u < len4; u++) {
+            wall = ref[u];
             if (!used.has(wall)) {
               results.push(wall);
             }
@@ -6105,7 +6284,7 @@
     NORMAL_MAP_STRENGTH: 2.5,
     normal_maps: new Map(),
     normal_map: function(image) {
-      var cached, canvas, context, data, down, height, heights, highest, i, l, left, length, lowest, m, nx, ny, o, pixels, q, range, ref, ref1, ref2, ref3, right, row, strength, texture, up, width, x, y;
+      var cached, canvas, context, data, down, height, heights, highest, i, l, left, length, lowest, nx, ny, o, pixels, r, range, ref, ref1, ref2, ref3, right, row, strength, texture, u, up, width, x, y;
       cached = this.normal_maps.get(image);
       if (cached) {
         return cached;
@@ -6129,16 +6308,16 @@
         highest = Math.max(highest, heights[i]);
       }
       range = Math.max(highest - lowest, 0.01);
-      for (i = m = 0, ref1 = width * height; (0 <= ref1 ? m < ref1 : m > ref1); i = 0 <= ref1 ? ++m : --m) {
+      for (i = o = 0, ref1 = width * height; (0 <= ref1 ? o < ref1 : o > ref1); i = 0 <= ref1 ? ++o : --o) {
         heights[i] = (heights[i] - lowest) / range;
       }
       data = new Uint8Array(width * height * 4);
       strength = this.NORMAL_MAP_STRENGTH;
-      for (y = o = 0, ref2 = height; (0 <= ref2 ? o < ref2 : o > ref2); y = 0 <= ref2 ? ++o : --o) {
+      for (y = r = 0, ref2 = height; (0 <= ref2 ? r < ref2 : r > ref2); y = 0 <= ref2 ? ++r : --r) {
         up = ((y - 1 + height) % height) * width; // textures repeat: wrap around
         down = ((y + 1) % height) * width;
         row = y * width;
-        for (x = q = 0, ref3 = width; (0 <= ref3 ? q < ref3 : q > ref3); x = 0 <= ref3 ? ++q : --q) {
+        for (x = u = 0, ref3 = width; (0 <= ref3 ? u < ref3 : u > ref3); x = 0 <= ref3 ? ++u : --u) {
           left = (x - 1 + width) % width;
           right = (x + 1) % width;
           nx = -(heights[row + right] - heights[row + left]) * strength;
@@ -6582,7 +6761,7 @@
 
   ThreeMesh = class ThreeMesh extends ThreeNode {
     constructor(images, geometry, options) {
-      var alpha, buffer, colors, count, i, image, l, m, normal_map, positions, ref, ref1, ref2, ref3, tint;
+      var alpha, buffer, colors, count, i, image, l, normal_map, o, positions, ref, ref1, ref2, ref3, tint;
       super();
       this.textures = (function() {
         var l, len1, results;
@@ -6605,7 +6784,7 @@
       alpha = (ref1 = options.alpha) != null ? ref1 : 1;
       tint = new THREE.Color((ref2 = options.tint) != null ? ref2 : 0xFFFFFF).multiplyScalar(alpha);
       colors = new Float32Array(count * 4);
-      for (i = m = 0, ref3 = count; (0 <= ref3 ? m < ref3 : m > ref3); i = 0 <= ref3 ? ++m : --m) {
+      for (i = o = 0, ref3 = count; (0 <= ref3 ? o < ref3 : o > ref3); i = 0 <= ref3 ? ++o : --o) {
         colors[i * 4] = tint.r;
         colors[i * 4 + 1] = tint.g;
         colors[i * 4 + 2] = tint.b;
@@ -6678,7 +6857,7 @@
     // Side walls of the polygon: { positions, normals, walls: [{ start, segment }] }
     // (6 vertices per wall, starting at `start`; segment i goes from vertex i to i + 1)
     build: function(contour, depth) {
-      var count, extruded, front, group, i, j, k, key, l, m, normals, o, points, positions, ref, ref1, ref2, ref3, segment, segments, start, v, walls;
+      var count, extruded, front, group, i, j, k, key, l, normals, o, points, positions, r, ref, ref1, ref2, ref3, segment, segments, start, v, walls;
       count = contour.length / 2;
       points = (function() {
         var l, ref, results;
@@ -6709,9 +6888,9 @@
         segments[key(contour[j * 2], contour[j * 2 + 1]) + '|' + key(contour[i * 2], contour[i * 2 + 1])] = i;
       }
       walls = [];
-      for (start = m = 0, ref1 = positions.length / 3; m < ref1; start = m += 6) {
+      for (start = o = 0, ref1 = positions.length / 3; o < ref1; start = o += 6) {
         front = []; // the 2 ends of the wall on the level plane
-        for (v = o = ref2 = start, ref3 = start + 6; (ref2 <= ref3 ? o < ref3 : o > ref3); v = ref2 <= ref3 ? ++o : --o) {
+        for (v = r = ref2 = start, ref3 = start + 6; (ref2 <= ref3 ? r < ref3 : r > ref3); v = ref2 <= ref3 ? ++r : --r) {
           if (!(Math.abs(positions[v * 3 + 2]) < 1e-6)) {
             continue;
           }
@@ -6752,7 +6931,7 @@
       // shading is rounded: a real bevel would shrink the front face, which must
       // stay the same at rest.
       constructor(images, extrusion, walls, uv, options) {
-        var alpha, bevel, buffer, colors, count, depth, front, i, image, l, len1, len2, m, normals, o, positions, q, ref, ref1, ref2, ref3, shades, source, strip, tint, uvs, v, w, wall, x, y, z;
+        var alpha, bevel, buffer, colors, count, depth, front, i, image, l, len1, len2, normals, o, positions, r, ref, ref1, ref2, ref3, shades, source, strip, tint, u, uvs, v, w, wall, x, y, z;
         super();
         this.textures = (function() {
           var l, len1, results;
@@ -6775,9 +6954,9 @@
           wall = walls[w];
           ref = [0, 1];
           // 0: front strip, 1: the rest (same triangles, other depths)
-          for (m = 0, len2 = ref.length; m < len2; m++) {
-            strip = ref[m];
-            for (v = o = 0; o < 6; v = ++o) {
+          for (o = 0, len2 = ref.length; o < len2; o++) {
+            strip = ref[o];
+            for (v = r = 0; r < 6; v = ++r) {
               source = (wall.start + v) * 3;
               i = w * 12 + strip * 6 + v;
               front = extrusion.positions[source + 2] > -depth / 2; // vertex on the level plane
@@ -6803,7 +6982,7 @@
         alpha = (ref1 = options.alpha) != null ? ref1 : 1;
         tint = new THREE.Color((ref2 = options.tint) != null ? ref2 : 0xFFFFFF).multiplyScalar(alpha);
         colors = new Float32Array(count * 4);
-        for (i = q = 0, ref3 = count; (0 <= ref3 ? q < ref3 : q > ref3); i = 0 <= ref3 ? ++q : --q) {
+        for (i = u = 0, ref3 = count; (0 <= ref3 ? u < ref3 : u > ref3); i = 0 <= ref3 ? ++u : --u) {
           colors[i * 4] = tint.r * shades[i];
           colors[i * 4 + 1] = tint.g * shades[i];
           colors[i * 4 + 2] = tint.b * shades[i];
@@ -6874,7 +7053,7 @@
   // hidden when all its members are.
   ThreeMergedMesh = class ThreeMergedMesh extends ThreeNode {
     constructor(members) {
-      var buffer, colors, count, data, datas, i, index, index_offset, indices, j, l, len1, len2, len3, len4, m, member, normals, o, positions, q, r, ref, uvs, vertex_offset, vertices;
+      var buffer, colors, count, data, datas, i, i1, index, index_offset, indices, j, l, len1, len2, len3, len4, member, normals, o, positions, r, ref, u, uvs, vertex_offset, vertices;
       super();
       this.textures = members[0].textures;
       this.frame = members[0].frame;
@@ -6904,7 +7083,7 @@
       this.ranges = new Map(); // member => { start, count } (vertices)
       vertex_offset = 0;
       index_offset = 0;
-      for (i = m = 0, len2 = datas.length; m < len2; i = ++m) {
+      for (i = o = 0, len2 = datas.length; o < len2; i = ++o) {
         data = datas[i];
         count = data.positions.length / 3;
         positions.set(data.positions, vertex_offset * 3);
@@ -6912,7 +7091,7 @@
         if (colors) {
           colors.set(data.colors, vertex_offset * 4);
         }
-        for (j = o = 0, ref = data.indices.length; (0 <= ref ? o < ref : o > ref); j = 0 <= ref ? ++o : --o) {
+        for (j = r = 0, ref = data.indices.length; (0 <= ref ? r < ref : r > ref); j = 0 <= ref ? ++r : --r) {
           index[index_offset + j] = data.indices[j] + vertex_offset;
         }
         this.ranges.set(members[i], {
@@ -6931,7 +7110,7 @@
         buffer.setAttribute('color', new THREE.BufferAttribute(colors, 4));
       }
       normals = ThreeBackend.normals(vertices); // (0, 0, 1) unless the members have their own (walls)
-      for (i = q = 0, len3 = datas.length; q < len3; i = ++q) {
+      for (i = u = 0, len3 = datas.length; u < len3; i = ++u) {
         data = datas[i];
         if (data.normals) {
           normals.array.set(data.normals, this.ranges.get(members[i]).start * 3);
@@ -6947,8 +7126,8 @@
       }
       this.set_label(`merged (${members.length})`);
       this.visible_members = members.length;
-      for (r = 0, len4 = members.length; r < len4; r++) {
-        member = members[r];
+      for (i1 = 0, len4 = members.length; i1 < len4; i1++) {
+        member = members[i1];
         if (!member.object.visible) {
           this.set_member_visible(member, false);
         }
@@ -7429,7 +7608,7 @@
     // ---
     class MotoFlipLegacyService {
       static run(moto) {
-        var all_parts, l, len1, len2, m, moto_parts, part, physics_part, results, rider_parts, saved, saved_values;
+        var all_parts, l, len1, len2, moto_parts, o, part, physics_part, results, rider_parts, saved, saved_values;
         // Accessible through "moto."
         moto_parts = ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle'];
         // Accessible through "moto.rider."
@@ -7459,8 +7638,8 @@
         moto.init();
 // Reassign correct position + velocity values
         results = [];
-        for (m = 0, len2 = all_parts.length; m < len2; m++) {
-          part = all_parts[m];
+        for (o = 0, len2 = all_parts.length; o < len2; o++) {
+          part = all_parts[o];
           physics_part = moto_parts.includes(part) ? moto[part] : moto.rider[part];
           saved = saved_values[part];
           if (part === 'left_wheel') {
@@ -7516,7 +7695,7 @@
     // ---
     class MotoFlipService {
       static run(moto) {
-        var all_parts, body_angle, body_position, l, len1, len2, local_offset, m, moto_parts, new_angle, new_offset, new_position, part, physics_part, results, rider_parts, saved, saved_values, world_offset;
+        var all_parts, body_angle, body_position, l, len1, len2, local_offset, moto_parts, new_angle, new_offset, new_position, o, part, physics_part, results, rider_parts, saved, saved_values, world_offset;
         // Accessible through "moto."
         moto_parts = ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle'];
         // Accessible through "moto.rider."
@@ -7557,8 +7736,8 @@
         body_position = saved_values['body'].position;
         body_angle = saved_values['body'].angle;
         results = [];
-        for (m = 0, len2 = all_parts.length; m < len2; m++) {
-          part = all_parts[m];
+        for (o = 0, len2 = all_parts.length; o < len2; o++) {
+          part = all_parts[o];
           physics_part = moto_parts.includes(part) ? moto[part] : moto.rider[part];
           saved = saved_values[part];
           world_offset = {
@@ -7771,15 +7950,15 @@
   ReplayConversionService = class ReplayConversionService {
     // String is like : "keyA:199,240,569|keyB:29,40,55..."
     static inputs_to_string(inputs) {
-      var key, l, len1, len2, m, ref, ref1, step, string;
+      var key, l, len1, len2, o, ref, ref1, step, string;
       string = '';
       ref = ['up_down', 'up_up', 'down_down', 'down_up', 'left_down', 'left_up', 'right_down', 'right_up', 'space_pressed'];
       for (l = 0, len1 = ref.length; l < len1; l++) {
         key = ref[l];
         string += `${key}:`;
         ref1 = inputs[key];
-        for (m = 0, len2 = ref1.length; m < len2; m++) {
-          step = ref1[m];
+        for (o = 0, len2 = ref1.length; o < len2; o++) {
+          step = ref1[o];
           string += `${step},`;
         }
         if (string[string.length - 1] === ',') { // remove last ',' if any
@@ -7792,7 +7971,7 @@
     }
 
     static string_to_inputs(string) {
-      var i, inputs, key, keys, l, len1, len2, m, name, splitted, step, values;
+      var i, inputs, key, keys, l, len1, len2, name, o, splitted, step, values;
       inputs = {};
       string = LZString.decompressFromBase64(string);
       keys = string.split('|');
@@ -7803,7 +7982,7 @@
         values = splitted[1].split(',');
         inputs[name] = [];
         if (values[0] !== '') {
-          for (i = m = 0, len2 = values.length; m < len2; i = ++m) {
+          for (i = o = 0, len2 = values.length; o < len2; i = ++o) {
             step = values[i];
             inputs[name][i] = parseInt(step);
           }
@@ -7841,7 +8020,7 @@
     }
 
     static string_to_key_steps(string) {
-      var current_interval, element, i, key_step, key_step_string, key_steps, key_steps_string, l, len1, len2, m, part_string, ref, ref1, step_interval, value_string;
+      var current_interval, element, i, key_step, key_step_string, key_steps, key_steps_string, l, len1, len2, o, part_string, ref, ref1, step_interval, value_string;
       key_steps = {};
       string = LZString.decompressFromBase64(string);
       key_steps_string = string.split('@')[1];
@@ -7857,7 +8036,7 @@
         key_step = {};
         part_string = key_step_string.split('|');
         ref1 = ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle', 'torso', 'upper_leg', 'lower_leg', 'upper_arm', 'lower_arm'];
-        for (i = m = 0, len2 = ref1.length; m < len2; i = ++m) {
+        for (i = o = 0, len2 = ref1.length; o < len2; i = ++o) {
           element = ref1[i];
           value_string = part_string[i].split(',');
           key_step[element] = {
@@ -7991,7 +8170,7 @@
       }
 
       load(callback) {
-        var item, items, l, len1, len2, len3, len4, len5, m, o, promises, q, r, ref, ref1, ref2, ref3, ref4;
+        var i1, item, items, l, len1, len2, len3, len4, len5, o, promises, r, ref, ref1, ref2, ref3, ref4, u;
         items = [];
         ref = this.textures;
         for (l = 0, len1 = ref.length; l < len1; l++) {
@@ -8002,24 +8181,24 @@
           });
         }
         ref1 = this.anims;
-        for (m = 0, len2 = ref1.length; m < len2; m++) {
-          item = ref1[m];
+        for (o = 0, len2 = ref1.length; o < len2; o++) {
+          item = ref1[o];
           items.push({
             id: item,
             src: `/data/Textures/Anims/${item}`
           });
         }
         ref2 = this.effects;
-        for (o = 0, len3 = ref2.length; o < len3; o++) {
-          item = ref2[o];
+        for (r = 0, len3 = ref2.length; r < len3; r++) {
+          item = ref2[r];
           items.push({
             id: item,
             src: `/data/Textures/Effects/${item}`
           });
         }
         ref3 = this.sounds;
-        for (q = 0, len4 = ref3.length; q < len4; q++) {
-          item = ref3[q];
+        for (u = 0, len4 = ref3.length; u < len4; u++) {
+          item = ref3[u];
           items.push({
             id: item,
             src: `/data/Sounds/${item}`,
@@ -8027,8 +8206,8 @@
           });
         }
         ref4 = this.moto;
-        for (r = 0, len5 = ref4.length; r < len5; r++) {
-          item = ref4[r];
+        for (i1 = 0, len5 = ref4.length; i1 < len5; i1++) {
+          item = ref4[i1];
           items.push({
             id: item,
             src: `/data/Textures/Riders/${item}`
@@ -8036,10 +8215,10 @@
         }
         items = _.uniqBy(items, 'id');
         promises = (function() {
-          var len6, results, u;
+          var j1, len6, results;
           results = [];
-          for (u = 0, len6 = items.length; u < len6; u++) {
-            item = items[u];
+          for (j1 = 0, len6 = items.length; j1 < len6; j1++) {
+            item = items[j1];
             if (item.sound) {
               results.push(this.load_sound(item));
             } else {
@@ -8295,7 +8474,7 @@
       // takes the convex hull of whatever vertices a Polygon shape is given (see the top of this
       // file's caller), so this degrades to a slightly-too-generous hull rather than crashing.
       static convex_partition(vertices, splits_left = MAX_SPLITS) {
-        var at, best_index, d, highest_score, i, j, l, lower_dist, lower_index, lower_int, lower_poly, m, o, p, ref, ref1, ref2, ref3, score, split_point, upper_dist, upper_index, upper_int, upper_poly;
+        var at, best_index, d, highest_score, i, j, l, lower_dist, lower_index, lower_int, lower_poly, o, p, r, ref, ref1, ref2, ref3, score, split_point, upper_dist, upper_index, upper_int, upper_poly;
         if (splits_left <= 0) {
           console.warn(`XMoto warning: bayazit decomposition hit its split limit (${MAX_SPLITS}) on a ${vertices.length}-vertex piece, likely non-converging degenerate geometry. Using it as-is (Planck will convex-hull it).`);
           return [vertices];
@@ -8312,7 +8491,7 @@
             x: 0,
             y: 0
           };
-          for (j = m = 0, ref1 = vertices.length; (0 <= ref1 ? m < ref1 : m > ref1); j = 0 <= ref1 ? ++m : --m) {
+          for (j = o = 0, ref1 = vertices.length; (0 <= ref1 ? o < ref1 : o > ref1); j = 0 <= ref1 ? ++o : --o) {
             // if line i-1,i intersects with edge j-1,j
             if (BayazitDecomposition.left(at(i - 1, vertices), at(i, vertices), at(j, vertices)) && BayazitDecomposition.right_on(at(i - 1, vertices), at(i, vertices), at(j - 1, vertices))) {
               p = BayazitDecomposition.line_intersect(at(i - 1, vertices), at(i, vertices), at(j, vertices), at(j - 1, vertices));
@@ -8354,7 +8533,7 @@
             while (upper_index < lower_index) {
               upper_index += vertices.length;
             }
-            for (j = o = ref2 = lower_index, ref3 = upper_index; (ref2 <= ref3 ? o <= ref3 : o >= ref3); j = ref2 <= ref3 ? ++o : --o) {
+            for (j = r = ref2 = lower_index, ref3 = upper_index; (ref2 <= ref3 ? r <= ref3 : r >= ref3); j = ref2 <= ref3 ? ++r : --r) {
               if (BayazitDecomposition.can_see(i, j, vertices)) {
                 score = 1 / (BayazitDecomposition.square_dist(at(i, vertices), at(j, vertices)) + 1);
                 if (BayazitDecomposition.is_reflex(j, vertices)) {
@@ -8384,10 +8563,10 @@
         // First pair of non-adjacent edges that properly cross (shared-endpoint touches don't count,
       // see `segments_intersect`), or null if `vertices` is already simple.
       static find_self_intersection(vertices) {
-        var a0, a1, b0, b1, i, j, l, m, n, ref, ref1, ref2;
+        var a0, a1, b0, b1, i, j, l, n, o, ref, ref1, ref2;
         n = vertices.length;
         for (i = l = 0, ref = n; (0 <= ref ? l < ref : l > ref); i = 0 <= ref ? ++l : --l) {
-          for (j = m = ref1 = i + 1, ref2 = n; (ref1 <= ref2 ? m < ref2 : m > ref2); j = ref1 <= ref2 ? ++m : --m) {
+          for (j = o = ref1 = i + 1, ref2 = n; (ref1 <= ref2 ? o < ref2 : o > ref2); j = ref1 <= ref2 ? ++o : --o) {
             if (j === i + 1 || (i === 0 && j === n - 1)) { // edges sharing a vertex aren't a crossing
               continue;
             }
@@ -8887,7 +9066,7 @@
     }
 
     load_theme(xml) {
-      var animated, l, len1, len2, m, name, texture, xml_sound, xml_sounds, xml_sprite, xml_sprites;
+      var animated, l, len1, len2, name, o, texture, xml_sound, xml_sounds, xml_sprite, xml_sprites;
       xml_sprites = $(xml).find('sprite');
       for (l = 0, len1 = xml_sprites.length; l < len1; l++) {
         xml_sprite = xml_sprites[l];
@@ -8941,8 +9120,8 @@
         }
       }
       xml_sounds = $(xml).find('sound');
-      for (m = 0, len2 = xml_sounds.length; m < len2; m++) {
-        xml_sound = xml_sounds[m];
+      for (o = 0, len2 = xml_sounds.length; o < len2; o++) {
+        xml_sound = xml_sounds[o];
         name = $(xml_sound).attr('name').toLowerCase();
         this.sounds[name] = {
           file: $(xml_sound).attr('file')
