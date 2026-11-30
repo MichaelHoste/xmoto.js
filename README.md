@@ -179,12 +179,11 @@ shows their thickness (top of the ground, sides of the platforms). Walls under a
 another block that follows the side of the block (some levels draw the grass as
 a separate block in a layer moving with the level). Their front
 edge is shaded like a rounded edge (16 px). The walls are
-drawn before every front face. Everything else stays flat: far parallax layers
-at their depth, and the drawings around the level (layers moving exactly with
-it, `background="true"` blocks, foreground blocks) glued to the level plane like
-at rest, since moving them back or giving them a thickness would show their
-parts hidden by the blocks; the walls are drawn before the ones behind the
-level. The moto and
+drawn before every front face. Everything else stays flat, in its 2D draw
+order: far parallax layers at their depth, what's drawn behind the level
+(layers moving exactly with it, `background="true"` blocks) at the back of the
+thickness, behind the moto, and what's drawn in front of it (layers moving with
+it, foreground blocks) on the front plane. The moto and
 the sprites stand inside that thickness: the moto (and strawberries, wreckers,
 ...) in the middle, background sprites further back, foreground sprites closer
 to the front (`extrude.entities=false` keeps them on the front plane). They are

@@ -53,6 +53,7 @@ class Layers
 
   # Static level layers
   init_static_layers: ->
+    @back              = Render.group('back')       # behind the level: 2.5D, at the back of the thickness of the blocks
     @background_blocks = Render.group('background blocks') # blocks with background="true"
     @walls             = Render.group('walls')      # side walls of 2.5D blocks: behind every front face
     @static_background = Render.group('background') # entity.z < 0
@@ -81,20 +82,21 @@ class Layers
      - n Scale > Translate > Parallax layers with frontlayer="false"
      - Scale
        -> Translate
+         -> back
+           -> layers moving with the level, with frontlayer="false"
+           -> background-blocks
          -> walls (2.5D)
-         -> layers moving with the level, with frontlayer="false"
-         -> background-blocks
          -> static-background
          -> static-level
          -> static-foreground
          -> layers moving with the level, with frontlayer="true"
      - n Scale > Translate > Parallax layers with frontlayer="true"
 
-    2.5D: only the blocks of the level have a thickness. Layers moving exactly
-    with the level and background blocks are drawings on the level plane: they
-    stay glued to the blocks like at rest (moved back, their parts hidden by the
-    blocks would show), and the side walls of the blocks, behind the level
-    plane, are drawn before them.
+    2.5D: only the blocks of the level have a thickness. What's drawn behind
+    the level (layers moving exactly with it, background blocks) stays flat at
+    the back of that thickness, behind the moto and the sprites, and what's
+    drawn in front of it (layers moving with it, foreground blocks) stays flat
+    on the front plane. Both keep the 2D draw order.
     ###
 
     for parallax, i in @list
@@ -103,10 +105,11 @@ class Layers
 
     @level.stage.add(@scale_layer)
     @scale_layer.add(@translate_layer)
-    @translate_layer.add(@walls)
     for parallax, i in @list when !parallax.frontlayer && parallax.level_plane
-      @translate_layer.add(@parallax_layers[i])
-    @translate_layer.add(@background_blocks)
+      @back.add(@parallax_layers[i])
+    @back.add(@background_blocks)
+    @translate_layer.add(@back)
+    @translate_layer.add(@walls)
     @translate_layer.add(@static_background)
     @translate_layer.add(@static_level)
     @translate_layer.add(@static_foreground)
@@ -116,6 +119,11 @@ class Layers
     for parallax, i in @list
       if parallax.frontlayer && !parallax.level_plane
         @level.stage.add(@parallax_scale_layers[i])
+
+    # At the back of the thickness, compensated like the entities (see update_depth)
+    if @level.blocks.extrusion_enabled()
+      @back.depth = Constants.extrude.depth
+      @depth_groups.push(@back)
 
   layer_for_block: (block) ->
     if block.position.background
@@ -157,7 +165,8 @@ class Layers
       @depth_groups.push(group)
     container.depth_groups[depth]
 
-  # Entities inside the thickness of the blocks: each group `depth` pixels behind
+  # Entities inside the thickness of the blocks, and what's drawn behind the level
+  # at the back of it (see assemble_layers): each group `depth` pixels behind
   # the level plane, scaled around the camera target to compensate the
   # perspective of the current camera (also when the field of view widens with
   # speed), so that they stay where they were at rest

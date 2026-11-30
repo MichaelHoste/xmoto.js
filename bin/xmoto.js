@@ -3630,6 +3630,7 @@
 
       // Static level layers
       init_static_layers() {
+        this.back = Render.group('back'); // behind the level: 2.5D, at the back of the thickness of the blocks
         this.background_blocks = Render.group('background blocks'); // blocks with background="true"
         this.walls = Render.group('walls'); // side walls of 2.5D blocks: behind every front face
         this.static_background = Render.group('background'); // entity.z < 0
@@ -3657,7 +3658,7 @@
       }
 
       assemble_layers() {
-        var i, l, len1, len2, len3, len4, o, parallax, r, ref, ref1, ref2, ref3, results, u;
+        var i, l, len1, len2, len3, len4, o, parallax, r, ref, ref1, ref2, ref3, u;
         ref = this.list;
         /* Structure is like this
         Root
@@ -3665,20 +3666,21 @@
          - n Scale > Translate > Parallax layers with frontlayer="false"
          - Scale
            -> Translate
+             -> back
+               -> layers moving with the level, with frontlayer="false"
+               -> background-blocks
              -> walls (2.5D)
-             -> layers moving with the level, with frontlayer="false"
-             -> background-blocks
              -> static-background
              -> static-level
              -> static-foreground
              -> layers moving with the level, with frontlayer="true"
          - n Scale > Translate > Parallax layers with frontlayer="true"
 
-        2.5D: only the blocks of the level have a thickness. Layers moving exactly
-        with the level and background blocks are drawings on the level plane: they
-        stay glued to the blocks like at rest (moved back, their parts hidden by the
-        blocks would show), and the side walls of the blocks, behind the level
-        plane, are drawn before them.
+        2.5D: only the blocks of the level have a thickness. What's drawn behind
+        the level (layers moving exactly with it, background blocks) stays flat at
+        the back of that thickness, behind the moto and the sprites, and what's
+        drawn in front of it (layers moving with it, foreground blocks) stays flat
+        on the front plane. Both keep the 2D draw order.
         */
         for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
           parallax = ref[i];
@@ -3688,15 +3690,16 @@
         }
         this.level.stage.add(this.scale_layer);
         this.scale_layer.add(this.translate_layer);
-        this.translate_layer.add(this.walls);
         ref1 = this.list;
         for (i = o = 0, len2 = ref1.length; o < len2; i = ++o) {
           parallax = ref1[i];
           if (!parallax.frontlayer && parallax.level_plane) {
-            this.translate_layer.add(this.parallax_layers[i]);
+            this.back.add(this.parallax_layers[i]);
           }
         }
-        this.translate_layer.add(this.background_blocks);
+        this.back.add(this.background_blocks);
+        this.translate_layer.add(this.back);
+        this.translate_layer.add(this.walls);
         this.translate_layer.add(this.static_background);
         this.translate_layer.add(this.static_level);
         this.translate_layer.add(this.static_foreground);
@@ -3708,16 +3711,17 @@
           }
         }
         ref3 = this.list;
-        results = [];
         for (i = u = 0, len4 = ref3.length; u < len4; i = ++u) {
           parallax = ref3[i];
           if (parallax.frontlayer && !parallax.level_plane) {
-            results.push(this.level.stage.add(this.parallax_scale_layers[i]));
-          } else {
-            results.push(void 0);
+            this.level.stage.add(this.parallax_scale_layers[i]);
           }
         }
-        return results;
+        // At the back of the thickness, compensated like the entities (see update_depth)
+        if (this.level.blocks.extrusion_enabled()) {
+          this.back.depth = Constants.extrude.depth;
+          return this.depth_groups.push(this.back);
+        }
       }
 
       layer_for_block(block) {
@@ -3766,7 +3770,8 @@
         return container.depth_groups[depth];
       }
 
-      // Entities inside the thickness of the blocks: each group `depth` pixels behind
+      // Entities inside the thickness of the blocks, and what's drawn behind the level
+      // at the back of it (see assemble_layers): each group `depth` pixels behind
       // the level plane, scaled around the camera target to compensate the
       // perspective of the current camera (also when the field of view widens with
       // speed), so that they stay where they were at rest
