@@ -5615,7 +5615,7 @@
 
     LIFE = [
       0.6,
-      1.3 // seconds
+      2.0 // seconds
     ];
 
     SIZE = [

@@ -9,7 +9,7 @@ class Particles
   MAX_RATE  = 160         # ...up to this
   MIN_SPEED = 1.5         # m/s of wheel surface speed: no dust below
   CONTACT   = 0.08        # units between the wheel and the ground to throw dust
-  LIFE      = [0.6, 1.3]  # seconds
+  LIFE      = [0.6, 2.0]  # seconds
   SIZE      = [0.3, 1.4]  # units, at birth and at the end
   ALPHA     = 1.0
   GRAVITY   = 2.0         # units/s² (dust floats)
