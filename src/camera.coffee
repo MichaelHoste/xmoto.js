@@ -35,7 +35,9 @@ class Camera
     @view    = null                    # current perspective view (null = flat)
 
   init: ->
-    if Constants.manual_scale
+    # The zoom follows the game (automatic_scale); the player can only change it
+    # with the mouse wheel in debug mode
+    if Constants.manual_scale && Constants.debug
       @init_scroll()
 
     @init_orbit()

@@ -203,7 +203,9 @@
       }
 
       init() {
-        if (Constants.manual_scale) {
+        // The zoom follows the game (automatic_scale); the player can only change it
+        // with the mouse wheel in debug mode
+        if (Constants.manual_scale && Constants.debug) {
           this.init_scroll();
         }
         this.init_orbit();
@@ -622,7 +624,7 @@
     // DISPLAY
     Constants.automatic_scale = true; // camera zoom and dezoom when moto speed changes         (can be both)
 
-    Constants.manual_scale = true; // camera zoom and dezoom when player scrolls up and down (can be both)
+    Constants.manual_scale = true; // camera zoom and dezoom when player scrolls up and down, debug mode only (can be both)
 
     Constants.default_scale = { // default zoom of the camera
       x: 70.0,

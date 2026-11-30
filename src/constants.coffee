@@ -24,7 +24,7 @@ class Constants
   # DISPLAY
 
   @automatic_scale = true # camera zoom and dezoom when moto speed changes         (can be both)
-  @manual_scale    = true # camera zoom and dezoom when player scrolls up and down (can be both)
+  @manual_scale    = true # camera zoom and dezoom when player scrolls up and down, debug mode only (can be both)
   @default_scale   =      # default zoom of the camera
     x:  70.0
     y: -70.0
