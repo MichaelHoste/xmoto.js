@@ -48,7 +48,7 @@ Render =
   # Texture is repeated outside of the [0, 1] uv range.
   # options: tint (0xRRGGBB), alpha (0..1), normal_map (relief strength, lit rendering only),
   #          lit (false: not lit, ex. far parallax layers),
-  #          depth ('front': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
+  #          depth ('front' or 'cutout': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
   mesh: (images, geometry, options = {}) ->
     new ThreeBackend.Mesh(images, geometry, options)
 

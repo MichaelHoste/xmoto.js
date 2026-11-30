@@ -142,10 +142,35 @@ ThreeBackend =
   #  - 'wall':  side walls, drawn before the front faces: hidden by nearer
   #             walls and writing their depth
   #  - 'test':  hidden by what was written before (doesn't write)
+  #  - 'cutout': drawn as usual, then its depth is written where it's mostly
+  #             opaque (see cutout): edges (grass blades)
   DEPTH_MODES:
     front: { depthTest: true, depthWrite: true,  depthFunc: THREE.AlwaysDepth }
     wall:  { depthTest: true, depthWrite: true,  depthFunc: THREE.LessEqualDepth }
     test:  { depthTest: true, depthWrite: false, depthFunc: THREE.LessEqualDepth }
+
+  # Depth-only copy of a mesh (child drawn right after it, same geometry): writes
+  # the depth of its pixels that are opaque enough and draws nothing, so that
+  # the mesh hides what's behind it without changing its look (an alpha test on
+  # the mesh itself would cut its soft borders). Returns its material.
+  CUTOUT_ALPHA: 0.5
+
+  cutout: (object, texture) ->
+    material = new THREE.MeshBasicMaterial(
+      map:             texture
+      alphaTest:       @CUTOUT_ALPHA
+      colorWrite:      false
+      transparent:     true # keeps its place in the draw order
+      side:            THREE.DoubleSide
+      forceSinglePass: true
+      fog:             false
+    )
+    Object.assign(material, @DEPTH_MODES.front)
+
+    mesh = new THREE.Mesh(object.geometry, material)
+    mesh.name = 'depth cutout'
+    object.add(mesh)
+    material
 
   # LIGHTING
   #
@@ -589,6 +614,7 @@ class ThreeMesh extends ThreeNode
     @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true, normal_map: normal_map, normal_scale: options.normal_map, lit: options.lit, depth: options.depth })
     @object   = new THREE.Mesh(buffer, @material)
     @object.userData.node = this
+    @cutout   = ThreeBackend.cutout(@object, @textures[0]) if options.depth == 'cutout'
 
     # Meshes never move: they can always be merged (see ThreeBackend.optimize)
     @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true, normal_map: normal_map, depth: options.depth })
@@ -597,6 +623,7 @@ class ThreeMesh extends ThreeNode
     if frame != @frame
       @frame        = frame
       @material.map = @textures[frame]
+      @cutout?.map  = @textures[frame]
       @merged_into?.set_frame(frame)
 
   merge_data: ->
@@ -760,6 +787,7 @@ class ThreeMergedMesh extends ThreeNode
 
     @object = new THREE.Mesh(buffer, @material)
     @object.userData.node = this
+    @cutout = ThreeBackend.cutout(@object, @textures[@frame]) if members[0].cutout
     @set_label("merged (#{members.length})")
 
     @visible_members = members.length
@@ -790,6 +818,7 @@ class ThreeMergedMesh extends ThreeNode
     if frame != @frame
       @frame        = frame
       @material.map = @textures[frame]
+      @cutout?.map  = @textures[frame]
 
 class ThreeTiling extends ThreeNode
 

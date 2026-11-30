@@ -2771,12 +2771,51 @@
           tint: Render.color(color),
           alpha: color.a / 255.0,
           normal_map: Constants.lighting.normal_maps,
-          lit: !this.level.layers.layer_for_block(this.block).parallax // far layers: no visible relief, not worth the cost
+          lit: !this.level.layers.layer_for_block(this.block).parallax, // far layers: no visible relief, not worth the cost
+          depth: this.hides_moto(polygon) ? 'cutout' : void 0
         });
         polygon.graphics.set_label(`Edge (${this.block.graphics.label})`);
         results.push(this.level.layers.layer_for_block(this.block).add(polygon.graphics));
       }
       return results;
+    }
+
+    // 2.5D: edges sticking out of their block (ex. grass blades above the ground)
+    // hide the moto and sprites behind them, like their block. Most edges go into
+    // the block (that already hides what's behind them): no need.
+    hides_moto(polygon) {
+      var a, b, l, ref, s, surface_count;
+      if (!this.level.blocks.occluder(this.block, polygon.theme.color.a / 255.0)) {
+        return false;
+      }
+      // Middle of the strip under the middle of each segment of the surface
+      surface_count = polygon.vertices.length / 2;
+      for (s = l = 0, ref = surface_count - 1; (0 <= ref ? l < ref : l > ref); s = 0 <= ref ? ++l : --l) {
+        a = polygon.vertices[s];
+        b = polygon.vertices[s + 1];
+        if (!this.inside_block((a.x + b.x) / 2, (a.y + b.y) / 2 - polygon.theme.depth / 2)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Point in the polygon of the block (even-odd rule)
+    inside_block(x, y) {
+      var i, inside, j, l, len1, vertex, vertices, xi, xj, yi, yj;
+      vertices = this.block.vertices;
+      inside = false;
+      j = vertices.length - 1;
+      for (i = l = 0, len1 = vertices.length; l < len1; i = ++l) {
+        vertex = vertices[i];
+        [xi, yi] = [vertex.absolute_x, vertex.absolute_y];
+        [xj, yj] = [vertices[j].absolute_x, vertices[j].absolute_y];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
+          inside = !inside;
+        }
+        j = i;
+      }
+      return inside;
     }
 
     // Parts of the 2.5D walls covered by edges: the edge texture continues on the
@@ -5638,7 +5677,7 @@
     // Texture is repeated outside of the [0, 1] uv range.
     // options: tint (0xRRGGBB), alpha (0..1), normal_map (relief strength, lit rendering only),
     //          lit (false: not lit, ex. far parallax layers),
-    //          depth ('front': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
+    //          depth ('front' or 'cutout': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
     mesh: function(images, geometry, options = {}) {
       return new ThreeBackend.Mesh(images, geometry, options);
     },
@@ -5937,6 +5976,8 @@
     //  - 'wall':  side walls, drawn before the front faces: hidden by nearer
     //             walls and writing their depth
     //  - 'test':  hidden by what was written before (doesn't write)
+    //  - 'cutout': drawn as usual, then its depth is written where it's mostly
+    //             opaque (see cutout): edges (grass blades)
     DEPTH_MODES: {
       front: {
         depthTest: true,
@@ -5953,6 +5994,28 @@
         depthWrite: false,
         depthFunc: THREE.LessEqualDepth
       }
+    },
+    // Depth-only copy of a mesh (child drawn right after it, same geometry): writes
+    // the depth of its pixels that are opaque enough and draws nothing, so that
+    // the mesh hides what's behind it without changing its look (an alpha test on
+    // the mesh itself would cut its soft borders). Returns its material.
+    CUTOUT_ALPHA: 0.5,
+    cutout: function(object, texture) {
+      var material, mesh;
+      material = new THREE.MeshBasicMaterial({
+        map: texture,
+        alphaTest: this.CUTOUT_ALPHA,
+        colorWrite: false,
+        transparent: true, // keeps its place in the draw order
+        side: THREE.DoubleSide,
+        forceSinglePass: true,
+        fog: false
+      });
+      Object.assign(material, this.DEPTH_MODES.front);
+      mesh = new THREE.Mesh(object.geometry, material);
+      mesh.name = 'depth cutout';
+      object.add(mesh);
+      return material;
     },
     // LIGHTING
 
@@ -6524,6 +6587,9 @@
       });
       this.object = new THREE.Mesh(buffer, this.material);
       this.object.userData.node = this;
+      if (options.depth === 'cutout') {
+        this.cutout = ThreeBackend.cutout(this.object, this.textures[0]);
+      }
       // Meshes never move: they can always be merged (see ThreeBackend.optimize)
       this.merge_key = ThreeBackend.merge_key(this.textures, {
         blend: options.blend,
@@ -6534,11 +6600,14 @@
     }
 
     set_frame(frame) {
-      var ref;
+      var ref, ref1;
       if (frame !== this.frame) {
         this.frame = frame;
         this.material.map = this.textures[frame];
-        return (ref = this.merged_into) != null ? ref.set_frame(frame) : void 0;
+        if ((ref = this.cutout) != null) {
+          ref.map = this.textures[frame];
+        }
+        return (ref1 = this.merged_into) != null ? ref1.set_frame(frame) : void 0;
       }
     }
 
@@ -6795,6 +6864,9 @@
       buffer.computeBoundingSphere(); // with every member visible (collapsed ones stay inside)
       this.object = new THREE.Mesh(buffer, this.material);
       this.object.userData.node = this;
+      if (members[0].cutout) {
+        this.cutout = ThreeBackend.cutout(this.object, this.textures[this.frame]);
+      }
       this.set_label(`merged (${members.length})`);
       this.visible_members = members.length;
       for (r = 0, len4 = members.length; r < len4; r++) {
@@ -6827,9 +6899,11 @@
     }
 
     set_frame(frame) {
+      var ref;
       if (frame !== this.frame) {
         this.frame = frame;
-        return this.material.map = this.textures[frame];
+        this.material.map = this.textures[frame];
+        return (ref = this.cutout) != null ? ref.map = this.textures[frame] : void 0;
       }
     }
 

@@ -186,10 +186,37 @@ class Edges
         alpha: color.a / 255.0
         normal_map: Constants.lighting.normal_maps
         lit:        !@level.layers.layer_for_block(@block).parallax # far layers: no visible relief, not worth the cost
+        depth:      'cutout' if @hides_moto(polygon)
       })
       polygon.graphics.set_label("Edge (#{@block.graphics.label})")
 
       @level.layers.layer_for_block(@block).add(polygon.graphics)
+
+  # 2.5D: edges sticking out of their block (ex. grass blades above the ground)
+  # hide the moto and sprites behind them, like their block. Most edges go into
+  # the block (that already hides what's behind them): no need.
+  hides_moto: (polygon) ->
+    return false unless @level.blocks.occluder(@block, polygon.theme.color.a / 255.0)
+
+    # Middle of the strip under the middle of each segment of the surface
+    surface_count = polygon.vertices.length / 2
+    for s in [0...surface_count - 1]
+      a = polygon.vertices[s]
+      b = polygon.vertices[s + 1]
+      return true unless @inside_block((a.x + b.x) / 2, (a.y + b.y) / 2 - polygon.theme.depth / 2)
+    false
+
+  # Point in the polygon of the block (even-odd rule)
+  inside_block: (x, y) ->
+    vertices = @block.vertices
+    inside   = false
+    j        = vertices.length - 1
+    for vertex, i in vertices
+      [xi, yi] = [vertex.absolute_x, vertex.absolute_y]
+      [xj, yj] = [vertices[j].absolute_x, vertices[j].absolute_y]
+      inside   = !inside if (yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi
+      j = i
+    inside
 
   # Parts of the 2.5D walls covered by edges: the edge texture continues on the
   # wall, from the front (v = 0, like the surface of the edge) toward the back
