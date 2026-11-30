@@ -654,6 +654,9 @@
       y: -70.0
     };
 
+    Constants.fullscreen_zoom_out = 1.5; // in fullscreen, the camera shows 1.5x more of the level
+
+    
     // Parallax layers and sky are placed at real depths and seen by a perspective
     // camera (false = flat orthographic rendering). At rest, both look the same.
     Constants.depth = true;
@@ -1459,7 +1462,10 @@
             debug_canvas.height = screen.height;
             this.debug_ctx.lineWidth = 0.03; // must be redefined
           }
-          ratio = Math.min(screen.width / this.original_width, screen.height / this.original_height);
+          
+          // Same view as the window, scaled to the screen, then zoomed out (a big
+          // screen shows more of the level)
+          ratio = Math.min(screen.width / this.original_width, screen.height / this.original_height) / Constants.fullscreen_zoom_out;
           new_scale_x = this.original_scale_x * ratio;
           new_scale_y = this.original_scale_y * ratio;
           Constants.default_scale = {

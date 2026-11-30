@@ -236,7 +236,9 @@ class Level
           debug_canvas.height  = screen.height
           @debug_ctx.lineWidth = 0.03 # must be redefined
 
-        ratio       = Math.min(screen.width / @original_width, screen.height / @original_height)
+        # Same view as the window, scaled to the screen, then zoomed out (a big
+        # screen shows more of the level)
+        ratio       = Math.min(screen.width / @original_width, screen.height / @original_height) / Constants.fullscreen_zoom_out
         new_scale_x = @original_scale_x * ratio
         new_scale_y = @original_scale_y * ratio
 

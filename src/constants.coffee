@@ -28,6 +28,7 @@ class Constants
   @default_scale   =      # default zoom of the camera
     x:  70.0
     y: -70.0
+  @fullscreen_zoom_out = 1.5 # in fullscreen, the camera shows 1.5x more of the level
 
   # Parallax layers and sky are placed at real depths and seen by a perspective
   # camera (false = flat orthographic rendering). At rest, both look the same.
