@@ -178,6 +178,7 @@ class Entities
       sprite.set_position(entity.position.x, entity.position.y)
       sprite.set_rotation(entity.position.angle)
       sprite.set_mirror(-1) if entity.position.reversed
+      sprite.set_depth(@level.layers.entity_depth(entity.z))
       sprite.set_label(entity.params.name || entity.typeid)
 
       entity.graphics = sprite # keep reference to the sprite

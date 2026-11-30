@@ -650,7 +650,8 @@
 
     Constants.extrude = { // 2.5D blocks, depth view only (see Blocks.build_walls)
       enabled: true,
-      depth: 40 // thickness of the blocks (pixels at the default zoom)
+      depth: 40, // thickness of the blocks (pixels at the default zoom)
+      entities: true // moto and sprites inside the thickness (see Layers.entity_depth)
     };
 
     Constants.camera_effects = { // depth only (see camera_effects.coffee)
@@ -2283,7 +2284,11 @@
     // 2.5D: blocks of the level plane (not far parallax layers) get side walls
     // going back, seen when the camera turns (and near the screen borders)
     extruded(block) {
-      return this.level.options.extrude !== false && Constants.extrude.enabled && Constants.depth && !this.level.layers.layer_for_block(block).parallax;
+      return this.extrusion_enabled() && !this.level.layers.layer_for_block(block).parallax;
+    }
+
+    extrusion_enabled() {
+      return this.level.options.extrude !== false && Constants.extrude.enabled && Constants.depth;
     }
 
     // Walls under an edge use the edge texture, the others the block texture
@@ -3080,6 +3085,7 @@
           if (entity.position.reversed) {
             sprite.set_mirror(-1);
           }
+          sprite.set_depth(this.level.layers.entity_depth(entity.z));
           sprite.set_label(entity.params.name || entity.typeid);
           entity.graphics = sprite; // keep reference to the sprite
           return container.add(sprite);
@@ -3235,136 +3241,163 @@
 
   };
 
-  Layers = class Layers {
-    constructor(level) {
-      this.level = level;
-      this.assets = level.assets;
-      this.list = [];
-      // Camera layers
-      this.scale_layer = void 0;
-      this.translate_layer = void 0;
-      // Static layers
-      this.static_background = void 0;
-      this.static_level = void 0;
-      this.static_foreground = void 0;
-      // Parallax layers — each has its own scale/translate containers
-      this.parallax_scale_layers = []; // direct children of stage for scaling
-      this.parallax_translate_layers = []; // translate containers inside their container with parallax values
-      this.parallax_layers = []; // parallax blocks
-    }
+  Layers = (function() {
+    var ENTITY_DEPTHS;
 
-    parse(xml) {
-      var i, l, layer, len1, xml_layer, xml_layers;
-      xml_layers = $(xml).find('layeroffsets layeroffset');
-      for (i = l = 0, len1 = xml_layers.length; l < len1; i = ++l) {
-        xml_layer = xml_layers[i];
-        layer = {
-          x: parseFloat($(xml_layer).attr('x')),
-          y: parseFloat($(xml_layer).attr('y')),
-          frontlayer: $(xml_layer).attr('frontlayer') === 'true'
-        };
-        layer.name = $(xml_layer).attr('name') || `parallax-${layer.frontlayer ? 'front' : 'back'}-${i}`;
-        this.list.push(layer);
+    class Layers {
+      constructor(level) {
+        this.level = level;
+        this.assets = level.assets;
+        this.list = [];
+        // Camera layers
+        this.scale_layer = void 0;
+        this.translate_layer = void 0;
+        // Static layers
+        this.static_background = void 0;
+        this.static_level = void 0;
+        this.static_foreground = void 0;
+        // Parallax layers — each has its own scale/translate containers
+        this.parallax_scale_layers = []; // direct children of stage for scaling
+        this.parallax_translate_layers = []; // translate containers inside their container with parallax values
+        this.parallax_layers = []; // parallax blocks
       }
-      return this;
-    }
 
-    init() {
-      this.init_camera_layers();
-      this.init_static_layers();
-      this.init_parallax_layers();
-      return this.assemble_layers();
-    }
-
-    // Layers for easier camera control
-    init_camera_layers() {
-      this.scale_layer = Render.group('level - scale');
-      return this.translate_layer = Render.group('level - translate');
-    }
-
-    // Static level layers
-    init_static_layers() {
-      this.walls = Render.group('walls'); // side walls of 2.5D blocks: behind every front face
-      this.static_background = Render.group('background'); // entity.z < 0 or blocks with background="true"
-      this.static_level = Render.group('level'); // entity.z = 0 or blocks with classic blocks
-      return this.static_foreground = Render.group('foreground'); // entity.z > 0 or blocks with islayer="true" and no layerid
-    }
-
-    init_parallax_layers() {
-      var l, len1, parallax_data, parallax_layer, ref, results, scale_layer, translate_layer;
-      ref = this.list;
-      results = [];
-      for (l = 0, len1 = ref.length; l < len1; l++) {
-        parallax_data = ref[l];
-        scale_layer = Render.group(`${parallax_data.name} - scale`);
-        translate_layer = Render.group(`${parallax_data.name} - translate`);
-        parallax_layer = Render.group(`${parallax_data.name}`);
-        parallax_layer.parallax = true;
-        scale_layer.add(translate_layer);
-        translate_layer.add(parallax_layer);
-        this.parallax_scale_layers.push(scale_layer);
-        this.parallax_translate_layers.push(translate_layer);
-        results.push(this.parallax_layers.push(parallax_layer));
-      }
-      return results;
-    }
-
-    assemble_layers() {
-      var i, l, len1, len2, m, parallax, ref, ref1, results;
-      ref = this.list;
-      /* Structure is like this
-         Root
-          - Sky
-          - n Scale > Translate > Parallax layers with frontlayer="false"
-          - Scale
-            -> Translate
-              -> static-background
-              -> static-level
-              -> static-foreground
-          - n Scale > Translate > Parallax layers with frontlayer="true"
-         */
-      for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
-        parallax = ref[i];
-        if (!parallax.frontlayer) {
-          this.level.stage.add(this.parallax_scale_layers[i]);
+      parse(xml) {
+        var i, l, layer, len1, xml_layer, xml_layers;
+        xml_layers = $(xml).find('layeroffsets layeroffset');
+        for (i = l = 0, len1 = xml_layers.length; l < len1; i = ++l) {
+          xml_layer = xml_layers[i];
+          layer = {
+            x: parseFloat($(xml_layer).attr('x')),
+            y: parseFloat($(xml_layer).attr('y')),
+            frontlayer: $(xml_layer).attr('frontlayer') === 'true'
+          };
+          layer.name = $(xml_layer).attr('name') || `parallax-${layer.frontlayer ? 'front' : 'back'}-${i}`;
+          this.list.push(layer);
         }
+        return this;
       }
-      this.level.stage.add(this.scale_layer);
-      this.scale_layer.add(this.translate_layer);
-      this.translate_layer.add(this.walls);
-      this.translate_layer.add(this.static_background);
-      this.translate_layer.add(this.static_level);
-      this.translate_layer.add(this.static_foreground);
-      ref1 = this.list;
-      results = [];
-      for (i = m = 0, len2 = ref1.length; m < len2; i = ++m) {
-        parallax = ref1[i];
-        if (parallax.frontlayer) {
-          results.push(this.level.stage.add(this.parallax_scale_layers[i]));
+
+      init() {
+        this.init_camera_layers();
+        this.init_static_layers();
+        this.init_parallax_layers();
+        return this.assemble_layers();
+      }
+
+      // Layers for easier camera control
+      init_camera_layers() {
+        this.scale_layer = Render.group('level - scale');
+        return this.translate_layer = Render.group('level - translate');
+      }
+
+      // Static level layers
+      init_static_layers() {
+        this.walls = Render.group('walls'); // side walls of 2.5D blocks: behind every front face
+        this.static_background = Render.group('background'); // entity.z < 0 or blocks with background="true"
+        this.static_level = Render.group('level'); // entity.z = 0 or blocks with classic blocks
+        return this.static_foreground = Render.group('foreground'); // entity.z > 0 or blocks with islayer="true" and no layerid
+      }
+
+      init_parallax_layers() {
+        var l, len1, parallax_data, parallax_layer, ref, results, scale_layer, translate_layer;
+        ref = this.list;
+        results = [];
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          parallax_data = ref[l];
+          scale_layer = Render.group(`${parallax_data.name} - scale`);
+          translate_layer = Render.group(`${parallax_data.name} - translate`);
+          parallax_layer = Render.group(`${parallax_data.name}`);
+          parallax_layer.parallax = true;
+          scale_layer.add(translate_layer);
+          translate_layer.add(parallax_layer);
+          this.parallax_scale_layers.push(scale_layer);
+          this.parallax_translate_layers.push(translate_layer);
+          results.push(this.parallax_layers.push(parallax_layer));
+        }
+        return results;
+      }
+
+      assemble_layers() {
+        var i, l, len1, len2, m, parallax, ref, ref1, results;
+        ref = this.list;
+        /* Structure is like this
+           Root
+            - Sky
+            - n Scale > Translate > Parallax layers with frontlayer="false"
+            - Scale
+              -> Translate
+                -> static-background
+                -> static-level
+                -> static-foreground
+            - n Scale > Translate > Parallax layers with frontlayer="true"
+           */
+        for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
+          parallax = ref[i];
+          if (!parallax.frontlayer) {
+            this.level.stage.add(this.parallax_scale_layers[i]);
+          }
+        }
+        this.level.stage.add(this.scale_layer);
+        this.scale_layer.add(this.translate_layer);
+        this.translate_layer.add(this.walls);
+        this.translate_layer.add(this.static_background);
+        this.translate_layer.add(this.static_level);
+        this.translate_layer.add(this.static_foreground);
+        ref1 = this.list;
+        results = [];
+        for (i = m = 0, len2 = ref1.length; m < len2; i = ++m) {
+          parallax = ref1[i];
+          if (parallax.frontlayer) {
+            results.push(this.level.stage.add(this.parallax_scale_layers[i]));
+          } else {
+            results.push(void 0);
+          }
+        }
+        return results;
+      }
+
+      layer_for_block(block) {
+        if (block.position.background) {
+          return this.static_background;
+        } else if (block.position.islayer) {
+          if (block.position.layerid !== void 0) {
+            return this.parallax_layers[block.position.layerid];
+          } else {
+            return this.static_foreground;
+          }
         } else {
-          results.push(void 0);
+          return this.static_level;
         }
       }
-      return results;
-    }
 
-    layer_for_block(block) {
-      if (block.position.background) {
-        return this.static_background;
-      } else if (block.position.islayer) {
-        if (block.position.layerid !== void 0) {
-          return this.parallax_layers[block.position.layerid];
-        } else {
-          return this.static_foreground;
+      entity_depth(z = 0) {
+        var fraction;
+        if (!(Constants.extrude.entities && this.level.blocks.extrusion_enabled())) {
+          return 0;
         }
-      } else {
-        return this.static_level;
+        fraction = z < 0 ? ENTITY_DEPTHS.background : z > 0 ? ENTITY_DEPTHS.foreground : ENTITY_DEPTHS.level;
+        return -fraction * Constants.extrude.depth;
       }
-    }
 
-    update() {}
+      update() {}
 
-  };
+    };
+
+    // 2.5D blocks: depth (pixels, negative = behind the level plane) of the moto
+    // and of the sprites of entities, inside the thickness of the blocks. The moto
+    // and z = 0 entities (strawberries, wreckers, ...) are in the middle, background
+    // entities (z < 0) further back and foreground ones (z > 0) closer to the front,
+    // so turning the camera shows them on the top of the ground, around the moto.
+    ENTITY_DEPTHS = {
+      background: 0.85,
+      level: 0.5,
+      foreground: 0.15 // fraction of the thickness
+    };
+
+    return Layers;
+
+  }).call(this);
 
   Lighting = (function() {
     var FOG_FAR, FOG_MAX, FOG_NEAR, SUN_DIRECTION;
@@ -4517,7 +4550,7 @@
           sprite = Render.sprite([this.assets.get(asset_name)], sprite_options[part]);
           sprite.set_label(part);
           this[`${part}_sprite`] = sprite;
-          this.level.layers.static_level.add(sprite);
+          this.add_node(sprite);
         }
         if (!this.ghost && this.level.lighting.headlight_intensity() > 0) {
           this.init_headlight();
@@ -4532,7 +4565,13 @@
       }
 
       
-        // Spot light at the front of the moto, lighting the ground ahead
+        // Moto sprites and lights: in the level, inside the thickness of 2.5D blocks
+      add_node(node) {
+        node.set_depth(this.level.layers.entity_depth(0));
+        return this.level.layers.static_level.add(node);
+      }
+
+      // Spot light at the front of the moto, lighting the ground ahead
       init_headlight() {
         var distance;
         // High enough in front of the level plane for its light to hit the ground
@@ -4550,7 +4589,7 @@
           color: 0xFFF2D0
         });
         this.headlight.set_label('headlight');
-        return this.level.layers.static_level.add(this.headlight);
+        return this.add_node(this.headlight);
       }
 
       // Small, discreet warm glow on the headlight (additive: a darker color = a softer glow)
@@ -4562,7 +4601,7 @@
           lit: false
         });
         this.headlight_glow.set_label('headlight glow');
-        return this.level.layers.static_level.add(this.headlight_glow);
+        return this.add_node(this.headlight_glow);
       }
 
       init_taillight() {
@@ -4574,7 +4613,7 @@
           lit: false
         });
         this.taillight_glow.set_label('taillight glow');
-        this.level.layers.static_level.add(this.taillight_glow);
+        this.add_node(this.taillight_glow);
         if (this.level.lighting.headlight_intensity() > 0) { // same light as the headlight (strong in dark levels)
           this.taillight = Render.point_light({
             height: 25, // pixels in front of the level plane
@@ -4582,7 +4621,7 @@
             color: 0xFF2010
           });
           this.taillight.set_label('taillight');
-          return this.level.layers.static_level.add(this.taillight);
+          return this.add_node(this.taillight);
         }
       }
 
@@ -5254,7 +5293,7 @@
         });
         sprite.set_label(part);
         this[`${part}_sprite`] = sprite;
-        results.push(this.level.layers.static_level.add(sprite));
+        results.push(this.moto.add_node(sprite));
       }
       return results;
     }

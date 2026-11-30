@@ -141,8 +141,10 @@ class Blocks
   # 2.5D: blocks of the level plane (not far parallax layers) get side walls
   # going back, seen when the camera turns (and near the screen borders)
   extruded: (block) ->
-    @level.options.extrude != false && Constants.extrude.enabled && Constants.depth &&
-      !@level.layers.layer_for_block(block).parallax
+    @extrusion_enabled() && !@level.layers.layer_for_block(block).parallax
+
+  extrusion_enabled: ->
+    @level.options.extrude != false && Constants.extrude.enabled && Constants.depth
 
   # Walls under an edge use the edge texture, the others the block texture
   build_walls: (block) ->

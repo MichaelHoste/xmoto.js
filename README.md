@@ -171,7 +171,10 @@ in debug mode. They are disabled in the visual tests.
 Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
 `THREE.ExtrudeGeometry` go back from each block (40 px), so turning the camera
 shows their thickness (top of the ground, sides of the platforms). The walls are
-drawn before every front face, and far parallax layers stay flat. Disable it in
+drawn before every front face, and far parallax layers stay flat. The moto and
+the sprites stand inside that thickness: the moto (and strawberries, wreckers,
+...) in the middle, background sprites further back, foreground sprites closer
+to the front (`extrude.entities=false` keeps them on the front plane). Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
 The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):

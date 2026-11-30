@@ -107,4 +107,16 @@ class Layers
     else
       @static_level
 
+  # 2.5D blocks: depth (pixels, negative = behind the level plane) of the moto
+  # and of the sprites of entities, inside the thickness of the blocks. The moto
+  # and z = 0 entities (strawberries, wreckers, ...) are in the middle, background
+  # entities (z < 0) further back and foreground ones (z > 0) closer to the front,
+  # so turning the camera shows them on the top of the ground, around the moto.
+  ENTITY_DEPTHS = { background: 0.85, level: 0.5, foreground: 0.15 } # fraction of the thickness
+
+  entity_depth: (z = 0) ->
+    return 0 unless Constants.extrude.entities && @level.blocks.extrusion_enabled()
+    fraction = if z < 0 then ENTITY_DEPTHS.background else if z > 0 then ENTITY_DEPTHS.foreground else ENTITY_DEPTHS.level
+    -fraction * Constants.extrude.depth
+
   update: ->

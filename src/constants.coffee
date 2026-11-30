@@ -49,6 +49,7 @@ class Constants
   @extrude =        # 2.5D blocks, depth view only (see Blocks.build_walls)
     enabled: true
     depth:   40      # thickness of the blocks (pixels at the default zoom)
+    entities: true   # moto and sprites inside the thickness (see Layers.entity_depth)
 
   @camera_effects = # depth only (see camera_effects.coffee)
     enabled:   true
