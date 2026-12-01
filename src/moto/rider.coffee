@@ -164,8 +164,8 @@ class Rider
     sprite.set_visible(visible)
 
     if visible
-      position = part.getPosition()
+      position = @level.physics.position(part)
 
       sprite.set_position(position.x, position.y)
-      sprite.set_rotation(part.getAngle())
+      sprite.set_rotation(@level.physics.angle(part))
       sprite.set_mirror(@mirror)

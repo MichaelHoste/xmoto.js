@@ -306,7 +306,7 @@ class Camera
   # must be something with x and y values
   target: ->
     options  = @level.options
-    position = @active_object().getPosition()
+    position = @level.physics.position(@active_object()) # (smooth, like the moto)
 
     adjusted_position =
       x: position.x + @translate.x

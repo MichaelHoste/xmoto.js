@@ -200,6 +200,12 @@ out when the wheel leaves it. The level limits
 (the floor at the start of some levels) get the same thickness. Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
+Physics runs at a fixed 100 steps per second, and moving objects (moto, rider,
+ghosts, dirt, camera target) are drawn between the last two steps
+(`Constants.interpolation`, see `Physics.position`), so the motion is smooth at
+any screen refresh rate (Gaffer's fixed timestep). Physics and replays don't
+change.
+
 The rear wheel throws dust under throttle: a light trail when it grips, a big
 cloud when it spins in place (standing starts, climbs), and
 skidding wheels raise low dust when braking, which rolls past the moto as it
@@ -290,7 +296,6 @@ Please visit his personal website for other cool projects: https://jamesfator.co
 * Create selector of levels by name
 * Should we trigger a small acceleration bump/sound/particles each time up is triggerd?
 * Make the game playable on mobile (4 buttons or device rotation or volume buttons?)
-* Manage 120fps on compatible screens by interpolating positions using Gaffer's fixed timestep: https://gafferongames.com/post/fix_your_timestep/
 * Good inspiration to draft Blocks in editor: https://schteppe.github.io/poly-decomp.js or https://poly-decomp-es.vercel.app/
 * This game has nice wheels physics (+sound) https://robertw.itch.io/meltdown-escape 
 * Adjust the height of the driver (less bumpy!? Height of sprite? Compare values?)

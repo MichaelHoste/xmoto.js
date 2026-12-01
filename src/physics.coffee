@@ -88,6 +88,7 @@ class Physics
       @level.dirt.step(1 / STEPS_PER_SEC) # (in its own world)
 
       # Cf. top of file and https://piqnt.com/planck.js/docs/world/simulation.html#simulating-the-world
+      Physics.remember(@world)
       @world.step(1 / STEPS_PER_SEC, VELOCITY_ITERATIONS, POSITION_ITERATIONS)
 
       @level.input.space = false # Space can't stay pressed (used for `.move` and `.add_step`)
@@ -96,11 +97,41 @@ class Physics
         @restart()
         @level.need_to_restart = false
 
-    # For Gaffer's fixed timestep
-    delta_ms = performance.now() - @last_step_ms # \ Leftover time not yet consumed by a full physics step (alpha is between 0.0 and 1.0)
-    @alpha   = delta_ms / @step_ms               # | Could be used in moto.update() and rider.update() to adjust the position/angle of sprite
-                                                 # | based on previous and current physics data (without updating the physics object!)
-                                                 # / It would allow the game to go through 120fps with only 60 physics steps
+    # For Gaffer's fixed timestep: leftover time not yet consumed by a full
+    # physics step (0.0 <= alpha < 1.0), see position/angle
+    delta_ms = performance.now() - @last_step_ms
+    @alpha   = Math.max(0, Math.min(1, delta_ms / @step_ms))
+
+  # Smooth drawing between physics steps (100 steps/s, any screen refresh
+  # rate): each moving body remembers where it was before the last step, and
+  # is drawn between there and its current place, by the share of the next
+  # step already elapsed (@alpha). Drawing only: physics and replays don't change.
+  @remember: (world) ->
+    body = world.getBodyList()
+    while body
+      if body.isDynamic()
+        position = body.getPosition()
+        previous = body.previous ?= {}
+        previous.x     = position.x
+        previous.y     = position.y
+        previous.angle = body.getAngle()
+      body = body.getNext()
+
+  # Position of a body to draw it (see remember)
+  position: (body) ->
+    current  = body.getPosition()
+    previous = body.previous
+    return current unless previous && Constants.interpolation
+    alpha = @alpha ? 1
+    x: previous.x + (current.x - previous.x) * alpha
+    y: previous.y + (current.y - previous.y) * alpha
+
+  # Angle of a body to draw it (see remember)
+  angle: (body) ->
+    current  = body.getAngle()
+    previous = body.previous
+    return current unless previous && Constants.interpolation
+    previous.angle + (current - previous.angle) * (@alpha ? 1)
 
   # Draw physics representation in debug context
   draw: ->

@@ -261,6 +261,7 @@ class Dirt
     for p in @list
       p.life += dt
     @remove(p) for p in @list when p.life >= p.end
+    Physics.remember(@world)
     @list = (p for p in @list when p.life < p.end)
 
     moto = @level.moto
@@ -357,10 +358,10 @@ class Dirt
     return unless @graphics
 
     for p in @list
-      position = p.body.getPosition()
+      position = @level.physics.position(p.body) # (smooth, see Physics.position)
       p.x      = position.x
       p.y      = position.y
-      p.angle  = p.body.getAngle()
+      p.angle  = @level.physics.angle(p.body)
       p.alpha  = Math.min(1, (p.end - p.life) / FADE)
     @graphics.set_particles(@list)
 
