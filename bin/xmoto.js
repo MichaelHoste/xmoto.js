@@ -203,7 +203,9 @@
       }
 
       init() {
-        if (Constants.manual_scale) {
+        // The zoom follows the game (automatic_scale); the player can only change it
+        // with the mouse wheel in debug mode
+        if (Constants.manual_scale && Constants.debug) {
           this.init_scroll();
         }
         this.init_orbit();
@@ -401,8 +403,8 @@
         fov_ratio = Math.tan(this.view.fov / 2 * Math.PI / 180) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180);
         margin = (1.0 + Math.min(2.0, this.view_angles() / 15.0)) * Math.max(1.0, fov_ratio);
         if (Constants.extrude.enabled && this.options.extrude !== false) {
-          // 2.5D blocks: their walls go back and appear inside the screen near the borders
-          margin *= 1.0 + 2 * Constants.extrude.depth / this.view_distance();
+          // 2.5D blocks: their walls (and background blocks) go back and appear inside the screen near the borders
+          margin *= 1.0 + 2 * (Constants.extrude.depth + Constants.extrude.background) / this.view_distance();
         }
         return margin;
       }
@@ -424,6 +426,7 @@
           this.level.layers.scale_layer.set_position(this.options.width / 2, this.options.height / 2);
           this.level.layers.scale_layer.set_scale(this.scale.x, -this.scale.y);
           this.level.layers.translate_layer.set_position(-t.x, -t.y);
+          this.level.layers.update_background_depth(t);
           // Containers for parallax scale/translate transforms
           delta_x = 5; // Special delta so that x parallax is exactly the same as original XMOTO
           level_left = this.level.limits.player.left + delta_x;
@@ -621,7 +624,7 @@
     // DISPLAY
     Constants.automatic_scale = true; // camera zoom and dezoom when moto speed changes         (can be both)
 
-    Constants.manual_scale = true; // camera zoom and dezoom when player scrolls up and down (can be both)
+    Constants.manual_scale = true; // camera zoom and dezoom when player scrolls up and down, debug mode only (can be both)
 
     Constants.default_scale = { // default zoom of the camera
       x: 70.0,
@@ -650,8 +653,9 @@
 
     Constants.extrude = { // 2.5D blocks, depth view only (see Blocks.build_walls)
       enabled: true,
-      depth: 40, // thickness of the blocks (pixels at the default zoom)
-      entities: true // moto and sprites inside the thickness (see Layers.entity_depth)
+      depth: 60, // thickness of the blocks (pixels at the default zoom)
+      entities: true, // moto and sprites inside the thickness (see Layers.entity_depth)
+      background: 100 // blocks with background="true" are this further back (pixels, 0 = with the level)
     };
 
     Constants.camera_effects = { // depth only (see camera_effects.coffee)
@@ -2273,7 +2277,7 @@
           for (m = 0, len2 = ref1.length; m < len2; m++) {
             walls = ref1[m];
             walls.set_label(`${block.id} (walls)`);
-            results1.push(this.level.layers.walls.add(walls));
+            results1.push(this.level.layers.walls_for_block(block).add(walls));
           }
           return results1;
         }).call(this));
@@ -2769,12 +2773,51 @@
           tint: Render.color(color),
           alpha: color.a / 255.0,
           normal_map: Constants.lighting.normal_maps,
-          lit: !this.level.layers.layer_for_block(this.block).parallax // far layers: no visible relief, not worth the cost
+          lit: !this.level.layers.layer_for_block(this.block).parallax, // far layers: no visible relief, not worth the cost
+          depth: this.hides_moto(polygon) ? 'cutout' : void 0
         });
         polygon.graphics.set_label(`Edge (${this.block.graphics.label})`);
         results.push(this.level.layers.layer_for_block(this.block).add(polygon.graphics));
       }
       return results;
+    }
+
+    // 2.5D: edges sticking out of their block (ex. grass blades above the ground)
+    // hide the moto and sprites behind them, like their block. Most edges go into
+    // the block (that already hides what's behind them): no need.
+    hides_moto(polygon) {
+      var a, b, l, ref, s, surface_count;
+      if (!this.level.blocks.occluder(this.block, polygon.theme.color.a / 255.0)) {
+        return false;
+      }
+      // Middle of the strip under the middle of each segment of the surface
+      surface_count = polygon.vertices.length / 2;
+      for (s = l = 0, ref = surface_count - 1; (0 <= ref ? l < ref : l > ref); s = 0 <= ref ? ++l : --l) {
+        a = polygon.vertices[s];
+        b = polygon.vertices[s + 1];
+        if (!this.inside_block((a.x + b.x) / 2, (a.y + b.y) / 2 - polygon.theme.depth / 2)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Point in the polygon of the block (even-odd rule)
+    inside_block(x, y) {
+      var i, inside, j, l, len1, vertex, vertices, xi, xj, yi, yj;
+      vertices = this.block.vertices;
+      inside = false;
+      j = vertices.length - 1;
+      for (i = l = 0, len1 = vertices.length; l < len1; i = ++l) {
+        vertex = vertices[i];
+        [xi, yi] = [vertex.absolute_x, vertex.absolute_y];
+        [xj, yj] = [vertices[j].absolute_x, vertices[j].absolute_y];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
+          inside = !inside;
+        }
+        j = i;
+      }
+      return inside;
     }
 
     // Parts of the 2.5D walls covered by edges: the edge texture continues on the
@@ -3308,8 +3351,11 @@
 
       // Static level layers
       init_static_layers() {
+        this.background_blocks = Render.group('background blocks'); // blocks with background="true" (2.5D: further back)
+        this.background_walls = Render.group('background walls'); // | their side walls,
+        this.background_front = Render.group('background front'); // / then their front faces and edges
         this.walls = Render.group('walls'); // side walls of 2.5D blocks: behind every front face
-        this.static_background = Render.group('background'); // entity.z < 0 or blocks with background="true"
+        this.static_background = Render.group('background'); // entity.z < 0
         this.static_level = Render.group('level'); // entity.z = 0 or blocks with classic blocks
         return this.static_foreground = Render.group('foreground'); // entity.z > 0 or blocks with islayer="true" and no layerid
       }
@@ -3342,6 +3388,8 @@
             - n Scale > Translate > Parallax layers with frontlayer="false"
             - Scale
               -> Translate
+                -> background-blocks (walls, front)
+                -> walls
                 -> static-background
                 -> static-level
                 -> static-foreground
@@ -3355,6 +3403,9 @@
         }
         this.level.stage.add(this.scale_layer);
         this.scale_layer.add(this.translate_layer);
+        this.background_blocks.add(this.background_walls);
+        this.background_blocks.add(this.background_front);
+        this.translate_layer.add(this.background_blocks);
         this.translate_layer.add(this.walls);
         this.translate_layer.add(this.static_background);
         this.translate_layer.add(this.static_level);
@@ -3374,7 +3425,7 @@
 
       layer_for_block(block) {
         if (block.position.background) {
-          return this.static_background;
+          return this.background_front;
         } else if (block.position.islayer) {
           if (block.position.layerid !== void 0) {
             return this.parallax_layers[block.position.layerid];
@@ -3393,6 +3444,40 @@
         }
         fraction = z < 0 ? ENTITY_DEPTHS.background : z > 0 ? ENTITY_DEPTHS.foreground : ENTITY_DEPTHS.level;
         return -fraction * Constants.extrude.depth;
+      }
+
+      // Group of the side walls of a 2.5D block
+      walls_for_block(block) {
+        if (block.position.background) {
+          return this.background_walls;
+        } else {
+          return this.walls;
+        }
+      }
+
+      // 2.5D: blocks with background="true" are further back than the level
+      // (Constants.extrude.background pixels), so turning the camera separates them
+      // from the ground. A compensating scale around the camera target keeps them
+      // exactly where they were at rest (like the parallax layers).
+      update_background_depth(target) {
+        var depth, distance, scale;
+        depth = this.background_depth();
+        if (!depth) {
+          return;
+        }
+        distance = this.level.camera.view_distance();
+        scale = (distance + depth) / distance;
+        this.background_blocks.set_depth(-depth);
+        this.background_blocks.set_scale(scale, scale);
+        return this.background_blocks.set_position(target.x * (1 - scale), target.y * (1 - scale));
+      }
+
+      background_depth() {
+        if (this.level.blocks.extrusion_enabled()) {
+          return Constants.extrude.background;
+        } else {
+          return 0;
+        }
       }
 
       // Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them
@@ -4461,7 +4546,7 @@
   AABB = planck.AABB;
 
   Moto = (function() {
-    var TAILLIGHT_BLINKS, TAILLIGHT_BLINK_STEPS;
+    var SHADOW_ALPHA, SHADOW_DISTANCE, TAILLIGHT_BLINKS, TAILLIGHT_BLINK_STEPS;
 
     class Moto {
       constructor(level, ghost = false) {
@@ -4475,6 +4560,7 @@
       }
 
       destroy() {
+        var l, len1, ref, results, shadow;
         this.rider.destroy();
         // physics
         this.world.destroyBody(this.body);
@@ -4498,8 +4584,15 @@
           this.level.layers.static_level.remove(this.taillight);
         }
         if (this.taillight_glow) {
-          return this.level.layers.static_level.remove(this.taillight_glow);
+          this.level.layers.static_level.remove(this.taillight_glow);
         }
+        ref = this.shadows || [];
+        results = [];
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          shadow = ref[l];
+          results.push(this.level.layers.static_level.remove(shadow.sprite));
+        }
+        return results;
       }
 
       load_assets() {
@@ -4558,7 +4651,9 @@
             anchor_x: 0.0
           }
         };
+        this.init_shadows(); // under the moto
         ref = ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle'];
+        
         // Create and add sprites to the scene
         for (l = 0, len1 = ref.length; l < len1; l++) {
           part = ref[l];
@@ -4593,6 +4688,85 @@
           node.set_depth_mode('test');
         }
         return this.level.layers.static_level.add(node);
+      }
+
+      init_shadows() {
+        var sprite, wheel;
+        if (this.ghost || !this.level.layers.occlusion()) {
+          return;
+        }
+        return this.shadows = (function() {
+          var l, len1, ref, results;
+          ref = [this.left_wheel, this.right_wheel];
+          results = [];
+          for (l = 0, len1 = ref.length; l < len1; l++) {
+            wheel = ref[l];
+            sprite = Render.sprite([Render.glow('0, 0, 0')], {
+              width: 2.6 * Constants.left_wheel.radius,
+              height: 0.8 * Constants.extrude.depth, // pixels, along the depth
+              lit: false,
+              flat: true
+            });
+            sprite.set_label('shadow');
+            this.add_node(sprite);
+            results.push({
+              sprite: sprite,
+              wheel: wheel
+            });
+          }
+          return results;
+        }).call(this);
+      }
+
+      update_shadows(visible) {
+        var center, ground, height, l, len1, radius, ref, results, shadow;
+        if (!this.shadows) {
+          return;
+        }
+        ref = this.shadows;
+        results = [];
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          shadow = ref[l];
+          center = shadow.wheel.getPosition();
+          radius = Constants.left_wheel.radius;
+          if (visible) {
+            ground = this.ground_below(center, radius + SHADOW_DISTANCE);
+          }
+          shadow.sprite.set_visible(!!ground);
+          if (!ground) {
+            continue;
+          }
+          height = Math.max(0, ground.distance - radius) / SHADOW_DISTANCE;
+          shadow.sprite.set_position(ground.point.x + ground.normal.x * 0.01, ground.point.y + ground.normal.y * 0.01); // just above the ground
+          shadow.sprite.set_rotation(Math.atan2(ground.normal.y, ground.normal.x) - Math.PI / 2);
+          results.push(shadow.sprite.set_alpha(SHADOW_ALPHA * (1 - height) * (1 - height)));
+        }
+        return results;
+      }
+
+      // Closest ground under a point (straight down): { point, normal, distance } or undefined
+      ground_below(from, distance) {
+        var ground;
+        ground = void 0;
+        this.world.rayCast(planck.Vec2(from.x, from.y), planck.Vec2(from.x, from.y - distance), function(fixture, point, normal, fraction) {
+          var ref;
+          if (fixture.isSensor() || ((ref = fixture.getBody().getUserData()) != null ? ref.name : void 0) !== 'ground') {
+            return -1;
+          }
+          ground = {
+            point: {
+              x: point.x,
+              y: point.y
+            },
+            normal: {
+              x: normal.x,
+              y: normal.y
+            },
+            distance: fraction * distance
+          };
+          return fraction; // keep looking for a closer one
+        });
+        return ground;
       }
 
       // Spot light at the front of the moto, lighting the ground ahead
@@ -4869,6 +5043,7 @@
           this.update_left_axle(this.left_axle, Constants.left_axle, visible);
           this.update_right_axle(this.right_axle, Constants.right_axle, visible);
           this.update_body(this.body, Constants.body, visible);
+          this.update_shadows(visible);
           return this.rider.update(visible);
         }
       }
@@ -5022,6 +5197,12 @@
       }
 
     };
+
+    // Soft shadow under each wheel, lying on the top of the 2.5D ground (it shows
+    // when the camera turns) and fading out when the wheel leaves the ground
+    SHADOW_DISTANCE = 1.5; // wheel height above the ground where the shadow is gone (units)
+
+    SHADOW_ALPHA = 0.75;
 
     // Small red light at the rear of the moto: a glow (always) and a red light on
     // its surroundings (lit rendering)
@@ -5487,7 +5668,10 @@
     // images: array of images (several images = animation frames)
     // options: width, height, anchor_x, anchor_y (0..1 from bottom-left), blend ('normal' or 'add'),
     //          static (true if it never moves once the level is built: can be batched),
-    //          lit (false: not lit, ex. glows), depth ('test': hidden by 2.5D blocks in front of it)
+    //          lit (false: not lit, ex. glows), depth ('test': hidden by 2.5D blocks in front of it),
+    //          flat (true: lies on the ground, the rotation being the angle of the
+    //          ground, with its height along the depth, in pixels: shadows)
+    // Sprites also have set_mirror(mirror), set_frame(frame), set_alpha(alpha)
     sprite: function(images, options = {}) {
       return new ThreeBackend.Sprite(images, options);
     },
@@ -5495,7 +5679,7 @@
     // Texture is repeated outside of the [0, 1] uv range.
     // options: tint (0xRRGGBB), alpha (0..1), normal_map (relief strength, lit rendering only),
     //          lit (false: not lit, ex. far parallax layers),
-    //          depth ('front': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
+    //          depth ('front' or 'cutout': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
     mesh: function(images, geometry, options = {}) {
       return new ThreeBackend.Mesh(images, geometry, options);
     },
@@ -5794,6 +5978,8 @@
     //  - 'wall':  side walls, drawn before the front faces: hidden by nearer
     //             walls and writing their depth
     //  - 'test':  hidden by what was written before (doesn't write)
+    //  - 'cutout': drawn as usual, then its depth is written where it's mostly
+    //             opaque (see cutout): edges (grass blades)
     DEPTH_MODES: {
       front: {
         depthTest: true,
@@ -5810,6 +5996,28 @@
         depthWrite: false,
         depthFunc: THREE.LessEqualDepth
       }
+    },
+    // Depth-only copy of a mesh (child drawn right after it, same geometry): writes
+    // the depth of its pixels that are opaque enough and draws nothing, so that
+    // the mesh hides what's behind it without changing its look (an alpha test on
+    // the mesh itself would cut its soft borders). Returns its material.
+    CUTOUT_ALPHA: 0.5,
+    cutout: function(object, texture) {
+      var material, mesh;
+      material = new THREE.MeshBasicMaterial({
+        map: texture,
+        alphaTest: this.CUTOUT_ALPHA,
+        colorWrite: false,
+        transparent: true, // keeps its place in the draw order
+        side: THREE.DoubleSide,
+        forceSinglePass: true,
+        fog: false
+      });
+      Object.assign(material, this.DEPTH_MODES.front);
+      mesh = new THREE.Mesh(object.geometry, material);
+      mesh.name = 'depth cutout';
+      object.add(mesh);
+      return material;
     },
     // LIGHTING
 
@@ -6249,6 +6457,7 @@
       this.frame = 0;
       this.anchor_x = (ref = options.anchor_x) != null ? ref : 0.5;
       this.anchor_y = (ref1 = options.anchor_y) != null ? ref1 : 0.5;
+      this.flat = !!options.flat;
       this.material = ThreeBackend.material(this.textures[0], {
         blend: options.blend,
         lit: options.lit,
@@ -6265,6 +6474,24 @@
         });
       }
       this.set_size((ref2 = options.width) != null ? ref2 : images[0].width, (ref3 = options.height) != null ? ref3 : images[0].height);
+      if (this.flat) {
+        this.set_rotation(0);
+      }
+    }
+
+    // Flat sprites lie on the ground: turned a quarter around their x axis, so
+    // their height goes along the depth (the parent groups only scale x and y:
+    // the height is in pixels), then rotated like the ground
+    set_rotation(angle) {
+      if (this.flat) {
+        return this.object.rotation.set(Math.PI / 2, 0, angle, 'ZYX');
+      } else {
+        return this.object.rotation.z = angle;
+      }
+    }
+
+    set_alpha(alpha) {
+      return ThreeBackend.set_tint(this.material, 0xFFFFFF, alpha);
     }
 
     set_size(width, height) {
@@ -6362,6 +6589,9 @@
       });
       this.object = new THREE.Mesh(buffer, this.material);
       this.object.userData.node = this;
+      if (options.depth === 'cutout') {
+        this.cutout = ThreeBackend.cutout(this.object, this.textures[0]);
+      }
       // Meshes never move: they can always be merged (see ThreeBackend.optimize)
       this.merge_key = ThreeBackend.merge_key(this.textures, {
         blend: options.blend,
@@ -6372,11 +6602,14 @@
     }
 
     set_frame(frame) {
-      var ref;
+      var ref, ref1;
       if (frame !== this.frame) {
         this.frame = frame;
         this.material.map = this.textures[frame];
-        return (ref = this.merged_into) != null ? ref.set_frame(frame) : void 0;
+        if ((ref = this.cutout) != null) {
+          ref.map = this.textures[frame];
+        }
+        return (ref1 = this.merged_into) != null ? ref1.set_frame(frame) : void 0;
       }
     }
 
@@ -6453,13 +6686,14 @@
       return {
         positions: positions,
         normals: normals,
-        walls: walls
+        walls: walls,
+        depth: depth
       };
     }
   };
 
   ThreeWalls = (function() {
-    var WALL_SHADE;
+    var BEVEL, WALL_SHADE;
 
     class ThreeWalls extends ThreeNode {
       
@@ -6467,8 +6701,15 @@
       // uv(wall, x, y, z): uv of a vertex, options: tint, alpha, blend.
       // Walls are solid: transparent parts of the texture (grass blades of an edge)
       // take the main color of the texture.
+
+      // Rounded front edge: each wall is split in a front strip (BEVEL pixels deep)
+      // and the rest. Over the strip, the normal turns from the front (0, 0, 1) to
+      // the wall's one, and the shade from the front's (1) to WALL_SHADE, so the
+      // front face and the top of a block meet like on a rounded edge. Only the
+      // shading is rounded: a real bevel would shrink the front face, which must
+      // stay the same at rest.
       constructor(images, extrusion, walls, uv, options) {
-        var alpha, buffer, colors, count, i, image, l, len1, m, normals, o, positions, ref, ref1, ref2, tint, uvs, v, w, wall;
+        var alpha, bevel, buffer, colors, count, depth, front, i, image, l, len1, len2, m, normals, o, positions, q, ref, ref1, ref2, ref3, shades, source, strip, tint, uvs, v, w, wall, x, y, z;
         super();
         this.textures = (function() {
           var l, len1, results;
@@ -6480,26 +6721,49 @@
           return results;
         })();
         this.frame = 0;
-        count = walls.length * 6;
+        depth = extrusion.depth;
+        bevel = Math.min(BEVEL, depth / 2);
+        count = walls.length * 12;
         positions = new Float32Array(count * 3);
         normals = new Float32Array(count * 3);
         uvs = new Float32Array(count * 2);
+        shades = new Float32Array(count);
         for (w = l = 0, len1 = walls.length; l < len1; w = ++l) {
           wall = walls[w];
-          positions.set(extrusion.positions.subarray(wall.start * 3, (wall.start + 6) * 3), w * 18);
-          normals.set(extrusion.normals.subarray(wall.start * 3, (wall.start + 6) * 3), w * 18);
-          for (v = m = 0; m < 6; v = ++m) {
-            i = (w * 6 + v) * 3;
-            [uvs[(w * 6 + v) * 2], uvs[(w * 6 + v) * 2 + 1]] = uv(wall, positions[i], positions[i + 1], positions[i + 2]);
+          ref = [0, 1];
+          // 0: front strip, 1: the rest (same triangles, other depths)
+          for (m = 0, len2 = ref.length; m < len2; m++) {
+            strip = ref[m];
+            for (v = o = 0; o < 6; v = ++o) {
+              source = (wall.start + v) * 3;
+              i = w * 12 + strip * 6 + v;
+              front = extrusion.positions[source + 2] > -depth / 2; // vertex on the level plane
+              z = strip === 0 ? (front ? 0 : -bevel) : (front ? -bevel : -depth);
+              x = extrusion.positions[source];
+              y = extrusion.positions[source + 1];
+              positions[i * 3] = x;
+              positions[i * 3 + 1] = y;
+              positions[i * 3 + 2] = z;
+              [uvs[i * 2], uvs[i * 2 + 1]] = uv(wall, x, y, z);
+              if (z === 0) { // front of the rounded edge: like the front face
+                normals[i * 3 + 2] = 1;
+                shades[i] = 1;
+              } else {
+                normals[i * 3] = extrusion.normals[source];
+                normals[i * 3 + 1] = extrusion.normals[source + 1];
+                normals[i * 3 + 2] = extrusion.normals[source + 2];
+                shades[i] = WALL_SHADE;
+              }
+            }
           }
         }
-        alpha = (ref = options.alpha) != null ? ref : 1;
-        tint = new THREE.Color((ref1 = options.tint) != null ? ref1 : 0xFFFFFF).multiplyScalar(alpha * WALL_SHADE);
+        alpha = (ref1 = options.alpha) != null ? ref1 : 1;
+        tint = new THREE.Color((ref2 = options.tint) != null ? ref2 : 0xFFFFFF).multiplyScalar(alpha);
         colors = new Float32Array(count * 4);
-        for (i = o = 0, ref2 = count; (0 <= ref2 ? o < ref2 : o > ref2); i = 0 <= ref2 ? ++o : --o) {
-          colors[i * 4] = tint.r;
-          colors[i * 4 + 1] = tint.g;
-          colors[i * 4 + 2] = tint.b;
+        for (i = q = 0, ref3 = count; (0 <= ref3 ? q < ref3 : q > ref3); i = 0 <= ref3 ? ++q : --q) {
+          colors[i * 4] = tint.r * shades[i];
+          colors[i * 4 + 1] = tint.g * shades[i];
+          colors[i * 4 + 2] = tint.b * shades[i];
           colors[i * 4 + 3] = alpha;
         }
         buffer = new THREE.BufferGeometry();
@@ -6550,6 +6814,8 @@
     };
 
     WALL_SHADE = 0.7; // walls are a bit darker than the front, even without lighting
+
+    BEVEL = 16; // pixels: rounded front edge (shading only, see constructor)
 
     return ThreeWalls;
 
@@ -6633,6 +6899,9 @@
       buffer.computeBoundingSphere(); // with every member visible (collapsed ones stay inside)
       this.object = new THREE.Mesh(buffer, this.material);
       this.object.userData.node = this;
+      if (members[0].cutout) {
+        this.cutout = ThreeBackend.cutout(this.object, this.textures[this.frame]);
+      }
       this.set_label(`merged (${members.length})`);
       this.visible_members = members.length;
       for (r = 0, len4 = members.length; r < len4; r++) {
@@ -6665,9 +6934,11 @@
     }
 
     set_frame(frame) {
+      var ref;
       if (frame !== this.frame) {
         this.frame = frame;
-        return this.material.map = this.textures[frame];
+        this.material.map = this.textures[frame];
+        return (ref = this.cutout) != null ? ref.map = this.textures[frame] : void 0;
       }
     }
 

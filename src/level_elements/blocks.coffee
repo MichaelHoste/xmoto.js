@@ -136,7 +136,7 @@ class Blocks
       block.walls = @build_walls(block)
       for walls in block.walls
         walls.set_label("#{block.id} (walls)")
-        @level.layers.walls.add(walls)
+        @level.layers.walls_for_block(block).add(walls)
 
   # 2.5D: blocks of the level plane (not far parallax layers) get side walls
   # going back, seen when the camera turns (and near the screen borders)

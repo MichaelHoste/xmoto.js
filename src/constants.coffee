@@ -24,7 +24,7 @@ class Constants
   # DISPLAY
 
   @automatic_scale = true # camera zoom and dezoom when moto speed changes         (can be both)
-  @manual_scale    = true # camera zoom and dezoom when player scrolls up and down (can be both)
+  @manual_scale    = true # camera zoom and dezoom when player scrolls up and down, debug mode only (can be both)
   @default_scale   =      # default zoom of the camera
     x:  70.0
     y: -70.0
@@ -48,8 +48,9 @@ class Constants
 
   @extrude =        # 2.5D blocks, depth view only (see Blocks.build_walls)
     enabled: true
-    depth:   40      # thickness of the blocks (pixels at the default zoom)
+    depth:   60      # thickness of the blocks (pixels at the default zoom)
     entities: true   # moto and sprites inside the thickness (see Layers.entity_depth)
+    background: 100  # blocks with background="true" are this further back (pixels, 0 = with the level)
 
   @camera_effects = # depth only (see camera_effects.coffee)
     enabled:   true

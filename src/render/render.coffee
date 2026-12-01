@@ -37,7 +37,10 @@ Render =
   # images: array of images (several images = animation frames)
   # options: width, height, anchor_x, anchor_y (0..1 from bottom-left), blend ('normal' or 'add'),
   #          static (true if it never moves once the level is built: can be batched),
-  #          lit (false: not lit, ex. glows), depth ('test': hidden by 2.5D blocks in front of it)
+  #          lit (false: not lit, ex. glows), depth ('test': hidden by 2.5D blocks in front of it),
+  #          flat (true: lies on the ground, the rotation being the angle of the
+  #          ground, with its height along the depth, in pixels: shadows)
+  # Sprites also have set_mirror(mirror), set_frame(frame), set_alpha(alpha)
   sprite: (images, options = {}) ->
     new ThreeBackend.Sprite(images, options)
 
@@ -45,7 +48,7 @@ Render =
   # Texture is repeated outside of the [0, 1] uv range.
   # options: tint (0xRRGGBB), alpha (0..1), normal_map (relief strength, lit rendering only),
   #          lit (false: not lit, ex. far parallax layers),
-  #          depth ('front': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
+  #          depth ('front' or 'cutout': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
   mesh: (images, geometry, options = {}) ->
     new ThreeBackend.Mesh(images, geometry, options)
 
