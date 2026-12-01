@@ -399,13 +399,15 @@ class Motes
   init: ->
     return unless Constants.air > 0 && @level.options.air != false
 
-    count     = Math.round(COUNT * Constants.air)
-    @graphics = Render.particles([Render.glow('255, 255, 255')], count, { blend: 'add' })
+    @count    = Math.round(COUNT * Constants.air)
+    @graphics = Render.particles([Render.glow('255, 255, 255')], @count, { blend: 'add' })
     @graphics.set_label('motes')
     @level.layers.translate_layer.add(@graphics) # in front of everything
 
+  # Around the view (on the first update: the camera needs the moto)
+  spawn: ->
     view = @view()
-    for i in [0...count]
+    for i in [0...@count]
       near = Math.random() # 0: farthest, 1: nearest
       @list.push(
         x:     view.x + (Math.random() * 2 - 1) * view.w
@@ -435,6 +437,8 @@ class Motes
 
   update: ->
     return unless @graphics
+
+    @spawn() unless @list.length
 
     now   = performance.now()
     dt    = if @time? then Math.min(0.05, (now - @time) / 1000) else 0

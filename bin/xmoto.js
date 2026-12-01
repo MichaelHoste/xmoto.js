@@ -6313,19 +6313,24 @@
       }
 
       init() {
-        var count, i, l, near, ref, results, view;
         if (!(Constants.air > 0 && this.level.options.air !== false)) {
           return;
         }
-        count = Math.round(COUNT * Constants.air);
-        this.graphics = Render.particles([Render.glow('255, 255, 255')], count, {
+        this.count = Math.round(COUNT * Constants.air);
+        this.graphics = Render.particles([Render.glow('255, 255, 255')], this.count, {
           blend: 'add'
         });
         this.graphics.set_label('motes');
-        this.level.layers.translate_layer.add(this.graphics); // in front of everything
+        return this.level.layers.translate_layer.add(this.graphics); // in front of everything
+      }
+
+      
+        // Around the view (on the first update: the camera needs the moto)
+      spawn() {
+        var i, l, near, ref, results, view;
         view = this.view();
         results = [];
-        for (i = l = 0, ref = count; (0 <= ref ? l < ref : l > ref); i = 0 <= ref ? ++l : --l) {
+        for (i = l = 0, ref = this.count; (0 <= ref ? l < ref : l > ref); i = 0 <= ref ? ++l : --l) {
           near = Math.random(); // 0: farthest, 1: nearest
           results.push(this.list.push({
             x: view.x + (Math.random() * 2 - 1) * view.w,
@@ -6364,6 +6369,9 @@
         var dt, l, len1, now, p, ref, t, view;
         if (!this.graphics) {
           return;
+        }
+        if (!this.list.length) {
+          this.spawn();
         }
         now = performance.now();
         dt = this.time != null ? Math.min(0.05, (now - this.time) / 1000) : 0;
