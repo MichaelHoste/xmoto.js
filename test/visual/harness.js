@@ -127,6 +127,18 @@ async function lookAt(page, position) {
   }, position);
 }
 
+// Turn the camera around the moto (degrees, like a mouse drag that's held) and
+// draw one frame
+async function turnCamera(page, yaw, pitch) {
+  await page.evaluate(([yaw, pitch]) => {
+    const orbit = window.level.camera.orbit;
+    orbit.dragging = true; // (no easing back)
+    orbit.yaw      = yaw;
+    orbit.pitch    = pitch;
+    window.__xmotoTest.frame();
+  }, [yaw, pitch]);
+}
+
 // World position of the end-of-level flower (or null)
 async function endOfLevelPosition(page) {
   return page.evaluate(() => {
@@ -135,4 +147,4 @@ async function endOfLevelPosition(page) {
   });
 }
 
-module.exports = { ROOT, CHROMIUM_ARGS, WIDTH, HEIGHT, installDeterminism, loadLevel, frameAt, lookAt, endOfLevelPosition };
+module.exports = { ROOT, CHROMIUM_ARGS, WIDTH, HEIGHT, installDeterminism, loadLevel, frameAt, lookAt, turnCamera, endOfLevelPosition };

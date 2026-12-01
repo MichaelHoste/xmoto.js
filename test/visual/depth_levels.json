@@ -1,0 +1,26 @@
+[
+  {
+    "level": "l7388.lvl",
+    "covers": "2.5D: back layers moving with the level at the back of the thickness (cave walls), sprites standing on the top of the ground, grass edges borrowed by walls"
+  },
+  {
+    "level": "l8682.lvl",
+    "covers": "2.5D: overlay edges (\"darken\") not on walls, islayer blocks without layer are ground with thickness"
+  },
+  {
+    "level": "l10101.lvl",
+    "covers": "2.5D: drawings in many layers moving with the level (bushes behind and in front), far layers"
+  },
+  {
+    "level": "l3.lvl",
+    "covers": "2.5D: level limits with thickness (the start is on the bottom limit)"
+  },
+  {
+    "level": "l1043.lvl",
+    "covers": "2.5D: background=\"true\" blocks at the back of the thickness (cave), sprites"
+  },
+  {
+    "level": "l5886.lvl",
+    "covers": "2.5D + lighting at night: headlight, taillight, relief"
+  }
+]
