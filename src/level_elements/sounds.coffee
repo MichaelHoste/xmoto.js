@@ -9,6 +9,7 @@ class Sounds
     @assets = level.assets
 
     @engine = new EngineSound(level)
+    @brakes = new BrakeSound(level)
     @list   = [] # list of loaded sounds
 
   parse: (xml) ->
@@ -41,12 +42,15 @@ class Sounds
 
   init: ->
     @engine.init()
+    @brakes.init()
 
   update: ->
     @update_engine()
+    @brakes.update() if @level.options.playable
 
   destroy: ->
     @engine.destroy()
+    @brakes.destroy()
 
   # Drives the procedural motor with the live rear-wheel speed and throttle (the "up" key).
   update_engine: ->

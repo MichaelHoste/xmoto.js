@@ -93,6 +93,12 @@ To start web server on http://localhost:3001 :
 
 Add `?sound=false` to the URL to play without sound.
 
+The engine (`src/services/engine_sound.coffee`) and the brakes
+(`src/services/brake_sound.coffee`) are synthesized with Web Audio: the wheels
+sliding on the ground when braking make a gritty noise following the skid speed,
+and the suspensions make a low thump when they compress fast (the front diving
+when braking, landings), with a knock at the end of their travel.
+
 Don't forget to restart the coffee command if you create new COFFEE files.
 
 ### Tests
