@@ -27,6 +27,10 @@ class Moto
     @level.layers.static_level.remove(@right_wheel_sprite)
     @level.layers.static_level.remove(@left_axle_sprite)
     @level.layers.static_level.remove(@right_axle_sprite)
+    @level.layers.static_level.remove(@headlight) if @headlight
+    @level.layers.static_level.remove(@headlight_glow) if @headlight_glow
+    @level.layers.static_level.remove(@taillight) if @taillight
+    @level.layers.static_level.remove(@taillight_glow) if @taillight_glow
 
   load_assets: ->
     parts = [ Constants.body, Constants.left_wheel, Constants.right_wheel,
@@ -82,7 +86,55 @@ class Moto
       @["#{part}_sprite"] = sprite
       @level.layers.static_level.add(sprite)
 
+    @init_headlight() if !@ghost && @level.lighting.headlight_intensity() > 0
+
     @rider.init_graphics()
+
+    @init_headlight_glow() if @headlight                                                         # | glows over
+    @init_taillight() if !@ghost && @level.lighting.enabled() && Constants.lighting.taillight > 0 # / the rider
+
+  # Spot light at the front of the moto, lighting the ground ahead
+  init_headlight: ->
+    # High enough in front of the level plane for its light to hit the ground
+    # (a light close to the plane would only graze it)
+    distance   = @level.camera.view_distance()
+    @headlight = Render.spot_light(
+      height:   distance * 0.3       # pixels in front of the level plane
+      reach:    { x: 5.0, y: -1.5 }  # point lit on the plane
+      range:    distance * 1.2       # fades out before the far parallax layers
+      angle:    28
+      penumbra: 0.9
+      color:    0xFFF2D0
+    )
+    @headlight.set_label('headlight')
+    @level.layers.static_level.add(@headlight)
+
+  # Small, discreet warm glow on the headlight (additive: a darker color = a softer glow)
+  init_headlight_glow: ->
+    @headlight_glow = Render.sprite([Render.glow('120, 110, 90')], { width: 0.2, height: 0.2, blend: 'add', lit: false })
+    @headlight_glow.set_label('headlight glow')
+    @level.layers.static_level.add(@headlight_glow)
+
+  # Small red light at the rear of the moto: a glow (always) and a red light on
+  # its surroundings (lit rendering)
+  # Blinks when the rider crashes, then turns off
+  TAILLIGHT_BLINKS      = 4    # number of blinks
+  TAILLIGHT_BLINK_STEPS = 18   # physics steps per half blink (100 steps/s)
+
+  init_taillight: ->
+    # Small and a bit stretched, behind the moto: like a light trail
+    @taillight_glow = Render.sprite([Render.glow('255, 20, 10')], { width: 0.5, height: 0.32, blend: 'add', lit: false })
+    @taillight_glow.set_label('taillight glow')
+    @level.layers.static_level.add(@taillight_glow)
+
+    if @level.lighting.headlight_intensity() > 0 # same light as the headlight (strong in dark levels)
+      @taillight = Render.point_light(
+        height: 25                                  # pixels in front of the level plane
+        range:  @level.camera.view_distance() * 0.25
+        color:  0xFF2010
+      )
+      @taillight.set_label('taillight')
+      @level.layers.static_level.add(@taillight)
 
   move: (input = @level.input) ->
     moto_acceleration = Constants.moto_acceleration
@@ -306,6 +358,41 @@ class Moto
       @body_sprite.set_position(position.x, position.y)
       @body_sprite.set_rotation(part.getAngle())
       @body_sprite.set_mirror(@mirror)
+
+    if @headlight
+      angle = part.getAngle()
+      light = Math2D.rotate_point({ x: 0.55 * @mirror, y: 0.15 }, angle, part.getPosition()) # front of the body
+
+      @headlight.set_position(light.x, light.y)
+      @headlight.set_rotation(angle)
+      @headlight.set_mirror(@mirror)
+      @headlight.set_intensity(if @dead then 0 else @level.lighting.headlight_intensity())
+
+      glow = Math2D.rotate_point({ x: 0.56 * @mirror, y: 0.2 }, angle, part.getPosition()) # headlight on the front plate
+      @headlight_glow.set_position(glow.x, glow.y)
+      @headlight_glow.set_visible(visible && !@dead)
+
+    if @taillight_glow
+      angle   = part.getAngle()
+      rear    = Math2D.rotate_point({ x: -0.88 * @mirror, y: 0.1 }, angle, part.getPosition()) # just behind the rear of the body
+      shining = @taillight_on()
+
+      @taillight_glow.set_position(rear.x, rear.y)
+      @taillight_glow.set_rotation(angle)
+      @taillight_glow.set_visible(visible && shining)
+
+      if @taillight
+        @taillight.set_position(rear.x, rear.y)
+        @taillight.set_intensity(if shining then 0.6 * Constants.lighting.taillight * @level.lighting.headlight_intensity() else 0)
+
+  # On while riding; after a crash it blinks TAILLIGHT_BLINKS times, then stays off
+  # (timed with physics steps)
+  taillight_on: ->
+    return true unless @dead
+
+    @death_step ?= @level.physics.steps
+    half_blinks  = Math.floor((@level.physics.steps - @death_step) / TAILLIGHT_BLINK_STEPS)
+    half_blinks < 2 * TAILLIGHT_BLINKS && half_blinks % 2 == 1
 
   update_left_axle: (part, part_constants, visible) ->
     axle_thickness = 0.09

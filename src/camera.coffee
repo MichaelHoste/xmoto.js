@@ -7,6 +7,14 @@ class Camera
   MIN_PARALLAX = 0.05
   MAX_PARALLAX = 5.0
 
+  # Mouse orbit (depth view): hold the mouse button on the canvas and drag to
+  # turn the camera around the moto; it comes back when the button is released.
+  ORBIT_DEGREES_PER_PIXEL = 0.15
+  ORBIT_MAX_YAW           = 25 # narrow: enough to see the depth, without
+  ORBIT_MAX_PITCH         = 15 # showing the borders of the layers
+  ORBIT_RETURN_TIME       = 0.35 # seconds (time constant)
+  ORBIT_PIVOT_ANGLE       = 4    # degrees of orbit to fully pivot on the moto
+
   constructor: (level) ->
     @level   = level
     @options = level.options
@@ -29,6 +37,8 @@ class Camera
   init: ->
     if Constants.manual_scale
       @init_scroll()
+
+    @init_orbit()
 
     if Constants.debug_culling
       @culling = Render.lines('culling (window)')
@@ -84,6 +94,65 @@ class Camera
   # Called once per frame, before the elements are updated.
   update_view: ->
     @view = if @depth_enabled() then @effects.view() else null
+    @apply_orbit() if @view
+
+  # MOUSE ORBIT
+
+  init_orbit: ->
+    @orbit  = { yaw: 0, pitch: 0, dragging: false, last: null, time: null }
+    canvas  = @level.renderer.canvas
+    canvas.style.cursor = 'grab'
+
+    move = (event) =>
+      @orbit.yaw   -= (event.clientX - @orbit.last.x) * ORBIT_DEGREES_PER_PIXEL
+      @orbit.pitch += (event.clientY - @orbit.last.y) * ORBIT_DEGREES_PER_PIXEL
+      @orbit.yaw    = Math.max(-ORBIT_MAX_YAW,   Math.min(ORBIT_MAX_YAW,   @orbit.yaw))
+      @orbit.pitch  = Math.max(-ORBIT_MAX_PITCH, Math.min(ORBIT_MAX_PITCH, @orbit.pitch))
+      @orbit.last   = { x: event.clientX, y: event.clientY }
+
+    release = =>
+      @orbit.dragging     = false
+      canvas.style.cursor = 'grab'
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup',   release)
+
+    canvas.addEventListener('mousedown', (event) =>
+      return unless event.button == 0 && @depth_enabled()
+      event.preventDefault() # no text selection while dragging
+      @orbit.dragging     = true
+      @orbit.last         = { x: event.clientX, y: event.clientY }
+      canvas.style.cursor = 'grabbing'
+      window.addEventListener('mousemove', move)
+      window.addEventListener('mouseup',   release)
+    )
+
+  # Adds the orbit to the view: the camera turns around the moto (the view
+  # pivots on it as soon as the orbit starts), and smoothly comes back once
+  # the mouse button is released.
+  apply_orbit: ->
+    now   = performance.now()
+    dt    = if @orbit.time? then Math.min(0.1, (now - @orbit.time) / 1000) else 0
+    @orbit.time = now
+
+    unless @orbit.dragging
+      factor        = Math.exp(-dt / ORBIT_RETURN_TIME)
+      @orbit.yaw   *= factor
+      @orbit.pitch *= factor
+      @orbit.yaw = @orbit.pitch = 0 if Math.abs(@orbit.yaw) + Math.abs(@orbit.pitch) < 0.01
+
+    angle = Math.abs(@orbit.yaw) + Math.abs(@orbit.pitch)
+    return if angle == 0
+
+    @view.yaw   += @orbit.yaw
+    @view.pitch += @orbit.pitch
+
+    # Pivot on the moto (it can be off-center with the look-ahead): offset of the
+    # moto from the screen center, in pixels
+    moto   = @active_object().getPosition()
+    t      = @target()
+    weight = Math.min(1, angle / ORBIT_PIVOT_ANGLE)
+    @view.x += weight * (moto.x - t.x) *  @scale.x
+    @view.y += weight * (moto.y - t.y) * -@scale.y
 
   view_angles: ->
     return 0 unless @view
@@ -164,8 +233,10 @@ class Camera
         effective_scale_x = z * @scale.x + (1.0 - z) * Constants.default_scale.x
         effective_scale_y = z * @scale.y + (1.0 - z) * Constants.default_scale.y
 
-        # Real depth of the layer (and its perspective compensation)
-        depth = @depth_for_parallax(z)
+        # Real depth of the layer (and its perspective compensation), from its
+        # horizontal parallax: some levels use a much smaller vertical factor to
+        # keep a layer still vertically (ex. Green Hill: x = 0.2, y = 0.02)
+        depth = @depth_for_parallax(parallax.x)
         scale_layer.set_depth(depth.z)
         scale_layer.set_scale(effective_scale_x * depth.scale, -effective_scale_y * depth.scale)
 

@@ -178,6 +178,8 @@ class Edges
       }, {
         tint:  Render.color(color)
         alpha: color.a / 255.0
+        normal_map: Constants.lighting.normal_maps
+        lit:        !@level.layers.layer_for_block(@block).parallax # far layers: no visible relief, not worth the cost
       })
       polygon.graphics.set_label("Edge (#{@block.graphics.label})")
 

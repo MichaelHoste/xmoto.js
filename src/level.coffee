@@ -30,6 +30,7 @@ class Level
     @replacements = new Replacements(this)
     @layers       = new Layers(this)
     @sky          = new Sky(this)
+    @lighting     = new Lighting(this)
     @blocks       = new Blocks(this)
     @limits       = new Limits(this)
     @script       = new Script(this)
@@ -79,6 +80,7 @@ class Level
 
   init: ->
     @sky      .init()
+    @lighting .init()
     @layers   .init()
     @blocks   .init()
     @limits   .init()
@@ -107,6 +109,7 @@ class Level
     @update_timer() if live_player || live_replay
 
     @camera   .update_view() # before elements, that adapt to the view (sky margin, culling)
+    @lighting .update()
     @sky      .update()
     @layers   .update()
     @limits   .update()

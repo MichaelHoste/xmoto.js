@@ -7,7 +7,9 @@ $.xmoto = (level_filename, options = {}) ->
     # Release the previous level's renderer (GPU memory and WebGL context)
     window.xmoto_renderer?.destroy()
 
-    renderer = window.xmoto_renderer = await Render.create_renderer(options)
+    $.extend(Constants.lighting, options.lighting) if typeof options.lighting == 'object'
+    options.lit = Lighting.enabled(options) # lit materials
+    renderer    = window.xmoto_renderer = await Render.create_renderer(options)
 
     bind_render_to_dom(renderer, options)
     main_loop(level_filename, renderer, options)
@@ -37,6 +39,10 @@ $.xmoto = (level_filename, options = {}) ->
 
       # Merge static meshes/sprites into fewer draw calls once the level is built, see Render.optimize
       optimize: true
+
+      # Lights, relief and fog, see Constants.lighting (true, false, or an object
+      # overriding Constants.lighting, ex. { fog: 0 })
+      lighting: true
 
       # Paths
       levels_path:  '/data/Levels'  # Path where are the levels (ex. /data/Levels/l1.lvl)
