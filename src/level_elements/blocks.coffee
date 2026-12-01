@@ -106,7 +106,8 @@ class Blocks
     for block in @blocks
       if !block.no_collision
         user_data =
-          name: 'ground'
+          name:  'ground'
+          block: block
 
         # create_polygon_with_chains / create_polygon_with_rectangles / create_polygon_with_edges / create_polygon
         @level.physics.create_polygon_with_chains(block.vertices, block.position, 0, 'static', user_data, {

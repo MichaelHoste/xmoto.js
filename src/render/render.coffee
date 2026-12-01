@@ -59,6 +59,16 @@ Render =
   lines: (label) ->
     new ThreeBackend.Lines(label)
 
+  # Up to `count` particles in one draw call, set on each frame with
+  # set_particles([{ x, y (units), z (pixels), size, angle, r, g, b, alpha }])
+  # options: blend, depth ('test': hidden by 2.5D blocks in front of them)
+  particles: (images, count, options = {}) ->
+    new ThreeBackend.Particles(images, count, options)
+
+  # Main color of an image ({ r, g, b } 0..1)
+  average_color: (image) ->
+    ThreeBackend.average_color(image)
+
   # Side walls of a polygon extruded toward the back (2.5D blocks), see ThreeWalls.
   # Returns one node per part (texture).
   #

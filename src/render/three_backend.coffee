@@ -60,6 +60,33 @@ ThreeBackend =
       texture.needsUpdate = true
       texture
 
+  # Main color of an image: average of its visible pixels, weighted by their
+  # alpha ({ r, g, b } 0..1). Cached per image.
+  average_colors: new Map()
+
+  average_color: (image) ->
+    cached = @average_colors.get(image)
+    return cached if cached
+
+    canvas = document.createElement('canvas')
+    canvas.width  = 16
+    canvas.height = 16
+    context = canvas.getContext('2d', { willReadFrequently: true })
+    context.drawImage(image, 0, 0, 16, 16)
+    pixels = context.getImageData(0, 0, 16, 16).data
+
+    sum = { r: 0, g: 0, b: 0, a: 0 }
+    for i in [0...pixels.length] by 4
+      a = pixels[i + 3]
+      sum.r += pixels[i]     * a
+      sum.g += pixels[i + 1] * a
+      sum.b += pixels[i + 2] * a
+      sum.a += a
+
+    color = if sum.a > 0 then { r: sum.r / sum.a / 255, g: sum.g / sum.a / 255, b: sum.b / sum.a / 255 } else { r: 0.5, g: 0.5, b: 0.5 }
+    @average_colors.set(image, color)
+    color
+
   # Opaque copy of an image: transparent pixels take its main color (average of
   # its visible pixels, weighted by their alpha), semi-transparent ones are
   # blended over it. The image itself when it has no transparency. Cached per image.
@@ -919,6 +946,69 @@ class ThreeTiling extends ThreeNode
     @uvs.array.set([left, bottom,  right, bottom,  right, top,  left, top])
     @uvs.needsUpdate = true
 
+# Up to `count` particles (textured quads) in one draw call. Their positions,
+# sizes and colors are set on each frame with set_particles.
+class ThreeParticles extends ThreeNode
+
+  constructor: (images, count, options) ->
+    super()
+    @count   = count
+    texture  = ThreeBackend.texture(images[0])
+
+    @positions = new THREE.BufferAttribute(new Float32Array(count * 4 * 3), 3)
+    @colors    = new THREE.BufferAttribute(new Float32Array(count * 4 * 4), 4)
+    @positions.setUsage(THREE.DynamicDrawUsage)
+    @colors.setUsage(THREE.DynamicDrawUsage)
+
+    uvs     = new Float32Array(count * 4 * 2)
+    indices = new Uint32Array(count * 6)
+    for i in [0...count]
+      uvs.set([0, 1, 1, 1, 1, 0, 0, 0], i * 8)
+      indices.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6) # counter-clockwise
+
+    buffer = new THREE.BufferGeometry()
+    buffer.setAttribute('position', @positions)
+    buffer.setAttribute('color',    @colors)
+    buffer.setAttribute('uv',       new THREE.BufferAttribute(uvs, 2))
+    buffer.setAttribute('normal',   ThreeBackend.normals(count * 4))
+    buffer.setIndex(new THREE.BufferAttribute(indices, 1))
+    buffer.setDrawRange(0, 0)
+
+    @material = ThreeBackend.material(texture, { blend: options.blend, vertex_colors: true, lit: options.lit, depth: options.depth })
+    @object   = new THREE.Mesh(buffer, @material)
+    @object.frustumCulled = false # moving: no bounding sphere
+    @object.userData.node = this
+
+  # particles: [{ x, y (units), z (pixels), size (units), angle, r, g, b (0..1), alpha }]
+  set_particles: (particles) ->
+    n         = Math.min(@count, particles.length)
+    positions = @positions.array
+    colors    = @colors.array
+
+    for i in [0...n]
+      p    = particles[i]
+      half = p.size / 2
+      cos  = Math.cos(p.angle) * half
+      sin  = Math.sin(p.angle) * half
+      for [cx, cy], k in [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+        j = (i * 4 + k) * 3
+        positions[j]     = p.x + cx * cos - cy * sin
+        positions[j + 1] = p.y + cx * sin + cy * cos
+        positions[j + 2] = p.z
+        c = (i * 4 + k) * 4
+        colors[c]     = p.r * p.alpha # premultiplied
+        colors[c + 1] = p.g * p.alpha
+        colors[c + 2] = p.b * p.alpha
+        colors[c + 3] = p.alpha
+
+    @positions.clearUpdateRanges()
+    @colors.clearUpdateRanges()
+    @positions.addUpdateRange(0, n * 12)
+    @colors.addUpdateRange(0, n * 16)
+    @positions.needsUpdate = true
+    @colors.needsUpdate    = true
+    @object.geometry.setDrawRange(0, n * 6)
+
 class ThreeLines extends ThreeNode
 
   # Debug rectangles, rebuilt on each frame (clear, rect..., stroke/fill).
@@ -1017,3 +1107,4 @@ ThreeBackend.Sprite = ThreeSprite
 ThreeBackend.Mesh   = ThreeMesh
 ThreeBackend.Tiling = ThreeTiling
 ThreeBackend.Lines  = ThreeLines
+ThreeBackend.Particles = ThreeParticles

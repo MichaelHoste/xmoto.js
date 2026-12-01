@@ -86,6 +86,7 @@ class Level
     @limits   .init()
     @entities .init()
     @sounds   .init()
+    @particles.init() # (drawn behind the moto)
     @moto     .init()
     @ghosts   .init()
     @physics  .init()
