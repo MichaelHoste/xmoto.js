@@ -168,6 +168,7 @@ class Blocks
     uv_scale = block.usetexture.scale * 64.0 / images[0].width # same as the front
 
     parts = block.edges.wall_parts(pixels_per_unit)
+    parts.push(@borrowed_wall_parts(block, parts, pixels_per_unit)...)
     parts.push(
       images:      images
       uv_scale:    uv_scale
@@ -178,6 +179,71 @@ class Blocks
     part.depth = 'wall' for part in parts when @occluder(block, part.alpha ? 1)
 
     Render.walls(contour, Constants.extrude.depth, parts)
+
+  # Edges drawn by other blocks of the level plane: some levels draw the grass of
+  # the ground as a separate block (ex. in a front layer moving with the level,
+  # l7388) instead of an edge of the ground. A segment of a block without its own
+  # edge uses such an edge for its wall when the edge follows the segment (within
+  # BORROW_DISTANCE) and goes into the block.
+  BORROW_DISTANCE = 0.1 # units
+
+  borrowed_wall_parts: (block, parts, pixels_per_unit) ->
+    covered = new Set()
+    covered.add(Number(i)) for i of part.segments for part in parts
+
+    margin     = BORROW_DISTANCE
+    candidates = (edge for edge in @plane_edges() when edge.block != block &&
+      edge.min_x - margin <= block.aabb.upperBound.x && edge.max_x + margin >= block.aabb.lowerBound.x &&
+      edge.min_y - margin <= block.aabb.upperBound.y && edge.max_y + margin >= block.aabb.lowerBound.y)
+    return [] unless candidates.length
+
+    borrowed = new Map() # edge => part
+    count    = block.vertices.length
+    for i in [0...count] when !covered.has(i)
+      a = { x: block.vertices[i].absolute_x,               y: block.vertices[i].absolute_y }
+      b = { x: block.vertices[(i + 1) % count].absolute_x, y: block.vertices[(i + 1) % count].absolute_y }
+      m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+
+      for edge in candidates
+        pa = @project_on(edge.surface, a); continue if pa.distance > BORROW_DISTANCE
+        pb = @project_on(edge.surface, b); continue if pb.distance > BORROW_DISTANCE
+        pm = @project_on(edge.surface, m); continue if pm.distance > BORROW_DISTANCE
+        continue unless block.edges.inside_block(m.x, m.y - edge.polygon.theme.depth / 2) # the edge goes into this block
+
+        borrowed.set(edge, edge.block.edges.wall_part(edge.polygon, {}, pixels_per_unit)) unless borrowed.has(edge)
+        borrowed.get(edge).segments[i] = [pa.u, pb.u]
+        break
+
+    Array.from(borrowed.values())
+
+  # Edges of the blocks of the level plane (static layers and layers moving
+  # with the level): [{ block, polygon, surface, min_x, max_x, min_y, max_y }]
+  plane_edges: ->
+    @_plane_edges ?= do =>
+      edges = []
+      for block in @blocks
+        layer = if block.position.islayer && block.position.layerid != undefined then @level.layers.list[block.position.layerid] else null
+        continue if layer && !(layer.x == 1 && layer.y == 1)
+
+        for polygon in block.edges.polygons
+          surface = block.edges.surface(polygon)
+          xs      = (p.x for p in surface)
+          ys      = (p.y for p in surface)
+          edges.push({ block: block, polygon: polygon, surface: surface, min_x: Math.min(xs...), max_x: Math.max(xs...), min_y: Math.min(ys...), max_y: Math.max(ys...) })
+      edges
+
+  # Closest point of a polyline [{ x, y, u }]: { distance, u }
+  project_on: (polyline, point) ->
+    best = { distance: Infinity, u: 0 }
+    for k in [0...polyline.length - 1]
+      p  = polyline[k]
+      q  = polyline[k + 1]
+      dx = q.x - p.x
+      dy = q.y - p.y
+      t  = Math.max(0, Math.min(1, ((point.x - p.x) * dx + (point.y - p.y) * dy) / ((dx * dx + dy * dy) || 1)))
+      distance = Math.hypot(p.x + dx * t - point.x, p.y + dy * t - point.y)
+      best = { distance: distance, u: p.u + (q.u - p.u) * t } if distance < best.distance
+    best
 
   # Every block (static or animated) is rendered as a Mesh (faster!).
   # Animated blocks switch between frame textures

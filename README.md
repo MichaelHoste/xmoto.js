@@ -168,9 +168,16 @@ widen the field of view with speed. Their strength can be changed (or set to 0)
 with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
 in debug mode. They are disabled in the visual tests.
 
+The camera zooms out with the speed (50% at most) and the zoom is reset on
+restart; the mouse wheel zoom only works in debug mode. In fullscreen, the
+camera shows 1.5x more of the level than in the window
+(`Constants.fullscreen_zoom_out`, see `Level.scale_for_size`).
+
 Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
 `THREE.ExtrudeGeometry` go back from each block (60 px), so turning the camera
-shows their thickness (top of the ground, sides of the platforms). Their front
+shows their thickness (top of the ground, sides of the platforms). Walls under an edge use the edge texture, also when the edge belongs to
+another block that follows the side of the block (some levels draw the grass as
+a separate block in a layer moving with the level). Their front
 edge is shaded like a rounded edge (16 px). The walls are
 drawn before every front face, and far parallax layers stay flat. The moto and
 the sprites stand inside that thickness: the moto (and strawberries, wreckers,
@@ -183,8 +190,9 @@ order). Edges sticking out of their block (grass hanging under a platform or
 on a steep side) hide them too, with an invisible copy that writes the depth of
 their opaque pixels only (their soft borders don't change). A soft shadow lies under each wheel on the top of the ground, and fades
 out when the wheel leaves it. Background blocks (`background="true"`) stand
-100 px further back (`extrude.background`), with a compensating scale so they
-look the same at rest, and separate from the ground when the camera turns. Disable it in
+just behind the blocks (`extrude.background`, overlapping their back a little so
+no gap shows where they touch), with a compensating scale so they look the same
+at rest, and separate from the ground when the camera turns. Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
 The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):
