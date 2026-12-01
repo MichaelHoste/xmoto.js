@@ -98,6 +98,8 @@ class Blocks
     for block in @blocks
       block.edges.init()
 
+    @init_walls()
+
   init_physics: ->
     ground = Constants.ground
 
@@ -128,6 +130,55 @@ class Blocks
 
       @level.layers.layer_for_block(block).add(block.graphics)
 
+  # 2.5D walls (after the edges are parsed: walls under an edge use its texture)
+  init_walls: ->
+    for block in @blocks when @extruded(block)
+      block.walls = @build_walls(block)
+      for walls in block.walls
+        walls.set_label("#{block.id} (walls)")
+        @level.layers.walls.add(walls)
+
+  # 2.5D: blocks of the level plane (not far parallax layers) get side walls
+  # going back, seen when the camera turns (and near the screen borders)
+  extruded: (block) ->
+    @extrusion_enabled() && !@level.layers.layer_for_block(block).parallax
+
+  extrusion_enabled: ->
+    @level.options.extrude != false && Constants.extrude.enabled && Constants.depth
+
+  # Opaque blocks of the level hide the moto and sprites standing inside the
+  # thickness (ex. the bottom of the wheels when the camera looks from below).
+  # Not background blocks: they stay behind the moto.
+  occluder: (block, alpha) ->
+    alpha == 1 && @extruded(block) && @level.layers.occlusion() &&
+      @level.layers.layer_for_block(block) == @level.layers.static_level
+
+  # Walls under an edge use the edge texture, the others the block texture
+  build_walls: (block) ->
+    texture_names   = if block.frames_count then block.texture_names else [block.texture_name]
+    images          = (@assets.get(name) for name in texture_names)
+    pixels_per_unit = Constants.default_scale.x
+
+    contour = new Float32Array(block.vertices.length * 2)
+    for vertex, i in block.vertices
+      contour[i * 2]     = vertex.absolute_x
+      contour[i * 2 + 1] = vertex.absolute_y
+
+    color    = block.usetexture.color
+    uv_scale = block.usetexture.scale * 64.0 / images[0].width # same as the front
+
+    parts = block.edges.wall_parts(pixels_per_unit)
+    parts.push(
+      images:      images
+      uv_scale:    uv_scale
+      v_per_pixel: uv_scale / pixels_per_unit
+      tint:        Render.color(color)
+      alpha:       color.a / 255.0
+    )
+    part.depth = 'wall' for part in parts when @occluder(block, part.alpha ? 1)
+
+    Render.walls(contour, Constants.extrude.depth, parts)
+
   # Every block (static or animated) is rendered as a Mesh (faster!).
   # Animated blocks switch between frame textures
   build_mesh: (block) ->
@@ -155,6 +206,7 @@ class Blocks
       alpha: color.a / 255.0
       normal_map: Constants.lighting.normal_maps
       lit:        !@level.layers.layer_for_block(block).parallax # far layers: no visible relief, not worth the cost
+      depth:      'front' if @occluder(block, color.a / 255.0)
     })
 
   # One Graphic is created in each block layer (parallax or static)
@@ -180,10 +232,12 @@ class Blocks
 
       for block in @blocks
         block.graphics.set_visible(@visible(block))
+        walls.set_visible(block.graphics.is_visible()) for walls in block.walls ? []
         block.edges.update()
 
         if block.frames_count && block.graphics.is_visible()
           @update_animation(block, now)
+          walls.set_frame(block.graphics.frame) for walls in block.walls ? [] when walls.textures.length > 1
 
     if Constants.debug_culling
       @draw_debug_culling()

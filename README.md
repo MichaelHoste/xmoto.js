@@ -91,6 +91,8 @@ To start web server on http://localhost:3001 :
 
     node server.js
 
+Add `?sound=false` to the URL to play without sound.
+
 Don't forget to restart the coffee command if you create new COFFEE files.
 
 ### Tests
@@ -165,6 +167,19 @@ on hard landings and crashes, tilt it a few degrees with the moto velocity and
 widen the field of view with speed. Their strength can be changed (or set to 0)
 with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
 in debug mode. They are disabled in the visual tests.
+
+Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
+`THREE.ExtrudeGeometry` go back from each block (40 px), so turning the camera
+shows their thickness (top of the ground, sides of the platforms). The walls are
+drawn before every front face, and far parallax layers stay flat. The moto and
+the sprites stand inside that thickness: the moto (and strawberries, wreckers,
+...) in the middle, background sprites further back, foreground sprites closer
+to the front (`extrude.entities=false` keeps them on the front plane). Blocks of
+the level hide what stands behind them (ex. the bottom of the wheels seen from
+below): their walls and front faces write the depth buffer, and the moto and
+sprites test it (`ThreeBackend.DEPTH_MODES`, everything else keeps the draw
+order). Disable it in
+debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
 The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):
 

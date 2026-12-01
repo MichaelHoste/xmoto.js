@@ -46,6 +46,11 @@ class Constants
     taillight:   1.0  # red glow and light at the rear of the moto (0 = off)
     fog:         1.0  # fog on far parallax layers, depth view only (0 = off)
 
+  @extrude =        # 2.5D blocks, depth view only (see Blocks.build_walls)
+    enabled: true
+    depth:   40      # thickness of the blocks (pixels at the default zoom)
+    entities: true   # moto and sprites inside the thickness (see Layers.entity_depth)
+
   @camera_effects = # depth only (see camera_effects.coffee)
     enabled:   true
     shake:     1.0  # strength of the shakes on hard landings and crashes (0 = off)

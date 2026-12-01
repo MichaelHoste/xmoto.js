@@ -48,6 +48,7 @@ class Layers
 
   # Static level layers
   init_static_layers: ->
+    @walls             = Render.group('walls')      # side walls of 2.5D blocks: behind every front face
     @static_background = Render.group('background') # entity.z < 0 or blocks with background="true"
     @static_level      = Render.group('level')      # entity.z = 0 or blocks with classic blocks
     @static_foreground = Render.group('foreground') # entity.z > 0 or blocks with islayer="true" and no layerid
@@ -86,6 +87,7 @@ class Layers
 
     @level.stage.add(@scale_layer)
     @scale_layer.add(@translate_layer)
+    @translate_layer.add(@walls)
     @translate_layer.add(@static_background)
     @translate_layer.add(@static_level)
     @translate_layer.add(@static_foreground)
@@ -104,5 +106,21 @@ class Layers
         @static_foreground
     else
       @static_level
+
+  # 2.5D blocks: depth (pixels, negative = behind the level plane) of the moto
+  # and of the sprites of entities, inside the thickness of the blocks. The moto
+  # and z = 0 entities (strawberries, wreckers, ...) are in the middle, background
+  # entities (z < 0) further back and foreground ones (z > 0) closer to the front,
+  # so turning the camera shows them on the top of the ground, around the moto.
+  ENTITY_DEPTHS = { background: 0.85, level: 0.5, foreground: 0.15 } # fraction of the thickness
+
+  entity_depth: (z = 0) ->
+    return 0 unless @occlusion()
+    fraction = if z < 0 then ENTITY_DEPTHS.background else if z > 0 then ENTITY_DEPTHS.foreground else ENTITY_DEPTHS.level
+    -fraction * Constants.extrude.depth
+
+  # Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them
+  occlusion: ->
+    !!(Constants.extrude.entities && @level.blocks.extrusion_enabled())
 
   update: ->

@@ -71,16 +71,16 @@ function installDeterminism() {
 
 // Load a level in test/level_loader.html and wait until it is initialized.
 // Resolves with the list of errors (uncaught exceptions / rejections).
-// Camera effects (shake, tilt...) and lighting are off by default: screenshots
+// Camera effects (shake, tilt...), lighting and 2.5D blocks are off by default: screenshots
 // are compared with the reference rendering at rest. VISUAL_LIGHTING can enable
 // lighting with overrides, ex. '{"normal_maps":0,"headlight":0,"taillight":0,"fog":0}' (lit
 // materials without relief must look like the references).
 const DEFAULT_LIGHTING = process.env.VISUAL_LIGHTING ? JSON.parse(process.env.VISUAL_LIGHTING) : false;
 
-async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout = 30000, camera_effects = false, optimize = true, lighting = DEFAULT_LIGHTING } = {}) {
+async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout = 30000, camera_effects = false, optimize = true, lighting = DEFAULT_LIGHTING, extrude = false } = {}) {
   await page.goto('/test/level_loader.html', { waitUntil: 'load' });
 
-  return page.evaluate(([level, width, height, timeout, camera_effects, optimize, lighting]) => new Promise((resolve) => {
+  return page.evaluate(([level, width, height, timeout, camera_effects, optimize, lighting, extrude]) => new Promise((resolve) => {
     const errors = [];
     window.addEventListener('error', (e) => errors.push(e.message || String(e)));
     window.addEventListener('unhandledrejection', (e) => errors.push('unhandledrejection: ' + ((e.reason && e.reason.message) || e.reason)));
@@ -89,7 +89,7 @@ async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout 
     loading.style.display = 'block'; // the game hides it once the level is initialized
 
     try {
-      $.xmoto(level, { width, height, playable: true, camera_effects, optimize, lighting });
+      $.xmoto(level, { width, height, playable: true, camera_effects, optimize, lighting, extrude });
     } catch (e) {
       errors.push('throw: ' + (e.message || e));
     }
@@ -103,7 +103,7 @@ async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout 
         resolve({ errors });
       }
     }, 20);
-  }), [level, width, height, timeout, camera_effects, optimize, lighting]);
+  }), [level, width, height, timeout, camera_effects, optimize, lighting, extrude]);
 }
 
 // Draw one frame at the given clock time (ms). Physics runs 100 steps/s, so

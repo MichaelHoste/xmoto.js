@@ -8,6 +8,7 @@ $.xmoto = (level_filename, options = {}) ->
     window.xmoto_renderer?.destroy()
 
     $.extend(Constants.lighting, options.lighting) if typeof options.lighting == 'object'
+    SoundPlayer.set_muted(!options.sound)
     options.lit = Lighting.enabled(options) # lit materials
     renderer    = window.xmoto_renderer = await Render.create_renderer(options)
 
@@ -37,8 +38,14 @@ $.xmoto = (level_filename, options = {}) ->
       # Camera effects (shake, tilt, speed field of view), see Constants.camera_effects
       camera_effects: true
 
+      # Sounds and engine, can also be set with ?sound=false in the URL
+      sound: $.url().param('sound') != 'false'
+
       # Merge static meshes/sprites into fewer draw calls once the level is built, see Render.optimize
       optimize: true
+
+      # 2.5D blocks with side walls, see Constants.extrude
+      extrude: true
 
       # Lights, relief and fog, see Constants.lighting (true, false, or an object
       # overriding Constants.lighting, ex. { fog: 0 })

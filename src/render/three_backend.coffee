@@ -60,10 +60,50 @@ ThreeBackend =
       texture.needsUpdate = true
       texture
 
+  # Opaque copy of an image: transparent pixels take its main color (average of
+  # its visible pixels, weighted by their alpha), semi-transparent ones are
+  # blended over it. The image itself when it has no transparency. Cached per image.
+  opaque_images: new Map()
+
+  opaque: (image) ->
+    cached = @opaque_images.get(image)
+    return cached if cached
+
+    width  = image.width
+    height = image.height
+    canvas = document.createElement('canvas')
+    canvas.width  = width
+    canvas.height = height
+    context = canvas.getContext('2d', { willReadFrequently: true })
+    context.drawImage(image, 0, 0)
+    pixels = context.getImageData(0, 0, width, height).data
+
+    sum = { r: 0, g: 0, b: 0, a: 0 }
+    transparent = false
+    for i in [0...pixels.length] by 4
+      a = pixels[i + 3]
+      transparent ||= a < 255
+      sum.r += pixels[i]     * a
+      sum.g += pixels[i + 1] * a
+      sum.b += pixels[i + 2] * a
+      sum.a += a
+
+    result = image
+    if transparent && sum.a > 0
+      color = [sum.r / sum.a, sum.g / sum.a, sum.b / sum.a].map(Math.round).join(', ')
+      context.globalCompositeOperation = 'destination-over' # behind the image
+      context.fillStyle = "rgb(#{color})"
+      context.fillRect(0, 0, width, height)
+      result = canvas
+
+    @opaque_images.set(image, result)
+    result
+
   # options: tint (0xRRGGBB), alpha (0..1), blend ('normal' or 'add'),
   #          vertex_colors (tint and alpha come from a premultiplied rgba "color" attribute),
   #          unlit (never lit nor fogged: sky), lit (false: not lit but fogged),
-  #          normal_map (texture, lit materials only)
+  #          normal_map (texture, lit materials only),
+  #          depth (occlusion of 2.5D blocks, see DEPTH_MODES)
   material: (texture, options = {}) ->
     lit = ThreeBackend.lit && !options.unlit && options.lit != false
 
@@ -91,7 +131,21 @@ ThreeBackend =
     ThreeBackend.premultiplied_fog(material, options.blend == 'add') if material.fog
 
     ThreeBackend.set_tint(material, options.tint ? 0xFFFFFF, options.alpha ? 1)
+    Object.assign(material, @DEPTH_MODES[options.depth]) if options.depth
     material
+
+  # Draw order is the scene order (no depth test), except for the occlusion of
+  # what stands inside 2.5D blocks (moto, sprites), hidden by the blocks in
+  # front of it when the camera turns:
+  #  - 'front': front faces of the blocks, always drawn (draw order) and
+  #             writing their depth
+  #  - 'wall':  side walls, drawn before the front faces: hidden by nearer
+  #             walls and writing their depth
+  #  - 'test':  hidden by what was written before (doesn't write)
+  DEPTH_MODES:
+    front: { depthTest: true, depthWrite: true,  depthFunc: THREE.AlwaysDepth }
+    wall:  { depthTest: true, depthWrite: true,  depthFunc: THREE.LessEqualDepth }
+    test:  { depthTest: true, depthWrite: false, depthFunc: THREE.LessEqualDepth }
 
   # LIGHTING
   #
@@ -236,14 +290,14 @@ ThreeBackend =
 
     for node in nodes
       node.object.parent = null
-      node.object.geometry.dispose() if node instanceof ThreeMesh # (sprites share the unit quad)
+      node.object.geometry.dispose() unless node instanceof ThreeSprite # (sprites share the unit quad)
       node.merged_into = merged
 
     merged
 
   # Nodes with the same key look the same
   merge_key: (textures, options) ->
-    [(texture.uuid for texture in textures).join(','), options.blend || 'normal', !!options.vertex_colors, options.normal_map?.uuid].join('|')
+    [(texture.uuid for texture in textures).join(','), options.blend || 'normal', !!options.vertex_colors, options.normal_map?.uuid, options.depth].join('|')
 
   # Every surface is flat and faces the camera: normal (0, 0, 1) for lit
   # materials. Triangles must face the camera too (counter-clockwise), else
@@ -335,8 +389,9 @@ class ThreeRenderer
     distance = (@height / 2) / Math.tan(view.fov / 2 * radians)
     aspect   = @width / @height
 
-    # Depth test is disabled (draw order = scene order), so a huge far plane costs
-    # nothing and keeps the farthest layers (sky) visible with oblique views.
+    # Depth test is disabled (draw order = scene order, except in 2.5D blocks,
+    # see DEPTH_MODES), so a huge far plane costs nothing and keeps the farthest
+    # layers (sky) visible with oblique views.
     if camera.fov != view.fov || camera.aspect != aspect || camera.far != distance * 1000
       camera.fov    = view.fov
       camera.aspect = aspect
@@ -382,6 +437,10 @@ class ThreeNode
   # Distance from the screen plane in pixels (positive = toward the camera)
   set_depth: (z) ->
     @object.position.z = z
+
+  # Occlusion by 2.5D blocks, see ThreeBackend.DEPTH_MODES (nodes with a material)
+  set_depth_mode: (mode) ->
+    Object.assign(@material, ThreeBackend.DEPTH_MODES[mode]) if @material
 
   # When the node is merged (see ThreeBackend.optimize), its object is no longer
   # drawn but keeps its logical visibility, forwarded to the merged mesh.
@@ -434,14 +493,14 @@ class ThreeSprite extends ThreeNode
     @anchor_x = options.anchor_x ? 0.5
     @anchor_y = options.anchor_y ? 0.5
 
-    @material = ThreeBackend.material(@textures[0], { blend: options.blend, lit: options.lit })
+    @material = ThreeBackend.material(@textures[0], { blend: options.blend, lit: options.lit, depth: options.depth })
     @quad     = new THREE.Mesh(ThreeBackend.unit_quad(), @material)
 
     @object = new THREE.Group()
     @object.add(@quad)
     @object.userData.node = this
 
-    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend }) if options.static
+    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, depth: options.depth }) if options.static
 
     @set_size(options.width ? images[0].width, options.height ? images[0].height)
 
@@ -513,12 +572,12 @@ class ThreeMesh extends ThreeNode
     # options.normal_map: strength of the relief (0 = none)
     normal_map = ThreeBackend.normal_map(images[0]) if ThreeBackend.lit && options.lit != false && options.normal_map > 0 && images.length == 1
 
-    @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true, normal_map: normal_map, normal_scale: options.normal_map, lit: options.lit })
+    @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true, normal_map: normal_map, normal_scale: options.normal_map, lit: options.lit, depth: options.depth })
     @object   = new THREE.Mesh(buffer, @material)
     @object.userData.node = this
 
     # Meshes never move: they can always be merged (see ThreeBackend.optimize)
-    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true, normal_map: normal_map })
+    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true, normal_map: normal_map, depth: options.depth })
 
   set_frame: (frame) ->
     if frame != @frame
@@ -529,6 +588,103 @@ class ThreeMesh extends ThreeNode
   merge_data: ->
     geometry = @object.geometry
     { positions: geometry.attributes.position.array, uvs: geometry.attributes.uv.array, colors: geometry.attributes.color.array, indices: geometry.index.array }
+
+# Side walls of extruded polygons (2.5D blocks), going back from the level
+# plane (z = 0) to z = -depth (pixels). Built with THREE.ExtrudeGeometry: only
+# its side walls are kept (the front of a block is its usual mesh), and each
+# wall is matched with the polygon segment it comes from, so that each segment
+# can have its own texture (block texture, or the edge texture of the segment).
+ThreeExtrusion =
+
+  # Side walls of the polygon: { positions, normals, walls: [{ start, segment }] }
+  # (6 vertices per wall, starting at `start`; segment i goes from vertex i to i + 1)
+  build: (contour, depth) ->
+    count  = contour.length / 2
+    points = (new THREE.Vector2(contour[i * 2], contour[i * 2 + 1]) for i in [0...count])
+
+    extruded = new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: depth, steps: 1, bevelEnabled: false })
+    extruded.translate(0, 0, -depth)
+
+    group     = extruded.groups[1] # [0]: front and back caps, [1]: side walls
+    positions = extruded.attributes.position.array.slice(group.start * 3, (group.start + group.count) * 3)
+    normals   = extruded.attributes.normal.array.slice(group.start * 3, (group.start + group.count) * 3)
+    extruded.dispose()
+
+    # Segments by their two ends (THREE may reverse the contour or skip duplicate points)
+    key      = (x, y) -> "#{Math.round(x * 1e4)},#{Math.round(y * 1e4)}"
+    segments = {}
+    for i in [0...count]
+      j = (i + 1) % count
+      segments[key(contour[i * 2], contour[i * 2 + 1]) + '|' + key(contour[j * 2], contour[j * 2 + 1])] = i
+      segments[key(contour[j * 2], contour[j * 2 + 1]) + '|' + key(contour[i * 2], contour[i * 2 + 1])] = i
+
+    walls = []
+    for start in [0...positions.length / 3] by 6
+      front = [] # the 2 ends of the wall on the level plane
+      for v in [start...start + 6] when Math.abs(positions[v * 3 + 2]) < 1e-6
+        k = key(positions[v * 3], positions[v * 3 + 1])
+        front.push(k) unless k in front
+      segment = if front.length == 2 then segments[front[0] + '|' + front[1]] else undefined
+      walls.push({ start: start, segment: segment ? -1 })
+
+    { positions: positions, normals: normals, walls: walls }
+
+class ThreeWalls extends ThreeNode
+
+  WALL_SHADE = 0.7 # walls are a bit darker than the front, even without lighting
+
+  # extrusion: from ThreeExtrusion.build, walls: the walls of this mesh
+  # uv(wall, x, y, z): uv of a vertex, options: tint, alpha, blend.
+  # Walls are solid: transparent parts of the texture (grass blades of an edge)
+  # take the main color of the texture.
+  constructor: (images, extrusion, walls, uv, options) ->
+    super()
+    @textures = (ThreeBackend.texture(ThreeBackend.opaque(image), true) for image in images)
+    @frame    = 0
+
+    count     = walls.length * 6
+    positions = new Float32Array(count * 3)
+    normals   = new Float32Array(count * 3)
+    uvs       = new Float32Array(count * 2)
+
+    for wall, w in walls
+      positions.set(extrusion.positions.subarray(wall.start * 3, (wall.start + 6) * 3), w * 18)
+      normals.set(  extrusion.normals.subarray(  wall.start * 3, (wall.start + 6) * 3), w * 18)
+      for v in [0...6]
+        i = (w * 6 + v) * 3
+        [uvs[(w * 6 + v) * 2], uvs[(w * 6 + v) * 2 + 1]] = uv(wall, positions[i], positions[i + 1], positions[i + 2])
+
+    alpha  = options.alpha ? 1
+    tint   = new THREE.Color(options.tint ? 0xFFFFFF).multiplyScalar(alpha * WALL_SHADE)
+    colors = new Float32Array(count * 4)
+    for i in [0...count]
+      colors[i * 4]     = tint.r
+      colors[i * 4 + 1] = tint.g
+      colors[i * 4 + 2] = tint.b
+      colors[i * 4 + 3] = alpha
+
+    buffer = new THREE.BufferGeometry()
+    buffer.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    buffer.setAttribute('normal',   new THREE.BufferAttribute(normals, 3))
+    buffer.setAttribute('uv',       new THREE.BufferAttribute(uvs, 2))
+    buffer.setAttribute('color',    new THREE.BufferAttribute(colors, 4))
+    buffer.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: count }, (_, i) -> i), 1))
+
+    @material = ThreeBackend.material(@textures[0], { blend: options.blend, vertex_colors: true, depth: options.depth })
+    @object   = new THREE.Mesh(buffer, @material)
+    @object.userData.node = this
+
+    @merge_key = ThreeBackend.merge_key(@textures, { blend: options.blend, vertex_colors: true, depth: options.depth }) + '|walls'
+
+  set_frame: (frame) ->
+    if frame != @frame
+      @frame        = frame
+      @material.map = @textures[frame]
+      @merged_into?.set_frame(frame)
+
+  merge_data: ->
+    geometry = @object.geometry
+    { positions: geometry.attributes.position.array, uvs: geometry.attributes.uv.array, colors: geometry.attributes.color.array, normals: geometry.attributes.normal.array, indices: geometry.index.array }
 
 # One mesh made of several sprites/meshes with the same merge key, consecutive
 # in draw order. The merged nodes stay usable by the game but are no longer
@@ -580,7 +736,11 @@ class ThreeMergedMesh extends ThreeNode
     buffer.setAttribute('position', @positions)
     buffer.setAttribute('uv',       new THREE.BufferAttribute(uvs, 2))
     buffer.setAttribute('color',    new THREE.BufferAttribute(colors, 4)) if colors
-    buffer.setAttribute('normal',   ThreeBackend.normals(vertices))
+    normals = ThreeBackend.normals(vertices) # (0, 0, 1) unless the members have their own (walls)
+    for data, i in datas when data.normals
+      normals.array.set(data.normals, @ranges.get(members[i]).start * 3)
+
+    buffer.setAttribute('normal',   normals)
     buffer.setIndex(new THREE.BufferAttribute(index, 1))
     buffer.computeBoundingSphere() # with every member visible (collapsed ones stay inside)
 
@@ -779,6 +939,8 @@ class ThreePointLight extends ThreeNode
 
 ThreeBackend.Group  = ThreeGroup
 ThreeBackend.PointLight = ThreePointLight
+ThreeBackend.Walls     = ThreeWalls
+ThreeBackend.Extrusion = ThreeExtrusion
 ThreeBackend.SpotLight = ThreeSpotLight
 ThreeBackend.Sprite = ThreeSprite
 ThreeBackend.Mesh   = ThreeMesh

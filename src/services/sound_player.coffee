@@ -6,6 +6,14 @@ class SoundPlayer
   # Sound graph for each play:  buffer source -> gain (volume) -> stereo panner -> speakers
 
   @buffers: {} # name => AudioBuffer (kept between levels)
+  @muted:   false
+
+  # Mute/unmute everything (sound effects and engine): the shared context is
+  # suspended while muted, and user gestures don't resume it.
+  @set_muted: (muted) ->
+    @muted = muted
+    ctx    = @context()
+    if muted then ctx.suspend() else ctx.resume()
 
   # A single shared AudioContext across every level/game, so we don't leak a
   # context per `.xmoto()` load (Level has no destroy path).
@@ -19,7 +27,7 @@ class SoundPlayer
   # Autoplay policy: the context starts "suspended" until the first user gesture.
   @unlock_on_user_gesture: (ctx) ->
     unlock = ->
-      ctx.resume() if ctx.state == 'suspended'
+      ctx.resume() if ctx.state == 'suspended' && !SoundPlayer.muted
 
     document.addEventListener('keydown',     unlock)
     document.addEventListener('pointerdown', unlock)
@@ -43,7 +51,7 @@ class SoundPlayer
   #   pan:   -1..1  (-1 = left, 1 = right, default 0)
   @play: (name, options = {}) ->
     buffer = @buffers[name]
-    return unless buffer
+    return unless buffer && !@muted
 
     ctx = @context()
 

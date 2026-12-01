@@ -60,7 +60,7 @@ class Rider
       sprite.set_label(part)
 
       @["#{part}_sprite"] = sprite
-      @level.layers.static_level.add(sprite)
+      @moto.add_node(sprite)
 
   position: ->
     @moto.body.getPosition()

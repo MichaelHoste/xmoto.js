@@ -84,7 +84,7 @@ class Moto
       sprite.set_label(part)
 
       @["#{part}_sprite"] = sprite
-      @level.layers.static_level.add(sprite)
+      @add_node(sprite)
 
     @init_headlight() if !@ghost && @level.lighting.headlight_intensity() > 0
 
@@ -92,6 +92,13 @@ class Moto
 
     @init_headlight_glow() if @headlight                                                         # | glows over
     @init_taillight() if !@ghost && @level.lighting.enabled() && Constants.lighting.taillight > 0 # / the rider
+
+  # Moto sprites and lights: in the level, inside the thickness of 2.5D blocks
+  # (hidden by the blocks in front of them)
+  add_node: (node) ->
+    node.set_depth(@level.layers.entity_depth(0))
+    node.set_depth_mode('test') if @level.layers.occlusion()
+    @level.layers.static_level.add(node)
 
   # Spot light at the front of the moto, lighting the ground ahead
   init_headlight: ->
@@ -107,13 +114,13 @@ class Moto
       color:    0xFFF2D0
     )
     @headlight.set_label('headlight')
-    @level.layers.static_level.add(@headlight)
+    @add_node(@headlight)
 
   # Small, discreet warm glow on the headlight (additive: a darker color = a softer glow)
   init_headlight_glow: ->
     @headlight_glow = Render.sprite([Render.glow('120, 110, 90')], { width: 0.2, height: 0.2, blend: 'add', lit: false })
     @headlight_glow.set_label('headlight glow')
-    @level.layers.static_level.add(@headlight_glow)
+    @add_node(@headlight_glow)
 
   # Small red light at the rear of the moto: a glow (always) and a red light on
   # its surroundings (lit rendering)
@@ -125,7 +132,7 @@ class Moto
     # Small and a bit stretched, behind the moto: like a light trail
     @taillight_glow = Render.sprite([Render.glow('255, 20, 10')], { width: 0.5, height: 0.32, blend: 'add', lit: false })
     @taillight_glow.set_label('taillight glow')
-    @level.layers.static_level.add(@taillight_glow)
+    @add_node(@taillight_glow)
 
     if @level.lighting.headlight_intensity() > 0 # same light as the headlight (strong in dark levels)
       @taillight = Render.point_light(
@@ -134,7 +141,7 @@ class Moto
         color:  0xFF2010
       )
       @taillight.set_label('taillight')
-      @level.layers.static_level.add(@taillight)
+      @add_node(@taillight)
 
   move: (input = @level.input) ->
     moto_acceleration = Constants.moto_acceleration
