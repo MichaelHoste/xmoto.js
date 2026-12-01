@@ -16,7 +16,7 @@ class SoundPlayer
     if muted then ctx.suspend() else ctx.resume()
 
   # A single shared AudioContext across every level/game, so we don't leak a
-  # context per `.xmoto()` load (Level has no destroy path).
+  # context per `.xmoto()` load (the engine of a replaced level is stopped, see Level.destroy).
   @context: ->
     unless window.__xmoto_audio_ctx
       window.__xmoto_audio_ctx = new (window.AudioContext || window.webkitAudioContext)()

@@ -137,12 +137,15 @@ class Blocks
       block.walls = @build_walls(block)
       for walls in block.walls
         walls.set_label("#{block.id} (walls)")
-        @level.layers.walls_for_block(block).add(walls)
+        @level.layers.walls.add(walls)
 
-  # 2.5D: blocks of the level plane (not far parallax layers) get side walls
-  # going back, seen when the camera turns (and near the screen borders)
+  # 2.5D: the blocks of the ground (the ones the moto collides with, drawn with
+  # the level or in front of it) get side walls going back, seen when the
+  # camera turns (and near the screen borders). Not the drawings without
+  # collision (layers, background blocks): they stay flat (see
+  # Layers.assemble_layers).
   extruded: (block) ->
-    @extrusion_enabled() && !@level.layers.layer_for_block(block).parallax
+    @extrusion_enabled() && !block.no_collision
 
   extrusion_enabled: ->
     @level.options.extrude != false && Constants.extrude.enabled && Constants.depth
@@ -151,8 +154,7 @@ class Blocks
   # thickness (ex. the bottom of the wheels when the camera looks from below).
   # Not background blocks: they stay behind the moto.
   occluder: (block, alpha) ->
-    alpha == 1 && @extruded(block) && @level.layers.occlusion() &&
-      @level.layers.layer_for_block(block) == @level.layers.static_level
+    alpha == 1 && @extruded(block) && @level.layers.occlusion()
 
   # Walls under an edge use the edge texture, the others the block texture
   build_walls: (block) ->
@@ -195,7 +197,8 @@ class Blocks
     margin     = BORROW_DISTANCE
     candidates = (edge for edge in @plane_edges() when edge.block != block &&
       edge.min_x - margin <= block.aabb.upperBound.x && edge.max_x + margin >= block.aabb.lowerBound.x &&
-      edge.min_y - margin <= block.aabb.upperBound.y && edge.max_y + margin >= block.aabb.lowerBound.y)
+      edge.min_y - margin <= block.aabb.upperBound.y && edge.max_y + margin >= block.aabb.lowerBound.y &&
+      edge.block.edges.covers_walls(edge.polygon)) # (not overlay edges, see Edges.wall_parts)
     return [] unless candidates.length
 
     borrowed = new Map() # edge => part

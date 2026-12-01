@@ -85,6 +85,7 @@ class Physics
       @level.ghosts.move()
       @level.replay.add_step()
       @level.camera.move()
+      @level.dirt.step(1 / STEPS_PER_SEC) # (in its own world)
 
       # Cf. top of file and https://piqnt.com/planck.js/docs/world/simulation.html#simulating-the-world
       @world.step(1 / STEPS_PER_SEC, VELOCITY_ITERATIONS, POSITION_ITERATIONS)

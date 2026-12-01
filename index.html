@@ -3593,7 +3593,7 @@
         $("#levels").on('change', function(){ $.xmoto($(this).val(), options) })
 
         // level in URL params
-        level = $.url().param('level')
+        var level = $.url().param('level')
         if(level) {
           $("#levels").val("l" + level + ".lvl")
         }

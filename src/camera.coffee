@@ -237,7 +237,6 @@ class Camera
       @level.layers.scale_layer.set_position(@options.width / 2, @options.height / 2)
       @level.layers.scale_layer.set_scale(@scale.x, -@scale.y)
       @level.layers.translate_layer.set_position(-t.x, -t.y)
-      @level.layers.update_background_depth(t)
 
       # Containers for parallax scale/translate transforms
       delta_x     = 5 # Special delta so that x parallax is exactly the same as original XMOTO
@@ -246,6 +245,11 @@ class Camera
       aabb_factor = (if Constants.debug_culling then 0.6 else 1.0) * @view_margin()
 
       for parallax, i in @level.layers.list
+        # Layers moving with the level are in the level group (see Layers.assemble_layers)
+        if parallax.level_plane
+          parallax.camera_aabb = @aabb
+          continue
+
         scale_layer     = @level.layers.parallax_scale_layers[i]
         translate_layer = @level.layers.parallax_translate_layers[i]
 

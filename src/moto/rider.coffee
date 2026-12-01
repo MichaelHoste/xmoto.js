@@ -17,7 +17,7 @@ class Rider
     @world.destroyBody(@upper_arm)
 
     for part in ['torso', 'lower_leg', 'upper_leg', 'lower_arm', 'upper_arm']
-      @level.layers.static_level.remove(@["#{part}_sprite"])
+      @moto.remove_node(@["#{part}_sprite"])
 
   load_assets: ->
     parts = [ Constants.torso, Constants.upper_leg, Constants.lower_leg,

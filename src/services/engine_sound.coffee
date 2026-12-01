@@ -91,11 +91,24 @@ class EngineSound
     @noise_filter.connect(@noise_gain)
     @noise_gain.connect(@master)
 
-    noise = ctx.createBufferSource()
-    noise.buffer = @make_noise_buffer()
-    noise.loop = true
-    noise.start()
-    noise.connect(@noise_filter)
+    @noise = ctx.createBufferSource()
+    @noise.buffer = @make_noise_buffer()
+    @noise.loop = true
+    @noise.start()
+    @noise.connect(@noise_filter)
+
+  # Stops the engine for good (level replaced): the audio context is shared
+  # between levels, so the voices would keep playing
+  destroy: ->
+    return unless @master
+
+    for voice in @voices
+      voice.osc.stop()
+      voice.osc.disconnect()
+    @noise.stop()
+    @noise.disconnect()
+    @compressor.disconnect()
+    @master = null
 
   make_noise_buffer: ->
     ctx  = @ctx
@@ -109,6 +122,7 @@ class EngineSound
   # Called once per frame (from Sounds.update) with live inputs.
   update: (rpm01, throttle01) ->
     ctx = @ctx
+    return unless @master # destroyed
 
     unless @running
       return if ctx.state == 'suspended' # still waiting for a user gesture

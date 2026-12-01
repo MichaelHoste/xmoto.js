@@ -87,6 +87,54 @@ ThreeBackend =
     @average_colors.set(image, color)
     color
 
+  # Overlay image: its visible pixels are mostly semi-transparent (ex. the
+  # "darken", "lighten" or "Glow" edges, gradients tinting what's under them),
+  # unlike images of things (grass, rocks, bricks: 78-100% of their visible
+  # pixels are opaque, 0-31% for overlays). Cached per image.
+  overlays: new Map()
+
+  overlay: (image) ->
+    cached = @overlays.get(image)
+    return cached if cached?
+
+    canvas = document.createElement('canvas')
+    canvas.width  = 32
+    canvas.height = 32
+    context = canvas.getContext('2d', { willReadFrequently: true })
+    context.drawImage(image, 0, 0, 32, 32)
+    pixels = context.getImageData(0, 0, 32, 32).data
+
+    visible = 0
+    opaque  = 0
+    for i in [3...pixels.length] by 4
+      visible += 1 if pixels[i] > 10
+      opaque  += 1 if pixels[i] > 200
+
+    overlay = visible > 0 && opaque / visible < 0.5
+    @overlays.set(image, overlay)
+    overlay
+
+  # Colors of the visible pixels of an image, on a 16x16 grid ([{ r, g, b } 0..1]).
+  # Cached per image.
+  palettes: new Map()
+
+  palette: (image) ->
+    cached = @palettes.get(image)
+    return cached if cached
+
+    canvas = document.createElement('canvas')
+    canvas.width  = 16
+    canvas.height = 16
+    context = canvas.getContext('2d', { willReadFrequently: true })
+    context.drawImage(image, 0, 0, 16, 16)
+    pixels = context.getImageData(0, 0, 16, 16).data
+
+    colors = for i in [0...pixels.length] by 4 when pixels[i + 3] > 200
+      { r: pixels[i] / 255, g: pixels[i + 1] / 255, b: pixels[i + 2] / 255 }
+    colors = [@average_color(image)] if colors.length == 0
+    @palettes.set(image, colors)
+    colors
+
   # Opaque copy of an image: transparent pixels take its main color (average of
   # its visible pixels, weighted by their alpha), semi-transparent ones are
   # blended over it. The image itself when it has no transparency. Cached per image.

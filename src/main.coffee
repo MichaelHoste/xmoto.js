@@ -1,19 +1,30 @@
 $.xmoto = (level_filename, options = {}) ->
   initialize = ->
     options = load_options(options)
+    load_id = $.xmoto.load_id = ($.xmoto.load_id || 0) + 1 # a newer load cancels this one
 
     window.cancelAnimationFrame(window.game_loop)
 
-    # Release the previous level's renderer (GPU memory and WebGL context)
+    # Release the previous level (its engine sound) and its renderer (GPU memory and WebGL context).
+    # Not window.level: pages may use that name (ex. index.html with ?level=3)
+    $.xmoto.level?.destroy()
+    $.xmoto.level = null
     window.xmoto_renderer?.destroy()
+    window.xmoto_renderer = null
 
     $.extend(Constants.lighting, options.lighting) if typeof options.lighting == 'object'
     SoundPlayer.set_muted(!options.sound)
     options.lit = Lighting.enabled(options) # lit materials
-    renderer    = window.xmoto_renderer = await Render.create_renderer(options)
+    renderer    = await Render.create_renderer(options)
 
+    # Another level was asked while the renderer was created
+    if load_id != $.xmoto.load_id
+      renderer.destroy()
+      return
+
+    window.xmoto_renderer = renderer
     bind_render_to_dom(renderer, options)
-    main_loop(level_filename, renderer, options)
+    main_loop(level_filename, renderer, options, load_id)
 
   load_options = (options) ->
     defaults =
@@ -88,15 +99,20 @@ $.xmoto = (level_filename, options = {}) ->
     $(container_selector).find('div:last').addClass('stats-ms')
     stats
 
-  main_loop = (level_filename, renderer, options) ->
+  main_loop = (level_filename, renderer, options, load_id) ->
     container_selector = $(options.container)
 
     stats_fps = bind_stats_fps(container_selector) if Constants.debug
     stats_ms  = bind_stats_ms(container_selector)  if Constants.debug
 
-    level = new Level(renderer, options)
+    level = $.xmoto.level = new Level(renderer, options)
 
     level.load_from_file(level_filename, =>
+      # Another level was asked while this one was loading: it never starts
+      if load_id != $.xmoto.load_id
+        level.destroy()
+        return
+
       level.init(renderer)
 
       update = =>

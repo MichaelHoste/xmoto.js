@@ -22,16 +22,16 @@ class Moto
     @world.destroyBody(@right_axle)
 
     # graphics
-    @level.layers.static_level.remove(@body_sprite)
-    @level.layers.static_level.remove(@left_wheel_sprite)
-    @level.layers.static_level.remove(@right_wheel_sprite)
-    @level.layers.static_level.remove(@left_axle_sprite)
-    @level.layers.static_level.remove(@right_axle_sprite)
-    @level.layers.static_level.remove(@headlight) if @headlight
-    @level.layers.static_level.remove(@headlight_glow) if @headlight_glow
-    @level.layers.static_level.remove(@taillight) if @taillight
-    @level.layers.static_level.remove(@taillight_glow) if @taillight_glow
-    @level.layers.static_level.remove(shadow.sprite) for shadow in (@shadows || [])
+    @remove_node(@body_sprite)
+    @remove_node(@left_wheel_sprite)
+    @remove_node(@right_wheel_sprite)
+    @remove_node(@left_axle_sprite)
+    @remove_node(@right_axle_sprite)
+    @remove_node(@headlight)
+    @remove_node(@headlight_glow)
+    @remove_node(@taillight)
+    @remove_node(@taillight_glow)
+    @remove_node(shadow.sprite) for shadow in (@shadows || [])
 
   load_assets: ->
     parts = [ Constants.body, Constants.left_wheel, Constants.right_wheel,
@@ -99,9 +99,11 @@ class Moto
   # Moto sprites and lights: in the level, inside the thickness of 2.5D blocks
   # (hidden by the blocks in front of them)
   add_node: (node) ->
-    node.set_depth(@level.layers.entity_depth(0))
     node.set_depth_mode('test') if @level.layers.occlusion()
-    @level.layers.static_level.add(node)
+    @level.layers.entity_group(@level.layers.static_level).add(node) # (inside the thickness of 2.5D blocks)
+
+  remove_node: (node) ->
+    @level.layers.entity_group(@level.layers.static_level).remove(node) if node
 
   # Soft shadow under each wheel, lying on the top of the 2.5D ground (it shows
   # when the camera turns) and fading out when the wheel leaves the ground
@@ -147,6 +149,48 @@ class Moto
       fraction # keep looking for a closer one
     )
     ground
+
+  # Ground under a wheel: { point, normal, distance, block } or undefined.
+  # Its contacts with the ground when it touches it (exact point and slope, even
+  # on steep climbs where the ground isn't straight below the wheel), else the
+  # ground straight below, up to `gap` units under the wheel.
+  wheel_ground: (wheel, radius, gap) ->
+    edge = wheel.getContactList()
+    while edge
+      contact = edge.contact
+      data    = edge.other.getUserData()
+      if contact.isTouching() && data?.name == 'ground' && !contact.getFixtureA().isSensor() && !contact.getFixtureB().isSensor()
+        manifold = contact.getWorldManifold(null)
+        if manifold?.points?.length
+          sign  = if contact.getFixtureA().getBody() == wheel then -1 else 1 # normal: from A to B, we want ground -> wheel
+          point = manifold.points[0]
+          return { point: { x: point.x, y: point.y }, normal: { x: sign * manifold.normal.x, y: sign * manifold.normal.y }, distance: radius, block: data.block }
+      edge = edge.next
+
+    @ground_below(wheel.getPosition(), radius + gap)
+
+  # Slip of a wheel on the ground found by wheel_ground: velocity (m/s) of the
+  # bottom of the wheel along the ground, signed in the direction of
+  # (-normal.y, normal.x). 0 when the wheel rolls, the wheel surface speed when
+  # it spins in place, the moto speed when it's locked and skids.
+  wheel_slip: (wheel, ground) ->
+    velocity = wheel.getLinearVelocityFromWorldPoint(planck.Vec2(ground.point.x, ground.point.y))
+    velocity.x * -ground.normal.y + velocity.y * ground.normal.x
+
+  # How much a driven wheel spins in place, from 0 (it grips) to 1 (wheelspin):
+  # the share of its rim speed lost in slip, from SPIN_SHARE[0] to SPIN_SHARE[1],
+  # full only above SPIN_SLIP m/s of slip. Measured under full throttle: 70-100%
+  # when accelerating below 10 m/s, 15-45% at 10-15 m/s, 10-30% beyond, 100%
+  # when stuck against a wall.
+  SPIN_SHARE = [0.3, 0.9]
+  SPIN_SLIP  = 8.0
+
+  wheel_spin: (wheel, radius, ground) ->
+    slip  = Math.abs(@wheel_slip(wheel, ground))
+    rim   = Math.abs(wheel.getAngularVelocity()) * radius
+    share = slip / Math.max(rim, 0.5)
+    k     = Math.max(0, Math.min(1, (share - SPIN_SHARE[0]) / (SPIN_SHARE[1] - SPIN_SHARE[0])))
+    k * k * (3 - 2 * k) * Math.min(1, slip / SPIN_SLIP) # smoothstep
 
   # Spot light at the front of the moto, lighting the ground ahead
   init_headlight: ->

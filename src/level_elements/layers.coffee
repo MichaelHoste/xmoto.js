@@ -30,6 +30,10 @@ class Layers
 
       layer.name = $(xml_layer).attr('name') || "parallax-#{if layer.frontlayer then 'front' else 'back'}-#{i}"
 
+      # A layer moving exactly with the level is drawing on the level plane (in
+      # front of the level or behind it): it's placed in the level group itself
+      layer.level_plane = layer.x == 1 && layer.y == 1
+
       @list.push(layer)
 
     return this
@@ -48,9 +52,8 @@ class Layers
 
   # Static level layers
   init_static_layers: ->
-    @background_blocks = Render.group('background blocks') # blocks with background="true" (2.5D: further back)
-    @background_walls  = Render.group('background walls')  # | their side walls,
-    @background_front  = Render.group('background front')  # / then their front faces and edges
+    @back              = Render.group('back')       # behind the level: 2.5D, at the back of the thickness of the blocks
+    @background_blocks = Render.group('background blocks') # blocks with background="true"
     @walls             = Render.group('walls')      # side walls of 2.5D blocks: behind every front face
     @static_background = Render.group('background') # entity.z < 0
     @static_level      = Render.group('level')      # entity.z = 0 or blocks with classic blocks
@@ -62,7 +65,7 @@ class Layers
       translate_layer = Render.group("#{parallax_data.name} - translate")
       parallax_layer  = Render.group("#{parallax_data.name}")
 
-      parallax_layer.parallax = true
+      parallax_layer.parallax = true # (no relief, no 2.5D walls: drawings, not blocks of the level)
 
       scale_layer.add(translate_layer)
       translate_layer.add(parallax_layer)
@@ -78,35 +81,50 @@ class Layers
      - n Scale > Translate > Parallax layers with frontlayer="false"
      - Scale
        -> Translate
-         -> background-blocks (walls, front)
-         -> walls
+         -> back
+           -> layers moving with the level, with frontlayer="false"
+           -> background-blocks
+         -> walls (2.5D)
          -> static-background
          -> static-level
          -> static-foreground
+         -> layers moving with the level, with frontlayer="true"
      - n Scale > Translate > Parallax layers with frontlayer="true"
+
+    2.5D: only the blocks of the level have a thickness. What's drawn behind
+    the level (layers moving exactly with it, background blocks) stays flat at
+    the back of that thickness, behind the moto and the sprites, and what's
+    drawn in front of it (layers moving with it, foreground blocks) stays flat
+    on the front plane. Both keep the 2D draw order.
     ###
 
     for parallax, i in @list
-      if !parallax.frontlayer
+      if !parallax.frontlayer && !parallax.level_plane
         @level.stage.add(@parallax_scale_layers[i])
 
     @level.stage.add(@scale_layer)
     @scale_layer.add(@translate_layer)
-    @background_blocks.add(@background_walls)
-    @background_blocks.add(@background_front)
-    @translate_layer.add(@background_blocks)
+    for parallax, i in @list when !parallax.frontlayer && parallax.level_plane
+      @back.add(@parallax_layers[i])
+    @back.add(@background_blocks)
+    @translate_layer.add(@back)
     @translate_layer.add(@walls)
     @translate_layer.add(@static_background)
     @translate_layer.add(@static_level)
     @translate_layer.add(@static_foreground)
+    for parallax, i in @list when parallax.frontlayer && parallax.level_plane
+      @translate_layer.add(@parallax_layers[i])
 
     for parallax, i in @list
-      if parallax.frontlayer
+      if parallax.frontlayer && !parallax.level_plane
         @level.stage.add(@parallax_scale_layers[i])
+
+    # At the back of the thickness, true perspective like the walls of the blocks
+    @back.set_depth(-Constants.extrude.depth) if @level.blocks.extrusion_enabled()
 
   layer_for_block: (block) ->
     if block.position.background
-      @background_front
+      @background_blocks
     else if block.position.islayer
       if block.position.layerid != undefined
         @parallax_layers[block.position.layerid]
@@ -127,30 +145,21 @@ class Layers
     fraction = if z < 0 then ENTITY_DEPTHS.background else if z > 0 then ENTITY_DEPTHS.foreground else ENTITY_DEPTHS.level
     -fraction * Constants.extrude.depth
 
-  # Group of the side walls of a 2.5D block
-  walls_for_block: (block) ->
-    if block.position.background then @background_walls else @walls
+  # Group of `container` where entities at depth `z` (sprites, moto, dust, dirt)
+  # are added: inside the thickness of the 2.5D blocks, seen with the same true
+  # perspective as the walls of the blocks, so that they stand on the top of
+  # the ground at their depth from any point of view. The container itself when
+  # not in 2.5D.
+  entity_group: (container, z = 0) ->
+    depth = @entity_depth(z)
+    return container unless depth
 
-  # 2.5D: blocks with background="true" are just behind the blocks of the level
-  # (Constants.extrude.background), so turning the camera separates them from
-  # the ground. They overlap the back of the level blocks a little, so that no
-  # gap shows where they touch. A compensating scale around the camera target
-  # keeps them exactly where they were at rest (like the parallax layers).
-  BACKGROUND_OVERLAP = 4 # pixels
-
-  update_background_depth: (target) ->
-    depth = @background_depth()
-    return unless depth
-
-    distance = @level.camera.view_distance()
-    scale    = (distance + depth) / distance
-    @background_blocks.set_depth(-depth)
-    @background_blocks.set_scale(scale, scale)
-    @background_blocks.set_position(target.x * (1 - scale), target.y * (1 - scale))
-
-  background_depth: ->
-    return 0 unless Constants.extrude.background && @level.blocks.extrusion_enabled()
-    Math.max(0, Constants.extrude.depth - BACKGROUND_OVERLAP)
+    container.depth_groups ?= {}
+    unless container.depth_groups[depth]
+      group = container.depth_groups[depth] = Render.group("#{container.label} (#{-depth} px back)")
+      group.set_depth(depth)
+      container.add(group) # (drawn after what's already in the container, like the nodes it holds)
+    container.depth_groups[depth]
 
   # Moto and sprites inside 2.5D blocks, hidden by the blocks in front of them
   occlusion: ->

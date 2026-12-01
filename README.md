@@ -173,31 +173,48 @@ restart; the mouse wheel zoom only works in debug mode. In fullscreen, the
 camera shows 1.5x more of the level than in the window
 (`Constants.fullscreen_zoom_out`, see `Level.scale_for_size`).
 
-Blocks of the level plane are 2.5D (`Constants.extrude`): side walls built with
+The blocks of the ground (the ones the moto collides with, also `islayer` blocks
+without layer, drawn in front of the moto) are 2.5D (`Constants.extrude`): side walls built with
 `THREE.ExtrudeGeometry` go back from each block (60 px), so turning the camera
-shows their thickness (top of the ground, sides of the platforms). Walls under an edge use the edge texture, also when the edge belongs to
+shows their thickness (top of the ground, sides of the platforms). Walls under an edge use the edge texture (not under overlay edges like "darken", see `Render.overlay`), also when the edge belongs to
 another block that follows the side of the block (some levels draw the grass as
 a separate block in a layer moving with the level). Their front
 edge is shaded like a rounded edge (16 px). The walls are
-drawn before every front face, and far parallax layers stay flat. The moto and
+drawn before every front face. Everything else stays flat, in its 2D draw
+order: far parallax layers at their depth, what's drawn behind the level
+(layers moving exactly with it, `background="true"` blocks) at the back of the
+thickness, behind the moto, and what's drawn in front of it (layers moving with
+it) on the front plane. The moto and
 the sprites stand inside that thickness: the moto (and strawberries, wreckers,
 ...) in the middle, background sprites further back, foreground sprites closer
-to the front (`extrude.entities=false` keeps them on the front plane). Blocks of
+to the front (`extrude.entities=false` keeps them on the front plane). They are
+seen with the same true perspective as the walls (`Layers.entity_group`), so
+they stand on the top of the ground at their depth from any point of view. Blocks of
 the level hide what stands behind them (ex. the bottom of the wheels seen from
 below): their walls and front faces write the depth buffer, and the moto and
 sprites test it (`ThreeBackend.DEPTH_MODES`, everything else keeps the draw
 order). Edges sticking out of their block (grass hanging under a platform or
 on a steep side) hide them too, with an invisible copy that writes the depth of
 their opaque pixels only (their soft borders don't change). A soft shadow lies under each wheel on the top of the ground, and fades
-out when the wheel leaves it. Background blocks (`background="true"`) stand
-just behind the blocks (`extrude.background`, overlapping their back a little so
-no gap shows where they touch), with a compensating scale so they look the same
-at rest, and separate from the ground when the camera turns. Disable it in
+out when the wheel leaves it. The level limits
+(the floor at the start of some levels) get the same thickness. Disable it in
 debug mode with `extrude.enabled=false`; it is off in the visual tests.
 
-The rear wheel throws dust when the throttle makes it spin on the ground
+The rear wheel throws dust under throttle: a light trail when it grips, a big
+cloud when it spins in place (standing starts, climbs), and
+skidding wheels raise low dust when braking, which rolls past the moto as it
+slows down
 (`src/moto/particles.coffee`, `Constants.dust`): light puffs, a bit colored like the
 ground, lit like the level, all drawn in one draw call (`Render.particles`).
+
+Wheels that slip on the ground (spinning in place when accelerating, locked
+when braking) also throw small pieces of ground (`Dirt` in the same file,
+`Constants.dirt`). They are physics bodies: they bounce and settle on the
+blocks but never touch each other, take the color of a pixel of the block
+texture, and disappear after 1.5 to 3 s. They live in their own physics world,
+with a copy of the ground: even bodies that never touch the moto change the
+order of its contacts in a shared world, and runs would no longer be
+reproducible.
 
 The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):
 

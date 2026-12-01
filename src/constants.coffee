@@ -51,9 +51,9 @@ class Constants
     enabled: true
     depth:   60      # thickness of the blocks (pixels at the default zoom)
     entities: true   # moto and sprites inside the thickness (see Layers.entity_depth)
-    background: true # blocks with background="true" are just behind the blocks (false = with the level)
 
   @dust = 1.0 # dust thrown by the rear wheel (amount, 0 = off), see Particles
+  @dirt = 1.0 # small pieces of ground thrown by slipping wheels, physics bodies (amount, 0 = off), see Dirt
 
   @camera_effects = # depth only (see camera_effects.coffee)
     enabled:   true

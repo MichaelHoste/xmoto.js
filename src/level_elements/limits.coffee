@@ -117,10 +117,33 @@ class Limits
         indices:   new Uint32Array([0, 1, 2, 0, 2, 3])
       }, {
         normal_map: Constants.lighting.normal_maps
+        depth:      'front' if @level.layers.occlusion() # hides the moto inside the thickness, like blocks
       })
       wall.graphic.set_label("limit (#{wall.name})")
 
       @level.layers.static_level.add(wall.graphic)
+
+      wall.sides = @build_sides(wall, corners, images, uv_scale) if @level.blocks.extrusion_enabled()
+
+  # 2.5D: the limits have the thickness of the blocks (ex. the bottom limit is
+  # the floor at the start of some levels), with side walls going back
+  build_sides: (wall, corners, images, uv_scale) ->
+    contour = new Float32Array(8)
+    for corner, i in corners
+      contour[i * 2]     = corner.x
+      contour[i * 2 + 1] = corner.y
+
+    parts = [
+      images:      images
+      uv_scale:    uv_scale
+      v_per_pixel: uv_scale / Constants.default_scale.x
+      depth:       ('wall' if @level.layers.occlusion())
+    ]
+
+    for sides in Render.walls(contour, Constants.extrude.depth, parts)
+      sides.set_label("limit (#{wall.name}) (walls)")
+      @level.layers.walls.add(sides)
+      sides
 
   init_culling_debug: ->
     if Constants.debug_culling
@@ -133,6 +156,7 @@ class Limits
     if !Constants.debug_physics
       for wall in @walls
         wall.graphic.set_visible(@visible(wall))
+        sides.set_visible(wall.graphic.is_visible()) for sides in wall.sides ? []
         @update_animation(wall, now)
 
     if Constants.debug_culling
@@ -141,6 +165,7 @@ class Limits
   update_animation: (wall, now) ->
     if wall.graphic.is_visible() && @frames_count
       wall.graphic.set_frame(Render.frame_index(now, @animation_start, @delay, @frames_count))
+      sides.set_frame(wall.graphic.frame) for sides in wall.sides ? []
 
   draw_debug_culling: ->
     @culling_debug.clear()
