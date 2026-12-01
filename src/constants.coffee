@@ -55,6 +55,8 @@ class Constants
 
   @dust = 1.0 # dust thrown by the rear wheel (amount, 0 = off), see Particles
   @dirt = 1.0 # small pieces of ground thrown by slipping wheels, physics bodies (amount, 0 = off), see Dirt
+  @air   = 1.0  # specks floating in the air in front of the level (amount, 0 = off), see Motes
+  @grain = 0.05 # film grain over the image (strength, 0 = off), see ThreeGrain
 
   @camera_effects = # depth only (see camera_effects.coffee)
     enabled:   true

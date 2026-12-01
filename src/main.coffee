@@ -58,6 +58,10 @@ $.xmoto = (level_filename, options = {}) ->
       # 2.5D blocks with side walls, see Constants.extrude
       extrude: true
 
+      # Specks floating in the air and film grain, see Constants.air and Constants.grain
+      air:   true
+      grain: true
+
       # Lights, relief and fog, see Constants.lighting (true, false, or an object
       # overriding Constants.lighting, ex. { fog: 0 })
       lighting: true

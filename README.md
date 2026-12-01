@@ -219,6 +219,11 @@ slows down
 (`src/moto/particles.coffee`, `Constants.dust`): light puffs, a bit colored like the
 ground, lit like the level, all drawn in one draw call (`Render.particles`).
 
+Specks of dust float in the air in front of the level, drifting with the wind
+and twinkling (`Motes` in the same file, `Constants.air`), and a light film
+grain covers the image (`ThreeGrain`, `Constants.grain`). Both are off in the
+visual tests (`air: false`, `grain: false`).
+
 Wheels that slip on the ground (spinning in place when accelerating, locked
 when braking) also throw small pieces of ground (`Dirt` in the same file,
 `Constants.dirt`). They are physics bodies: they bounce and settle on the

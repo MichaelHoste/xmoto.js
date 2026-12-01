@@ -374,3 +374,84 @@ class Dirt
 
   random: ([min, max]) ->
     min + Math.random() * (max - min)
+
+
+# Specks floating in the air in front of the level (dust in the light): soft
+# dots drifting slowly with the wind, twinkling, at different distances from
+# the camera (the nearest ones bigger, and moving more when the camera moves).
+# They wrap around the view, so there are always some on screen.
+class Motes
+
+  COUNT   = 70
+  SIZE    = [0.08, 0.2]   # units (the nearest ones are bigger)
+  DEPTH   = [15, 260]     # pixels in front of the level plane
+  ALPHA   = 0.45          # (added: they catch the light)
+  DRIFT   = 0.12          # units/s, random direction
+  WIND    = 0.15          # units/s to the side
+  TWINKLE = [0.4, 1.3]    # cycles per second
+  COLOR   = { r: 1.0, g: 0.97, b: 0.9 }
+
+  constructor: (level) ->
+    @level = level
+    @list  = []
+    @time  = null
+
+  init: ->
+    return unless Constants.air > 0 && @level.options.air != false
+
+    count     = Math.round(COUNT * Constants.air)
+    @graphics = Render.particles([Render.glow('255, 255, 255')], count, { blend: 'add' })
+    @graphics.set_label('motes')
+    @level.layers.translate_layer.add(@graphics) # in front of everything
+
+    view = @view()
+    for i in [0...count]
+      near = Math.random() # 0: farthest, 1: nearest
+      @list.push(
+        x:     view.x + (Math.random() * 2 - 1) * view.w
+        y:     view.y + (Math.random() * 2 - 1) * view.h
+        z:     DEPTH[0] + near * (DEPTH[1] - DEPTH[0])
+        vx:    WIND + (Math.random() * 2 - 1) * DRIFT
+        vy:    (Math.random() * 2 - 1) * DRIFT
+        size:  SIZE[0] + (0.5 * near + 0.5 * Math.random()) * (SIZE[1] - SIZE[0])
+        angle: 0
+        phase: Math.random() * Math.PI * 2
+        rate:  TWINKLE[0] + Math.random() * (TWINKLE[1] - TWINKLE[0])
+        r:     COLOR.r
+        g:     COLOR.g
+        b:     COLOR.b
+        alpha: 0
+      )
+
+  # Center and half size (units) of the zone where the specks live: the view,
+  # with a margin
+  view: ->
+    camera = @level.camera
+    target = camera.target()
+    x: target.x
+    y: target.y
+    w: 0.65 * @level.options.width  /  camera.scale.x
+    h: 0.65 * @level.options.height / -camera.scale.y
+
+  update: ->
+    return unless @graphics
+
+    now   = performance.now()
+    dt    = if @time? then Math.min(0.05, (now - @time) / 1000) else 0
+    @time = now
+    t     = now / 1000
+    view  = @view()
+
+    for p in @list
+      p.x += (p.vx + 0.05 * Math.sin(t * 0.7 + p.phase)) * dt
+      p.y += (p.vy + 0.05 * Math.cos(t * 0.5 + p.phase)) * dt
+
+      # Wrap around the view
+      p.x -= 2 * view.w while p.x > view.x + view.w
+      p.x += 2 * view.w while p.x < view.x - view.w
+      p.y -= 2 * view.h while p.y > view.y + view.h
+      p.y += 2 * view.h while p.y < view.y - view.h
+
+      p.alpha = ALPHA * (0.55 + 0.45 * Math.sin(t * p.rate * Math.PI * 2 + p.phase))
+
+    @graphics.set_particles(@list)

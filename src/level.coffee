@@ -25,6 +25,7 @@ class Level
     @moto      = new Moto(this)
     @particles = new Particles(this)
     @dirt      = new Dirt(this)
+    @motes     = new Motes(this)
 
     # Level dependent objects
     @infos        = new Infos(this)
@@ -89,6 +90,8 @@ class Level
     @sounds   .init()
     @particles.init() # (drawn behind the moto)
     @dirt     .init()
+    @motes    .init()
+    @renderer.set_grain(if @options.grain != false then Constants.grain else 0)
     @moto     .init()
     @ghosts   .init()
     @physics  .init()
@@ -124,6 +127,7 @@ class Level
     @ghosts   .update()
     @particles.update()
     @dirt     .update()
+    @motes    .update()
 
   show_loading: ->
     $(@options.loading).show()
