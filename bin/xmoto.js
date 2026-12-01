@@ -504,7 +504,7 @@
       target() {
         var adjusted_position, options, position;
         options = this.level.options;
-        position = this.active_object().getPosition();
+        position = this.level.physics.position(this.active_object()); // (smooth, like the moto)
         return adjusted_position = {
           x: position.x + this.translate.x,
           y: position.y + this.translate.y + 0.25
@@ -657,6 +657,8 @@
       x: 70.0,
       y: -70.0
     };
+
+    Constants.interpolation = true; // moving objects drawn between physics steps: smooth at any refresh rate (see Physics.position)
 
     Constants.fullscreen_zoom_out = 1.5; // the full screen shows 1.5x more of the level than the window (linear in between, see Level.scale_for_size)
 
@@ -1854,6 +1856,7 @@
           this.level.dirt.step(1 / STEPS_PER_SEC); // (in its own world)
           
           // Cf. top of file and https://piqnt.com/planck.js/docs/world/simulation.html#simulating-the-world
+          Physics.remember(this.world);
           this.world.step(1 / STEPS_PER_SEC, VELOCITY_ITERATIONS, POSITION_ITERATIONS);
           this.level.input.space = false; // Space can't stay pressed (used for `.move` and `.add_step`)
           if (this.level.need_to_restart) {
@@ -1861,15 +1864,60 @@
             this.level.need_to_restart = false;
           }
         }
-        // For Gaffer's fixed timestep
-        delta_ms = performance.now() - this.last_step_ms; // \ Leftover time not yet consumed by a full physics step (alpha is between 0.0 and 1.0)
-        return this.alpha = delta_ms / this.step_ms; // | Could be used in moto.update() and rider.update() to adjust the position/angle of sprite
+        // For Gaffer's fixed timestep: leftover time not yet consumed by a full
+        // physics step (0.0 <= alpha < 1.0), see position/angle
+        delta_ms = performance.now() - this.last_step_ms;
+        return this.alpha = Math.max(0, Math.min(1, delta_ms / this.step_ms));
       }
 
-      // | based on previous and current physics data (without updating the physics object!)
-      // / It would allow the game to go through 120fps with only 60 physics steps
+      // Smooth drawing between physics steps (100 steps/s, any screen refresh
+      // rate): each moving body remembers where it was before the last step, and
+      // is drawn between there and its current place, by the share of the next
+      // step already elapsed (@alpha). Drawing only: physics and replays don't change.
+      static remember(world) {
+        var body, position, previous, results;
+        body = world.getBodyList();
+        results = [];
+        while (body) {
+          if (body.isDynamic()) {
+            position = body.getPosition();
+            previous = body.previous != null ? body.previous : body.previous = {};
+            previous.x = position.x;
+            previous.y = position.y;
+            previous.angle = body.getAngle();
+          }
+          results.push(body = body.getNext());
+        }
+        return results;
+      }
 
-        // Draw physics representation in debug context
+      // Position of a body to draw it (see remember)
+      position(body) {
+        var alpha, current, previous, ref;
+        current = body.getPosition();
+        previous = body.previous;
+        if (!(previous && Constants.interpolation)) {
+          return current;
+        }
+        alpha = (ref = this.alpha) != null ? ref : 1;
+        return {
+          x: previous.x + (current.x - previous.x) * alpha,
+          y: previous.y + (current.y - previous.y) * alpha
+        };
+      }
+
+      // Angle of a body to draw it (see remember)
+      angle(body) {
+        var current, previous, ref;
+        current = body.getAngle();
+        previous = body.previous;
+        if (!(previous && Constants.interpolation)) {
+          return current;
+        }
+        return previous.angle + (current - previous.angle) * ((ref = this.alpha) != null ? ref : 1);
+      }
+
+      // Draw physics representation in debug context
       draw() {
         return this.physics_drawing_service.draw();
       }
@@ -5058,7 +5106,7 @@
         results = [];
         for (l = 0, len1 = ref.length; l < len1; l++) {
           shadow = ref[l];
-          center = shadow.wheel.getPosition();
+          center = this.level.physics.position(shadow.wheel);
           radius = Constants.left_wheel.radius;
           if (visible) {
             ground = this.ground_below(center, radius + SHADOW_DISTANCE);
@@ -5438,9 +5486,9 @@
         }
         wheel_sprite.set_visible(visible);
         if (visible) {
-          position = part.getPosition();
+          position = this.level.physics.position(part);
           wheel_sprite.set_position(position.x, position.y);
-          wheel_sprite.set_rotation(part.getAngle());
+          wheel_sprite.set_rotation(this.level.physics.angle(part));
           return wheel_sprite.set_mirror(this.mirror);
         }
       }
@@ -5448,18 +5496,18 @@
       update_body(part, part_constants, visible) {
         var angle, glow, light, position, rear, shining;
         this.body_sprite.set_visible(visible);
+        position = this.level.physics.position(part);
+        angle = this.level.physics.angle(part);
         if (visible) {
-          position = part.getPosition();
           this.body_sprite.set_position(position.x, position.y);
-          this.body_sprite.set_rotation(part.getAngle());
+          this.body_sprite.set_rotation(angle);
           this.body_sprite.set_mirror(this.mirror);
         }
         if (this.headlight) {
-          angle = part.getAngle();
           light = Math2D.rotate_point({
             x: 0.55 * this.mirror,
             y: 0.15
-          }, angle, part.getPosition()); // front of the body
+          }, angle, position); // front of the body
           this.headlight.set_position(light.x, light.y);
           this.headlight.set_rotation(angle);
           this.headlight.set_mirror(this.mirror);
@@ -5467,16 +5515,15 @@
           glow = Math2D.rotate_point({
             x: 0.56 * this.mirror,
             y: 0.2
-          }, angle, part.getPosition()); // headlight on the front plate
+          }, angle, position); // headlight on the front plate
           this.headlight_glow.set_position(glow.x, glow.y);
           this.headlight_glow.set_visible(visible && !this.dead);
         }
         if (this.taillight_glow) {
-          angle = part.getAngle();
           rear = Math2D.rotate_point({
             x: -0.88 * this.mirror,
             y: 0.1
-          }, angle, part.getPosition()); // just behind the rear of the body
+          }, angle, position); // just behind the rear of the body
           shining = this.taillight_on();
           this.taillight_glow.set_position(rear.x, rear.y);
           this.taillight_glow.set_rotation(angle);
@@ -5505,7 +5552,7 @@
       update_left_axle(part, part_constants, visible) {
         var axle_position, axle_thickness, texture, wheel_position;
         axle_thickness = 0.09;
-        wheel_position = this.left_wheel.getPosition();
+        wheel_position = this.level.physics.position(this.left_wheel);
         wheel_position = {
           x: wheel_position.x - this.mirror * axle_thickness / 2.0,
           y: wheel_position.y - 0.025
@@ -5522,7 +5569,7 @@
       update_right_axle(part, part_constants, visible) {
         var axle_position, axle_thickness, texture, wheel_position;
         axle_thickness = 0.07;
-        wheel_position = this.right_wheel.getPosition();
+        wheel_position = this.level.physics.position(this.right_wheel);
         wheel_position = {
           x: wheel_position.x + this.mirror * axle_thickness / 2.0 - this.mirror * 0.03,
           y: wheel_position.y - 0.045
@@ -5541,8 +5588,8 @@
         axle_sprite = this[`${side}_axle_sprite`];
         axle_sprite.set_visible(visible);
         if (visible) {
-          body_position = this.body.getPosition();
-          body_angle = this.body.getAngle();
+          body_position = this.level.physics.position(this.body);
+          body_angle = this.level.physics.angle(this.body);
           // Adjusted position depending of rotation of body
           axle_adjusted_position = Math2D.rotate_point(axle_position, body_angle, body_position);
           // Distance
@@ -5994,6 +6041,7 @@
             this.remove(p);
           }
         }
+        Physics.remember(this.world);
         this.list = (function() {
           var len3, r, ref2, results;
           ref2 = this.list;
@@ -6149,10 +6197,10 @@
         ref = this.list;
         for (l = 0, len1 = ref.length; l < len1; l++) {
           p = ref[l];
-          position = p.body.getPosition();
+          position = this.level.physics.position(p.body); // (smooth, see Physics.position)
           p.x = position.x;
           p.y = position.y;
-          p.angle = p.body.getAngle();
+          p.angle = this.level.physics.angle(p.body);
           p.alpha = Math.min(1, (p.end - p.life) / FADE);
         }
         return this.graphics.set_particles(this.list);
@@ -6603,9 +6651,9 @@
       sprite = this[`${name}_sprite`];
       sprite.set_visible(visible);
       if (visible) {
-        position = part.getPosition();
+        position = this.level.physics.position(part);
         sprite.set_position(position.x, position.y);
-        sprite.set_rotation(part.getAngle());
+        sprite.set_rotation(this.level.physics.angle(part));
         return sprite.set_mirror(this.mirror);
       }
     }

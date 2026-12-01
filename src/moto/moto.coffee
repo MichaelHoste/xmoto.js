@@ -128,7 +128,7 @@ class Moto
     return unless @shadows
 
     for shadow in @shadows
-      center = shadow.wheel.getPosition()
+      center = @level.physics.position(shadow.wheel)
       radius = Constants.left_wheel.radius
       ground = @ground_below(center, radius + SHADOW_DISTANCE) if visible
 
@@ -437,38 +437,37 @@ class Moto
     wheel_sprite.set_visible(visible)
 
     if visible
-      position = part.getPosition()
+      position = @level.physics.position(part)
 
       wheel_sprite.set_position(position.x, position.y)
-      wheel_sprite.set_rotation(part.getAngle())
+      wheel_sprite.set_rotation(@level.physics.angle(part))
       wheel_sprite.set_mirror(@mirror)
 
   update_body: (part, part_constants, visible) ->
     @body_sprite.set_visible(visible)
 
-    if visible
-      position = part.getPosition()
+    position = @level.physics.position(part)
+    angle    = @level.physics.angle(part)
 
+    if visible
       @body_sprite.set_position(position.x, position.y)
-      @body_sprite.set_rotation(part.getAngle())
+      @body_sprite.set_rotation(angle)
       @body_sprite.set_mirror(@mirror)
 
     if @headlight
-      angle = part.getAngle()
-      light = Math2D.rotate_point({ x: 0.55 * @mirror, y: 0.15 }, angle, part.getPosition()) # front of the body
+      light = Math2D.rotate_point({ x: 0.55 * @mirror, y: 0.15 }, angle, position) # front of the body
 
       @headlight.set_position(light.x, light.y)
       @headlight.set_rotation(angle)
       @headlight.set_mirror(@mirror)
       @headlight.set_intensity(if @dead then 0 else @level.lighting.headlight_intensity())
 
-      glow = Math2D.rotate_point({ x: 0.56 * @mirror, y: 0.2 }, angle, part.getPosition()) # headlight on the front plate
+      glow = Math2D.rotate_point({ x: 0.56 * @mirror, y: 0.2 }, angle, position) # headlight on the front plate
       @headlight_glow.set_position(glow.x, glow.y)
       @headlight_glow.set_visible(visible && !@dead)
 
     if @taillight_glow
-      angle   = part.getAngle()
-      rear    = Math2D.rotate_point({ x: -0.88 * @mirror, y: 0.1 }, angle, part.getPosition()) # just behind the rear of the body
+      rear    = Math2D.rotate_point({ x: -0.88 * @mirror, y: 0.1 }, angle, position) # just behind the rear of the body
       shining = @taillight_on()
 
       @taillight_glow.set_position(rear.x, rear.y)
@@ -491,7 +490,7 @@ class Moto
   update_left_axle: (part, part_constants, visible) ->
     axle_thickness = 0.09
 
-    wheel_position = @left_wheel.getPosition()
+    wheel_position = @level.physics.position(@left_wheel)
     wheel_position =
       x: wheel_position.x - @mirror * axle_thickness/2.0
       y: wheel_position.y - 0.025
@@ -507,7 +506,7 @@ class Moto
   update_right_axle: (part, part_constants, visible) ->
     axle_thickness = 0.07
 
-    wheel_position = @right_wheel.getPosition()
+    wheel_position = @level.physics.position(@right_wheel)
     wheel_position =
       x: wheel_position.x + @mirror * axle_thickness/2.0 - @mirror * 0.03
       y: wheel_position.y - 0.045
@@ -525,8 +524,8 @@ class Moto
     axle_sprite.set_visible(visible)
 
     if visible
-      body_position = @body.getPosition()
-      body_angle    = @body.getAngle()
+      body_position = @level.physics.position(@body)
+      body_angle    = @level.physics.angle(@body)
 
       # Adjusted position depending of rotation of body
       axle_adjusted_position = Math2D.rotate_point(axle_position, body_angle, body_position)
