@@ -376,15 +376,24 @@ class Dirt
     min + Math.random() * (max - min)
 
 
-# Specks floating in the air in front of the level (dust in the light): soft
-# dots drifting slowly with the wind, twinkling, at different distances from
-# the camera (the nearest ones bigger, and moving more when the camera moves).
+# Specks floating in the air (dust in the light): soft dots drifting slowly
+# with the wind and twinkling, in three groups at different distances from the
+# camera (2.5D), each drawn at its place in the scene:
+#  - most of them inside the thickness of the ground, drawn before it: the
+#    ground hides them (its front faces by the draw order, its side walls by
+#    the depth test)
+#  - some further back, drawn before what's behind the level, which hides them
+#  - a few in front of the level, nearer the camera, drawn over everything
 # They wrap around the view, so there are always some on screen.
 class Motes
 
-  COUNT   = 70
+  COUNT   = 90
+  GROUPS  = [ # share of the specks, depth (pixels: < 0 behind the level plane, > 0 in front)
+    { name: 'far',    share: 0.2, depth: [-350, -100] }
+    { name: 'ground', share: 0.7, depth: 'thickness' } # (inside the thickness of the blocks)
+    { name: 'near',   share: 0.1, depth: [15, 120] }
+  ]
   SIZE    = [0.08, 0.2]   # units (the nearest ones are bigger)
-  DEPTH   = [15, 260]     # pixels in front of the level plane
   ALPHA   = 0.45          # (added: they catch the light)
   DRIFT   = 0.12          # units/s, random direction
   WIND    = 0.15          # units/s to the side
@@ -392,27 +401,38 @@ class Motes
   COLOR   = { r: 1.0, g: 0.97, b: 0.9 }
 
   constructor: (level) ->
-    @level = level
-    @list  = []
-    @time  = null
+    @level  = level
+    @groups = []
+    @time   = null
 
   init: ->
     return unless Constants.air > 0 && @level.options.air != false
 
-    @count    = Math.round(COUNT * Constants.air)
-    @graphics = Render.particles([Render.glow('255, 255, 255')], @count, { blend: 'add' })
-    @graphics.set_label('motes')
-    @level.layers.translate_layer.add(@graphics) # in front of everything
+    layers = @level.layers
+    for group in GROUPS
+      count    = Math.round(COUNT * group.share * Constants.air)
+      continue unless count
+      graphics = Render.particles([Render.glow('255, 255, 255')], count, { blend: 'add', depth: ('test' if group.name != 'near' && layers.occlusion()) }) # (hidden by the blocks' walls)
+      graphics.set_label("motes (#{group.name})")
+
+      switch group.name
+        when 'far'    then layers.translate_layer.add_at(graphics, 0) # before what's behind the level
+        when 'ground' then layers.static_background.add(graphics)     # before the ground
+        when 'near'   then layers.translate_layer.add(graphics)       # over everything
+
+      depth = if group.depth == 'thickness' then [-0.9 * Constants.extrude.depth, -0.1 * Constants.extrude.depth] else group.depth
+      depth = [0, 0] unless layers.occlusion() # (flat)
+      @groups.push({ count: count, depth: depth, graphics: graphics, list: [] })
 
   # Around the view (on the first update: the camera needs the moto)
-  spawn: ->
+  spawn: (group) ->
     view = @view()
-    for i in [0...@count]
-      near = Math.random() # 0: farthest, 1: nearest
-      @list.push(
+    for i in [0...group.count]
+      near = Math.random() # 0: farthest of the group, 1: nearest
+      group.list.push(
         x:     view.x + (Math.random() * 2 - 1) * view.w
         y:     view.y + (Math.random() * 2 - 1) * view.h
-        z:     DEPTH[0] + near * (DEPTH[1] - DEPTH[0])
+        z:     group.depth[0] + near * (group.depth[1] - group.depth[0])
         vx:    WIND + (Math.random() * 2 - 1) * DRIFT
         vy:    (Math.random() * 2 - 1) * DRIFT
         size:  SIZE[0] + (0.5 * near + 0.5 * Math.random()) * (SIZE[1] - SIZE[0])
@@ -436,9 +456,7 @@ class Motes
     h: 0.65 * @level.options.height / -camera.scale.y
 
   update: ->
-    return unless @graphics
-
-    @spawn() unless @list.length
+    return unless @groups.length
 
     now   = performance.now()
     dt    = if @time? then Math.min(0.05, (now - @time) / 1000) else 0
@@ -446,16 +464,19 @@ class Motes
     t     = now / 1000
     view  = @view()
 
-    for p in @list
-      p.x += (p.vx + 0.05 * Math.sin(t * 0.7 + p.phase)) * dt
-      p.y += (p.vy + 0.05 * Math.cos(t * 0.5 + p.phase)) * dt
+    for group in @groups
+      @spawn(group) unless group.list.length
 
-      # Wrap around the view
-      p.x -= 2 * view.w while p.x > view.x + view.w
-      p.x += 2 * view.w while p.x < view.x - view.w
-      p.y -= 2 * view.h while p.y > view.y + view.h
-      p.y += 2 * view.h while p.y < view.y - view.h
+      for p in group.list
+        p.x += (p.vx + 0.05 * Math.sin(t * 0.7 + p.phase)) * dt
+        p.y += (p.vy + 0.05 * Math.cos(t * 0.5 + p.phase)) * dt
 
-      p.alpha = ALPHA * (0.55 + 0.45 * Math.sin(t * p.rate * Math.PI * 2 + p.phase))
+        # Wrap around the view
+        p.x -= 2 * view.w while p.x > view.x + view.w
+        p.x += 2 * view.w while p.x < view.x - view.w
+        p.y -= 2 * view.h while p.y > view.y + view.h
+        p.y += 2 * view.h while p.y < view.y - view.h
 
-    @graphics.set_particles(@list)
+        p.alpha = ALPHA * (0.55 + 0.45 * Math.sin(t * p.rate * Math.PI * 2 + p.phase))
+
+      group.graphics.set_particles(group.list)

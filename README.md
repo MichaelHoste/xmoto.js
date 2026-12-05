@@ -219,8 +219,9 @@ slows down
 (`src/moto/particles.coffee`, `Constants.dust`): light puffs, a bit colored like the
 ground, lit like the level, all drawn in one draw call (`Render.particles`).
 
-Specks of dust float in the air in front of the level, drifting with the wind
-and twinkling (`Motes` in the same file, `Constants.air`), and the corners of
+Specks of dust float in the air, drifting with the wind and twinkling: most of
+them inside the thickness of the ground, which hides them, some further back,
+and a few in front of the level (`Motes` in the same file, `Constants.air`), and the corners of
 the image are a little darker (`ThreeVignette`, `Constants.vignette`). In the
 depth view, the far layers are softly blurred, like a camera focused on the moto,
 the farthest ones (parallax below 0.15) more than the others (below 0.5), and

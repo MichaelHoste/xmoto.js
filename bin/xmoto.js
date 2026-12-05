@@ -6341,43 +6341,77 @@
   }).call(this);
 
   Motes = (function() {
-    var ALPHA, COLOR, COUNT, DEPTH, DRIFT, SIZE, TWINKLE, WIND;
+    var ALPHA, COLOR, COUNT, DRIFT, GROUPS, SIZE, TWINKLE, WIND;
 
-    // Specks floating in the air in front of the level (dust in the light): soft
-    // dots drifting slowly with the wind, twinkling, at different distances from
-    // the camera (the nearest ones bigger, and moving more when the camera moves).
+    // Specks floating in the air (dust in the light): soft dots drifting slowly
+    // with the wind and twinkling, in three groups at different distances from the
+    // camera (2.5D), each drawn at its place in the scene:
+    //  - most of them inside the thickness of the ground, drawn before it: the
+    //    ground hides them (its front faces by the draw order, its side walls by
+    //    the depth test)
+    //  - some further back, drawn before what's behind the level, which hides them
+    //  - a few in front of the level, nearer the camera, drawn over everything
     // They wrap around the view, so there are always some on screen.
     class Motes {
       constructor(level) {
         this.level = level;
-        this.list = [];
+        this.groups = [];
         this.time = null;
       }
 
       init() {
+        var count, depth, graphics, group, l, layers, len1, results;
         if (!(Constants.air > 0 && this.level.options.air !== false)) {
           return;
         }
-        this.count = Math.round(COUNT * Constants.air);
-        this.graphics = Render.particles([Render.glow('255, 255, 255')], this.count, {
-          blend: 'add'
-        });
-        this.graphics.set_label('motes');
-        return this.level.layers.translate_layer.add(this.graphics); // in front of everything
+        layers = this.level.layers;
+        results = [];
+        for (l = 0, len1 = GROUPS.length; l < len1; l++) {
+          group = GROUPS[l];
+          count = Math.round(COUNT * group.share * Constants.air);
+          if (!count) {
+            continue;
+          }
+          graphics = Render.particles([Render.glow('255, 255, 255')], count, {
+            blend: 'add',
+            depth: (group.name !== 'near' && layers.occlusion() ? 'test' : void 0) // (hidden by the blocks' walls)
+          });
+          graphics.set_label(`motes (${group.name})`);
+          switch (group.name) {
+            case 'far':
+              layers.translate_layer.add_at(graphics, 0); // before what's behind the level
+              break;
+            case 'ground':
+              layers.static_background.add(graphics); // before the ground
+              break;
+            case 'near':
+              layers.translate_layer.add(graphics); // over everything
+          }
+          depth = group.depth === 'thickness' ? [-0.9 * Constants.extrude.depth, -0.1 * Constants.extrude.depth] : group.depth;
+          if (!layers.occlusion()) { // (flat)
+            depth = [0, 0];
+          }
+          results.push(this.groups.push({
+            count: count,
+            depth: depth,
+            graphics: graphics,
+            list: []
+          }));
+        }
+        return results;
       }
 
-      
-        // Around the view (on the first update: the camera needs the moto)
-      spawn() {
+      // Around the view (on the first update: the camera needs the moto)
+      spawn(group) {
         var i, l, near, ref, results, view;
         view = this.view();
         results = [];
-        for (i = l = 0, ref = this.count; (0 <= ref ? l < ref : l > ref); i = 0 <= ref ? ++l : --l) {
-          near = Math.random(); // 0: farthest, 1: nearest
-          results.push(this.list.push({
+        for (i = l = 0, ref = group.count; (0 <= ref ? l < ref : l > ref); i = 0 <= ref ? ++l : --l) {
+          near = Math.random(); // 0: farthest of the group, 1: nearest
+          results.push(group.list.push({
             x: view.x + (Math.random() * 2 - 1) * view.w,
             y: view.y + (Math.random() * 2 - 1) * view.h,
-            z: DEPTH[0] + near * (DEPTH[1] - DEPTH[0]),
+            z: group.depth[0] + near * (group.depth[1] - group.depth[0]),
             vx: WIND + (Math.random() * 2 - 1) * DRIFT,
             vy: (Math.random() * 2 - 1) * DRIFT,
             size: SIZE[0] + (0.5 * near + 0.5 * Math.random()) * (SIZE[1] - SIZE[0]),
@@ -6408,53 +6442,74 @@
       }
 
       update() {
-        var dt, l, len1, now, p, ref, t, view;
-        if (!this.graphics) {
+        var dt, group, l, len1, len2, now, o, p, ref, ref1, results, t, view;
+        if (!this.groups.length) {
           return;
-        }
-        if (!this.list.length) {
-          this.spawn();
         }
         now = performance.now();
         dt = this.time != null ? Math.min(0.05, (now - this.time) / 1000) : 0;
         this.time = now;
         t = now / 1000;
         view = this.view();
-        ref = this.list;
+        ref = this.groups;
+        results = [];
         for (l = 0, len1 = ref.length; l < len1; l++) {
-          p = ref[l];
-          p.x += (p.vx + 0.05 * Math.sin(t * 0.7 + p.phase)) * dt;
-          p.y += (p.vy + 0.05 * Math.cos(t * 0.5 + p.phase)) * dt;
-          while (p.x > view.x + view.w) {
-            // Wrap around the view
-            p.x -= 2 * view.w;
+          group = ref[l];
+          if (!group.list.length) {
+            this.spawn(group);
           }
-          while (p.x < view.x - view.w) {
-            p.x += 2 * view.w;
+          ref1 = group.list;
+          for (o = 0, len2 = ref1.length; o < len2; o++) {
+            p = ref1[o];
+            p.x += (p.vx + 0.05 * Math.sin(t * 0.7 + p.phase)) * dt;
+            p.y += (p.vy + 0.05 * Math.cos(t * 0.5 + p.phase)) * dt;
+            while (p.x > view.x + view.w) {
+              // Wrap around the view
+              p.x -= 2 * view.w;
+            }
+            while (p.x < view.x - view.w) {
+              p.x += 2 * view.w;
+            }
+            while (p.y > view.y + view.h) {
+              p.y -= 2 * view.h;
+            }
+            while (p.y < view.y - view.h) {
+              p.y += 2 * view.h;
+            }
+            p.alpha = ALPHA * (0.55 + 0.45 * Math.sin(t * p.rate * Math.PI * 2 + p.phase));
           }
-          while (p.y > view.y + view.h) {
-            p.y -= 2 * view.h;
-          }
-          while (p.y < view.y - view.h) {
-            p.y += 2 * view.h;
-          }
-          p.alpha = ALPHA * (0.55 + 0.45 * Math.sin(t * p.rate * Math.PI * 2 + p.phase));
+          results.push(group.graphics.set_particles(group.list));
         }
-        return this.graphics.set_particles(this.list);
+        return results;
       }
 
     };
 
-    COUNT = 70;
+    COUNT = 90;
+
+    GROUPS = [ // share of the specks, depth (pixels: < 0 behind the level plane, > 0 in front)
+      {
+        name: 'far',
+        share: 0.2,
+        depth: [-350,
+      -100]
+      },
+      {
+        name: 'ground',
+        share: 0.7,
+        depth: 'thickness' // (inside the thickness of the blocks)
+      },
+      {
+        name: 'near',
+        share: 0.1,
+        depth: [15,
+      120]
+      }
+    ];
 
     SIZE = [
       0.08,
       0.2 // units (the nearest ones are bigger)
-    ];
-
-    DEPTH = [
-      15,
-      260 // pixels in front of the level plane
     ];
 
     ALPHA = 0.45; // (added: they catch the light)
