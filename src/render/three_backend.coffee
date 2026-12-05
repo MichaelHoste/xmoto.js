@@ -524,60 +524,6 @@ class ThreeRenderer
       @scene.add(@stage)
 
     @engine.render(@scene, if @view then @update_perspective() else @camera)
-    @grain.render(@engine) if @grain
-
-  # Film grain over the whole image (0 = off), see ThreeGrain
-  set_grain: (strength) ->
-    @grain ?= new ThreeGrain() if strength > 0
-    @grain?.strength = strength
-
-# Film grain: a full-screen pass of noise changing on each frame, blended as
-# a light "overlay" (2 x image x noise: the noise around 0.5 brightens and
-# darkens the image a little, keeping its average brightness)
-class ThreeGrain
-
-  SIZE = 1.5 # pixels per grain
-
-  constructor: ->
-    @strength = 0
-    @frame    = 0
-    @material = new THREE.ShaderMaterial(
-      uniforms:
-        seed:     { value: 0 }
-        strength: { value: 0 }
-      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }'
-      fragmentShader: """
-        uniform float seed;
-        uniform float strength;
-        float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed) * 43758.5453); }
-        void main() {
-          float n = hash(floor(gl_FragCoord.xy / #{SIZE.toFixed(1)}));
-          gl_FragColor = vec4(vec3(0.5 + (n - 0.5) * strength), 1.0);
-        }
-      """
-      depthTest:     false
-      depthWrite:    false
-      transparent:   true
-      blending:      THREE.CustomBlending
-      blendEquation: THREE.AddEquation
-      blendSrc:      THREE.DstColorFactor # 2 x image x noise
-      blendDst:      THREE.SrcColorFactor
-    )
-    quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), @material)
-    quad.frustumCulled = false
-    @scene  = new THREE.Scene()
-    @scene.add(quad)
-    @camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-
-  render: (engine) ->
-    return unless @strength > 0
-    @frame = (@frame + 1) % 1000
-    @material.uniforms.seed.value     = @frame * 0.618
-    @material.uniforms.strength.value = @strength
-    auto_clear = engine.autoClear
-    engine.autoClear = false
-    engine.render(@scene, @camera)
-    engine.autoClear = auto_clear
 
 class ThreeNode
 

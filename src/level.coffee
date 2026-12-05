@@ -91,7 +91,6 @@ class Level
     @particles.init() # (drawn behind the moto)
     @dirt     .init()
     @motes    .init()
-    @renderer.set_grain(if @options.grain != false then Constants.grain else 0)
     @moto     .init()
     @ghosts   .init()
     @physics  .init()
