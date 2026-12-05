@@ -6341,12 +6341,14 @@
   }).call(this);
 
   Motes = (function() {
-    var ALPHA, COUNT, CYCLE, DRIFT, GROUPS, SHOWN, SIZE, SKY, WIND;
+    var ALPHA, BLUR, COUNT, CYCLE, DRIFT, GROUPS, HAZE, SHOWN, SIZE, SKY, WIND;
 
     // Specks floating in the air (dust in the light): soft dots drifting slowly
     // with the wind, each one slowly appearing and fading away, then coming back
-    // somewhere else; colored like the sky of the level (and dimmer at night), in
-    // three groups at different distances from the
+    // somewhere else; colored like the sky of the level (and dimmer at night).
+    // The same rule for every distance (see depth_look): the farther behind the
+    // level plane, the dimmer (haze); the nearer the camera, the bigger and fainter
+    // (out of focus); perspective does the rest of the size. In three groups at different distances from the
     // camera (2.5D), each drawn at its place in the scene:
     //  - most of them inside the thickness of the ground, drawn before it: the
     //    ground hides them (its front faces by the draw order, its side walls by
@@ -6415,18 +6417,20 @@
 
       // Around the view (on the first update: the camera needs the moto)
       spawn(group) {
-        var i, l, near, ref, results, view;
+        var i, l, look, ref, results, view, z;
         view = this.view();
         results = [];
         for (i = l = 0, ref = group.count; (0 <= ref ? l < ref : l > ref); i = 0 <= ref ? ++l : --l) {
-          near = Math.random(); // 0: farthest of the group, 1: nearest
+          z = group.depth[0] + Math.random() * (group.depth[1] - group.depth[0]);
+          look = this.depth_look(z);
           results.push(group.list.push({
             x: view.x + (Math.random() * 2 - 1) * view.w,
             y: view.y + (Math.random() * 2 - 1) * view.h,
-            z: group.depth[0] + near * (group.depth[1] - group.depth[0]),
+            z: z,
             vx: WIND + (Math.random() * 2 - 1) * DRIFT,
             vy: (Math.random() * 2 - 1) * DRIFT,
-            size: SIZE[0] + (0.5 * near + 0.5 * Math.random()) * (SIZE[1] - SIZE[0]),
+            size: (SIZE[0] + Math.random() * (SIZE[1] - SIZE[0])) * look.size,
+            light: look.light, // share of the brightness
             angle: 0,
             phase: Math.random() * Math.PI * 2,
             cycle: CYCLE[0] + Math.random() * (CYCLE[1] - CYCLE[0]),
@@ -6440,7 +6444,23 @@
         return results;
       }
 
-      // Center and half size (units) of the zone where the specks live: the view,
+      // Look of a speck at depth z (pixels, < 0 behind the level plane): { size, light } factors
+      depth_look(z) {
+        if (z < 0) {
+          return {
+            size: 1,
+            light: 1 / (1 - z / HAZE) // dimmer with the distance (haze)
+          };
+        } else {
+          return {
+            size: 1 + z / BLUR,
+            light: 1 / (1 + z / BLUR) // out of focus: bigger, fainter
+          };
+        }
+      }
+
+      
+        // Center and half size (units) of the zone where the specks live: the view,
       // with a margin
       view() {
         var camera, target;
@@ -6498,7 +6518,7 @@
             }
             p.last_cycle = cycle;
             shown = (progress - cycle) / SHOWN;
-            p.alpha = shown < 1 ? this.alpha * Math.pow(Math.sin(shown * Math.PI), 2) : 0;
+            p.alpha = shown < 1 ? this.alpha * p.light * Math.pow(Math.sin(shown * Math.PI), 2) : 0;
           }
           results.push(group.graphics.set_particles(group.list));
         }
@@ -6531,10 +6551,14 @@
 
     SIZE = [
       0.08,
-      0.2 // units (the nearest ones are bigger)
+      0.16 // units, at the level plane (see depth_look)
     ];
 
-    ALPHA = 0.45; // (added: they catch the light)
+    ALPHA = 0.28; // at the level plane (added: they catch the light)
+
+    HAZE = 350; // pixels behind the level plane where they are half as bright
+
+    BLUR = 120; // pixels in front of the level plane where they are twice as big, half as bright
 
     DRIFT = 0.12; // units/s, random direction
 
