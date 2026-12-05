@@ -57,7 +57,7 @@ class Constants
   @dirt = 1.0 # small pieces of ground thrown by slipping wheels, physics bodies (amount, 0 = off), see Dirt
   @air      = 1.0  # specks floating in the air in front of the level (amount, 0 = off), see Motes
   @vignette = 0.35 # corners of the image darkened (strength, 0 = off), see ThreeVignette
-  @focus    = 1.0  # far layers softly blurred, the farthest more, depth view only: 0.0 (off) to 1.0 (full blur), ex. 0.5 = half the blur, see Layers.blurred_layers
+  @focus    = 0.50 # far layers softly blurred, the farthest more, depth view only: 0.0 (off) to 1.0 (full blur: 1.4 px on the farthest layers, 0.6 px on the others); 0.50 = half of it, see Layers.blurred_layers
 
   @camera_effects = # depth only (see camera_effects.coffee)
     enabled:   true
