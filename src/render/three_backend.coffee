@@ -523,8 +523,22 @@ class ThreeRenderer
       @stage = stage.object
       @scene.add(@stage)
 
-    @engine.render(@scene, if @view then @update_perspective() else @camera)
+    camera = if @view then @update_perspective() else @camera
+
+    if @focus?.ready()
+      @focus.render(@scene, camera, @width, @height)
+    else
+      @engine.render(@scene, camera)
+
     @vignette.render(@engine, @width / @height) if @vignette
+
+  # Far nodes (sky, far parallax layers) drawn softly blurred, like a camera
+  # focused on the moto (strength 0 = off), see ThreeFocus
+  set_focus: (strength, far_nodes) ->
+    @focus ?= new ThreeFocus(@engine) if strength > 0
+    return unless @focus
+    @focus.strength = strength
+    @focus.far      = (node.object for node in far_nodes)
 
   # Corners of the image darkened (0 = off), see ThreeVignette
   set_vignette: (strength) ->
@@ -577,6 +591,88 @@ class ThreeVignette
     engine.autoClear = false
     engine.render(@scene, @camera)
     engine.autoClear = auto_clear
+
+# Depth of field: the far nodes alone are drawn in a half-size image, blurred
+# (one separable Gaussian pass), and laid down as the background; then the
+# rest of the scene is drawn sharp over it
+class ThreeFocus
+
+  VERTEX = '''
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+  '''
+
+  BLUR = '''
+    uniform sampler2D map;
+    uniform vec2 step;
+    varying vec2 vUv;
+    void main() {
+      vec3 sum = texture2D(map, vUv).rgb * 0.227027;
+      sum += (texture2D(map, vUv + step * 1.3846).rgb + texture2D(map, vUv - step * 1.3846).rgb) * 0.316216;
+      sum += (texture2D(map, vUv + step * 3.2308).rgb + texture2D(map, vUv - step * 3.2308).rgb) * 0.070270;
+      gl_FragColor = vec4(sum, 1.0);
+    }
+  '''
+
+  COPY = '''
+    uniform sampler2D map;
+    varying vec2 vUv;
+    void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }
+  '''
+
+  constructor: (engine) ->
+    @engine   = engine
+    @strength = 0
+    @far      = []
+    @targets  = (new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }) for i in [0, 1])
+
+    @quad_scene  = new THREE.Scene()
+    @quad_camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+    @quad        = new THREE.Mesh(new THREE.PlaneGeometry(2, 2))
+    @quad.frustumCulled = false
+    @quad_scene.add(@quad)
+
+    shader = (fragment, uniforms) -> new THREE.ShaderMaterial(vertexShader: VERTEX, fragmentShader: fragment, uniforms: uniforms, depthTest: false, depthWrite: false)
+    @blur = shader(BLUR, { map: { value: null }, step: { value: new THREE.Vector2() } })
+    @copy = shader(COPY, { map: { value: null } })
+
+  ready: ->
+    @strength > 0 && @far.length > 0
+
+  pass: (material, target) ->
+    @quad.material = material
+    @engine.setRenderTarget(target)
+    @engine.render(@quad_scene, @quad_camera)
+
+  render: (scene, camera, width, height) ->
+    [w, h] = [Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2))]
+    target.setSize(w, h) for target in @targets when target.width != w || target.height != h
+
+    # Far nodes alone, half size
+    stage   = @far[0].parent
+    visible = (child.visible for child in stage.children)
+    child.visible = (child in @far) && visible[i] for child, i in stage.children
+    @engine.setRenderTarget(@targets[0])
+    @engine.render(scene, camera)
+
+    # Blurred (and softened by the half size)
+    spread = 0.8 * @strength # half-size pixels
+    @blur.uniforms.map.value = @targets[0].texture
+    @blur.uniforms.step.value.set(spread / w, 0)
+    @pass(@blur, @targets[1])
+    @blur.uniforms.map.value = @targets[1].texture
+    @blur.uniforms.step.value.set(0, spread / h)
+    @pass(@blur, @targets[0])
+
+    # Background, then the rest of the scene over it
+    @copy.uniforms.map.value = @targets[0].texture
+    @pass(@copy, null)
+    child.visible = !(child in @far) && visible[i] for child, i in stage.children
+    auto_clear = @engine.autoClear
+    @engine.autoClear = false
+    @engine.render(scene, camera)
+    @engine.autoClear = auto_clear
+    child.visible = visible[i] for child, i in stage.children
 
 class ThreeNode
 

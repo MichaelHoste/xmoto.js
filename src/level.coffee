@@ -92,6 +92,7 @@ class Level
     @dirt     .init()
     @motes    .init()
     @renderer.set_vignette(if @options.vignette != false then Constants.vignette else 0)
+    @renderer.set_focus((if @options.focus != false && @camera.depth_enabled() then Constants.focus else 0), [@sky.depth_group, @layers.far_layers()...])
     @moto     .init()
     @ghosts   .init()
     @physics  .init()

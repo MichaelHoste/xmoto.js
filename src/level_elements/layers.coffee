@@ -122,6 +122,11 @@ class Layers
     # At the back of the thickness, true perspective like the walls of the blocks
     @back.set_depth(-Constants.extrude.depth) if @level.blocks.extrusion_enabled()
 
+  # Far layers, drawn behind the level and moving less than half as fast as it
+  # (see Level: focus)
+  far_layers: ->
+    @parallax_scale_layers[i] for parallax, i in @list when !parallax.frontlayer && parallax.x < 0.5
+
   layer_for_block: (block) ->
     if block.position.background
       @background_blocks
