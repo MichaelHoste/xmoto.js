@@ -220,7 +220,8 @@ slows down
 ground, lit like the level, all drawn in one draw call (`Render.particles`).
 
 Specks of dust float in the air, drifting with the wind, slowly appearing and
-fading away, colored like the sky (dimmer at night): most of
+fading away, colored like the sky (dimmer at night), and shining in the lights
+of the moto (whiter in the headlight beam, red near the taillight): most of
 them inside the thickness of the ground, which hides them, some further back,
 and a few in front of the level (`Motes` in the same file, `Constants.air`), and the corners of
 the image are a little darker (`ThreeVignette`, `Constants.vignette`). In the

@@ -5553,7 +5553,7 @@
       }
 
       update_body(part, part_constants, visible) {
-        var angle, glow, light, position, rear, shining;
+        var angle, beam, glow, light, norm, position, rear, shining;
         this.body_sprite.set_visible(visible);
         position = this.level.physics.position(part);
         angle = this.level.physics.angle(part);
@@ -5562,11 +5562,27 @@
           this.body_sprite.set_rotation(angle);
           this.body_sprite.set_mirror(this.mirror);
         }
+        this.lights = {}; // where the lights are, for the specks in the air (see Motes)
         if (this.headlight) {
           light = Math2D.rotate_point({
             x: 0.55 * this.mirror,
             y: 0.15
           }, angle, position); // front of the body
+          beam = Math2D.rotate_point({
+            x: 5.0 * this.mirror,
+            y: -1.5
+          }, angle, {
+            x: 0,
+            y: 0 // (like the reach of the spot light)
+          });
+          norm = Math.hypot(beam.x, beam.y);
+          this.lights.head = {
+            x: light.x,
+            y: light.y,
+            dx: beam.x / norm,
+            dy: beam.y / norm,
+            intensity: (this.dead ? 0 : this.level.lighting.headlight_intensity())
+          };
           this.headlight.set_position(light.x, light.y);
           this.headlight.set_rotation(angle);
           this.headlight.set_mirror(this.mirror);
@@ -5584,6 +5600,11 @@
             y: 0.1
           }, angle, position); // just behind the rear of the body
           shining = this.taillight_on();
+          this.lights.tail = {
+            x: rear.x,
+            y: rear.y,
+            intensity: (shining ? this.level.lighting.headlight_intensity() : 0)
+          };
           this.taillight_glow.set_position(rear.x, rear.y);
           this.taillight_glow.set_rotation(angle);
           this.taillight_glow.set_visible(visible && shining);
@@ -6341,11 +6362,13 @@
   }).call(this);
 
   Motes = (function() {
-    var ALPHA, BLUR, COUNT, CYCLE, DRIFT, GROUPS, HAZE, SHOWN, SIZE, SKY, WIND;
+    var ALPHA, BEAM, BLUR, COUNT, CYCLE, DRIFT, GROUPS, HAZE, LIT, LIT_DEPTH, LIT_SIZE, RED, SHOWN, SIZE, SKY, TAIL, WHITE, WIND;
 
     // Specks floating in the air (dust in the light): soft dots drifting slowly
     // with the wind, each one slowly appearing and fading away, then coming back
     // somewhere else; colored like the sky of the level (and dimmer at night).
+    // Barely visible in the air, they shine in the lights of the moto: whiter in
+    // the headlight beam, red near the taillight (see lit).
     // The same rule for every distance (see depth_look): the farther behind the
     // level plane, the dimmer (haze); the nearer the camera, the bigger and fainter
     // (out of focus); perspective does the rest of the size. In three groups at different distances from the
@@ -6417,7 +6440,7 @@
 
       // Around the view (on the first update: the camera needs the moto)
       spawn(group) {
-        var i, l, look, ref, results, view, z;
+        var i, l, look, ref, results, size, view, z;
         view = this.view();
         results = [];
         for (i = l = 0, ref = group.count; (0 <= ref ? l < ref : l > ref); i = 0 <= ref ? ++l : --l) {
@@ -6429,7 +6452,8 @@
             z: z,
             vx: WIND + (Math.random() * 2 - 1) * DRIFT,
             vy: (Math.random() * 2 - 1) * DRIFT,
-            size: (SIZE[0] + Math.random() * (SIZE[1] - SIZE[0])) * look.size,
+            size: size = (SIZE[0] + Math.random() * (SIZE[1] - SIZE[0])) * look.size,
+            base_size: size,
             light: look.light, // share of the brightness
             angle: 0,
             phase: Math.random() * Math.PI * 2,
@@ -6442,6 +6466,30 @@
           }));
         }
         return results;
+      }
+
+      // How much a speck is in the light of the headlight and of the taillight
+      // (0..1 each, with their intensity)
+      lit(p, lights) {
+        var cone, cos, d, dx, dy, head, light, near, tail;
+        near = Math.exp(-Math.abs(p.z - this.level.layers.entity_depth(0)) / LIT_DEPTH); // (the moto is in the middle of the thickness)
+        head = 0;
+        if ((light = lights.head) && light.intensity > 0) {
+          dx = p.x - light.x;
+          dy = p.y - light.y;
+          d = Math.hypot(dx, dy);
+          if (d > 0 && d < BEAM.range) {
+            cos = (dx * light.dx + dy * light.dy) / d;
+            cone = (cos - Math.cos(BEAM.cone * Math.PI / 180)) / (Math.cos(BEAM.core * Math.PI / 180) - Math.cos(BEAM.cone * Math.PI / 180));
+            head = Math.max(0, Math.min(1, cone)) * (1 - d / BEAM.range) * Math.min(1, light.intensity) * near;
+          }
+        }
+        tail = 0;
+        if ((light = lights.tail) && light.intensity > 0) {
+          d = Math.hypot(p.x - light.x, p.y - light.y);
+          tail = Math.pow(Math.max(0, 1 - d / TAIL), 2) * Math.min(1, light.intensity) * near;
+        }
+        return [head, tail];
       }
 
       // Look of a speck at depth z (pixels, < 0 behind the level plane): { size, light } factors
@@ -6475,7 +6523,7 @@
       }
 
       update() {
-        var cycle, dt, group, l, len1, len2, now, o, p, progress, ref, ref1, results, shown, t, view;
+        var cycle, dt, fade, group, head, k, l, len1, len2, lights, lit, mix, now, o, p, progress, ref, ref1, results, shown, t, tail, view;
         if (!this.groups.length) {
           return;
         }
@@ -6484,6 +6532,7 @@
         this.time = now;
         t = now / 1000;
         view = this.view();
+        lights = (this.level.options.playable ? this.level.moto.lights : void 0) || {};
         ref = this.groups;
         results = [];
         for (l = 0, len1 = ref.length; l < len1; l++) {
@@ -6518,7 +6567,20 @@
             }
             p.last_cycle = cycle;
             shown = (progress - cycle) / SHOWN;
-            p.alpha = shown < 1 ? this.alpha * p.light * Math.pow(Math.sin(shown * Math.PI), 2) : 0;
+            fade = shown < 1 ? Math.pow(Math.sin(shown * Math.PI), 2) : 0;
+            [head, tail] = this.lit(p, lights);
+            // (the light shows the dust whatever its fade: the fade is for the ambient light only)
+            lit = head + tail;
+            p.alpha = Math.min(1, p.light * (this.alpha * fade + LIT * lit));
+            p.size = p.base_size * (1 + LIT_SIZE * Math.min(1, lit));
+            // Color: the sky's, whiter in the headlight, red near the taillight
+            k = Math.min(1, head + tail);
+            mix = (channel) => {
+              return (1 - k) * this.color[channel] + (k ? (head * WHITE[channel] + tail * RED[channel]) / (head + tail) * k : 0);
+            };
+            p.r = mix('r');
+            p.g = mix('g');
+            p.b = mix('b');
           }
           results.push(group.graphics.set_particles(group.list));
         }
@@ -6554,7 +6616,33 @@
       0.16 // units, at the level plane (see depth_look)
     ];
 
-    ALPHA = 0.28; // at the level plane (added: they catch the light)
+    ALPHA = 0.16; // at the level plane, in the air (added: they catch the light)
+
+    LIT = 1.6; // added opacity in the lights of the moto (at full light, up to opaque)...
+
+    LIT_SIZE = 0.8; // ...and size (they catch the light)
+
+    BEAM = {
+      range: 7,
+      cone: 28,
+      core: 10 // headlight: units, half-angles in degrees (soft between core and cone)
+    };
+
+    TAIL = 2.2; // taillight: units
+
+    LIT_DEPTH = 60; // pixels of depth difference with the moto where the light is a third
+
+    WHITE = {
+      r: 1.0,
+      g: 0.97,
+      b: 0.9
+    };
+
+    RED = {
+      r: 1.0,
+      g: 0.22,
+      b: 0.15
+    };
 
     HAZE = 350; // pixels behind the level plane where they are half as bright
 

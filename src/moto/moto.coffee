@@ -454,8 +454,13 @@ class Moto
       @body_sprite.set_rotation(angle)
       @body_sprite.set_mirror(@mirror)
 
+    @lights = {} # where the lights are, for the specks in the air (see Motes)
+
     if @headlight
       light = Math2D.rotate_point({ x: 0.55 * @mirror, y: 0.15 }, angle, position) # front of the body
+      beam  = Math2D.rotate_point({ x: 5.0 * @mirror, y: -1.5 }, angle, { x: 0, y: 0 }) # (like the reach of the spot light)
+      norm  = Math.hypot(beam.x, beam.y)
+      @lights.head = { x: light.x, y: light.y, dx: beam.x / norm, dy: beam.y / norm, intensity: (if @dead then 0 else @level.lighting.headlight_intensity()) }
 
       @headlight.set_position(light.x, light.y)
       @headlight.set_rotation(angle)
@@ -469,6 +474,8 @@ class Moto
     if @taillight_glow
       rear    = Math2D.rotate_point({ x: -0.88 * @mirror, y: 0.1 }, angle, position) # just behind the rear of the body
       shining = @taillight_on()
+
+      @lights.tail = { x: rear.x, y: rear.y, intensity: (if shining then @level.lighting.headlight_intensity() else 0) }
 
       @taillight_glow.set_position(rear.x, rear.y)
       @taillight_glow.set_rotation(angle)
