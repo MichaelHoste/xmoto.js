@@ -533,7 +533,7 @@ class ThreeRenderer
     @vignette.render(@engine, @width / @height) if @vignette
 
   # Nodes of the stage drawn softly blurred, like a camera focused on the moto:
-  # [{ node, blur (spread, in half-size pixels) }], see ThreeFocus
+  # [{ node, blur (spread, in pixels) }], see ThreeFocus
   set_focus: (blurred) ->
     @focus ?= new ThreeFocus(@engine) if blurred.length
     @focus?.blurred = new Map([entry.node.object, entry.blur] for entry in blurred when entry.blur > 0)
@@ -592,8 +592,9 @@ class ThreeVignette
 
 # Depth of field: the children of the stage are drawn in their order, in runs
 # of the same blur. A sharp run is drawn directly; a blurred one is drawn alone
-# in a transparent half-size image, blurred (one separable Gaussian pass, on
-# premultiplied colors), and laid over what's already drawn.
+# in a transparent image (full size, antialiased like the screen), blurred (one
+# separable Gaussian pass, on premultiplied colors), and laid over what's
+# already drawn.
 class ThreeFocus
 
   VERTEX = '''
@@ -622,7 +623,8 @@ class ThreeFocus
   constructor: (engine) ->
     @engine  = engine
     @blurred = new Map() # object => blur
-    @targets = (new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }) for i in [0, 1])
+    @scene_target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, samples: 4 }) # (antialiased)
+    @targets      = (new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }) for i in [0, 1])
 
     @quad_scene  = new THREE.Scene()
     @quad_camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -646,8 +648,8 @@ class ThreeFocus
     @engine.render(@quad_scene, @quad_camera)
 
   render: (scene, camera, width, height) ->
-    [w, h] = [Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2))]
-    target.setSize(w, h) for target in @targets when target.width != w || target.height != h
+    [w, h] = [Math.max(1, width), Math.max(1, height)]
+    target.setSize(w, h) for target in [@scene_target, @targets...] when target.width != w || target.height != h
 
     stage    = (@blurred.keys().next().value).parent
     children = stage.children
@@ -674,11 +676,11 @@ class ThreeFocus
       else
         @engine.autoClear = true
         @engine.setClearColor(0x000000, 0) # transparent
-        @engine.setRenderTarget(@targets[0])
+        @engine.setRenderTarget(@scene_target)
         @engine.render(scene, camera)
         @engine.setClearColor(clear_color, clear_alpha)
 
-        @blur.uniforms.map.value = @targets[0].texture
+        @blur.uniforms.map.value = @scene_target.texture
         @blur.uniforms.step.value.set(run.blur / w, 0)
         @pass(@blur, @targets[1])
         @blur.uniforms.map.value = @targets[1].texture

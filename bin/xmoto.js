@@ -3863,11 +3863,11 @@
     FOCUS = [
       {
         below: 0.15,
-        blur: 0.5
+        blur: 1.4
       },
       {
         below: 0.5,
-        blur: 0.2 // parallax (x) below => blur (half-size pixels)
+        blur: 0.6 // parallax (x) below => blur (pixels)
       }
     ];
 
@@ -7726,7 +7726,7 @@
     }
 
     // Nodes of the stage drawn softly blurred, like a camera focused on the moto:
-    // [{ node, blur (spread, in half-size pixels) }], see ThreeFocus
+    // [{ node, blur (spread, in pixels) }], see ThreeFocus
     set_focus(blurred) {
       var entry, ref;
       if (blurred.length) {
@@ -7820,13 +7820,18 @@ void main() {
 
     // Depth of field: the children of the stage are drawn in their order, in runs
     // of the same blur. A sharp run is drawn directly; a blurred one is drawn alone
-    // in a transparent half-size image, blurred (one separable Gaussian pass, on
-    // premultiplied colors), and laid over what's already drawn.
+    // in a transparent image (full size, antialiased like the screen), blurred (one
+    // separable Gaussian pass, on premultiplied colors), and laid over what's
+    // already drawn.
     class ThreeFocus {
       constructor(engine) {
         var i, shader;
         this.engine = engine;
         this.blurred = new Map(); // object => blur
+        this.scene_target = new THREE.WebGLRenderTarget(1, 1, {
+          depthBuffer: false,
+          samples: 4 // (antialiased)
+        });
         this.targets = (function() {
           var l, len1, ref, results;
           ref = [0, 1];
@@ -7886,8 +7891,8 @@ void main() {
 
       render(scene, camera, width, height) {
         var auto_clear, blur, child, children, clear_alpha, clear_color, h, i, i1, j1, l, len1, len2, len3, len4, len5, o, r, ref, results, run, runs, stage, target, u, visible, w;
-        [w, h] = [Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2))];
-        ref = this.targets;
+        [w, h] = [Math.max(1, width), Math.max(1, height)];
+        ref = [this.scene_target, ...this.targets];
         for (l = 0, len1 = ref.length; l < len1; l++) {
           target = ref[l];
           if (target.width !== w || target.height !== h) {
@@ -7934,10 +7939,10 @@ void main() {
           } else {
             this.engine.autoClear = true;
             this.engine.setClearColor(0x000000, 0); // transparent
-            this.engine.setRenderTarget(this.targets[0]);
+            this.engine.setRenderTarget(this.scene_target);
             this.engine.render(scene, camera);
             this.engine.setClearColor(clear_color, clear_alpha);
-            this.blur.uniforms.map.value = this.targets[0].texture;
+            this.blur.uniforms.map.value = this.scene_target.texture;
             this.blur.uniforms.step.value.set(run.blur / w, 0);
             this.pass(this.blur, this.targets[1]);
             this.blur.uniforms.map.value = this.targets[1].texture;

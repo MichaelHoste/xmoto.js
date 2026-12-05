@@ -124,7 +124,7 @@ class Layers
 
   # Far layers drawn softly blurred, like a camera focused on the moto
   # (Constants.focus): the farthest ones more. [{ node, blur }]
-  FOCUS = [{ below: 0.15, blur: 0.5 }, { below: 0.5, blur: 0.2 }] # parallax (x) below => blur (half-size pixels)
+  FOCUS = [{ below: 0.15, blur: 1.4 }, { below: 0.5, blur: 0.6 }] # parallax (x) below => blur (pixels)
 
   blurred_layers: ->
     for parallax, i in @list when !parallax.frontlayer

@@ -225,8 +225,8 @@ the image are a little darker (`ThreeVignette`, `Constants.vignette`). In the
 depth view, the far layers are softly blurred, like a camera focused on the moto,
 the farthest ones (parallax below 0.15) more than the others (below 0.5), and
 the sky stays sharp (`Layers.blurred_layers`, `Constants.focus`): the scene is
-drawn in its order, in runs of the same blur, each blurred run alone in a
-half-size image laid over what's already drawn (`ThreeFocus`). All three are off
+drawn in its order, in runs of the same blur, each blurred run alone in an
+antialiased image laid over what's already drawn (`ThreeFocus`). All three are off
 in the visual tests (`air`, `vignette` and `focus` options).
 
 Wheels that slip on the ground (spinning in place when accelerating, locked
