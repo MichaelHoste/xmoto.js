@@ -13,6 +13,9 @@ class Physics
   STEPS_PER_SEC       = 100 # Like Trackmania, ideal for round 0.01 increment of replay time
   VELOCITY_ITERATIONS = 8   # Default 8 | => increasing may improve stability (less wobbly) but more stable physics objects could help too, with less computation
   POSITION_ITERATIONS = 3   # Default 3 /
+  SUB_STEPS           = 4   # Each step is solved in 4 smaller ones: violent shocks (ex. landing with the rear
+                            # wheel spinning at full speed) no longer tear the joints of the moto apart
+                            # (more iterations don't help: the shock is too big for one 10 ms step)
 
   RECTANGLE_THICKNESS = 0.01 # 1cm
 
@@ -40,6 +43,7 @@ class Physics
       x:  0,
       y: -Constants.gravity
     )
+    @world.setAutoClearForces(false) # forces of a step (engine, rider) act on all its sub-steps (see update)
 
     @physics_drawing_service = new PhysicsDrawingService(@level.debug_ctx, @world)
 
@@ -89,7 +93,9 @@ class Physics
 
       # Cf. top of file and https://piqnt.com/planck.js/docs/world/simulation.html#simulating-the-world
       Physics.remember(@world)
-      @world.step(1 / STEPS_PER_SEC, VELOCITY_ITERATIONS, POSITION_ITERATIONS)
+      for i in [0...SUB_STEPS]
+        @world.step(1 / STEPS_PER_SEC / SUB_STEPS, VELOCITY_ITERATIONS, POSITION_ITERATIONS)
+      @world.clearForces()
 
       @level.input.space = false # Space can't stay pressed (used for `.move` and `.add_step`)
 
