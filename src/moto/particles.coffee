@@ -379,8 +379,6 @@ class Dirt
 # Specks floating in the air (dust in the light): soft dots drifting slowly
 # with the wind, each one slowly appearing and fading away, then coming back
 # somewhere else; colored like the sky of the level (and dimmer at night).
-# Barely visible in the air, they shine in the lights of the moto: whiter in
-# the headlight beam, red near the taillight (see lit).
 # The same rule for every distance (see depth_look): the farther behind the
 # level plane, the dimmer (haze); the nearer the camera, the bigger and fainter
 # (out of focus); perspective does the rest of the size. In three groups at different distances from the
@@ -400,14 +398,7 @@ class Motes
     { name: 'near',   share: 0.1, depth: [15, 120] }
   ]
   SIZE    = [0.08, 0.16]  # units, at the level plane (see depth_look)
-  ALPHA   = 0.16          # at the level plane, in the air (added: they catch the light)
-  LIT     = 1.6           # added opacity in the lights of the moto (at full light, up to opaque)...
-  LIT_SIZE = 0.8          # ...and size (they catch the light)
-  BEAM    = { range: 7, cone: 28, core: 10 } # headlight: units, half-angles in degrees (soft between core and cone)
-  TAIL    = 2.2           # taillight: units
-  LIT_DEPTH = 60          # pixels of depth difference with the moto where the light is a third
-  WHITE   = { r: 1.0, g: 0.97, b: 0.9 }
-  RED     = { r: 1.0, g: 0.22, b: 0.15 }
+  ALPHA   = 0.28          # at the level plane (added: they catch the light)
   HAZE    = 350           # pixels behind the level plane where they are half as bright
   BLUR    = 120           # pixels in front of the level plane where they are twice as big, half as bright
   DRIFT   = 0.12          # units/s, random direction
@@ -459,8 +450,7 @@ class Motes
         z:     z
         vx:    WIND + (Math.random() * 2 - 1) * DRIFT
         vy:    (Math.random() * 2 - 1) * DRIFT
-        size:  size = (SIZE[0] + Math.random() * (SIZE[1] - SIZE[0])) * look.size
-        base_size: size
+        size:  (SIZE[0] + Math.random() * (SIZE[1] - SIZE[0])) * look.size
         light: look.light # share of the brightness
         angle: 0
         phase: Math.random() * Math.PI * 2
@@ -471,27 +461,6 @@ class Motes
         b:     @color.b
         alpha: 0
       )
-
-  # How much a speck is in the light of the headlight and of the taillight
-  # (0..1 each, with their intensity)
-  lit: (p, lights) ->
-    near = Math.exp(-Math.abs(p.z - @level.layers.entity_depth(0)) / LIT_DEPTH) # (the moto is in the middle of the thickness)
-    head = 0
-    if (light = lights.head) && light.intensity > 0
-      dx = p.x - light.x
-      dy = p.y - light.y
-      d  = Math.hypot(dx, dy)
-      if d > 0 && d < BEAM.range
-        cos  = (dx * light.dx + dy * light.dy) / d
-        cone = (cos - Math.cos(BEAM.cone * Math.PI / 180)) / (Math.cos(BEAM.core * Math.PI / 180) - Math.cos(BEAM.cone * Math.PI / 180))
-        head = Math.max(0, Math.min(1, cone)) * (1 - d / BEAM.range) * Math.min(1, light.intensity) * near
-
-    tail = 0
-    if (light = lights.tail) && light.intensity > 0
-      d    = Math.hypot(p.x - light.x, p.y - light.y)
-      tail = Math.pow(Math.max(0, 1 - d / TAIL), 2) * Math.min(1, light.intensity) * near
-
-    [head, tail]
 
   # Look of a speck at depth z (pixels, < 0 behind the level plane): { size, light } factors
   depth_look: (z) ->
@@ -517,8 +486,7 @@ class Motes
     dt    = if @time? then Math.min(0.05, (now - @time) / 1000) else 0
     @time = now
     t     = now / 1000
-    view   = @view()
-    lights = (@level.moto.lights if @level.options.playable) || {}
+    view  = @view()
 
     for group in @groups
       @spawn(group) unless group.list.length
@@ -541,18 +509,6 @@ class Motes
           p.y = view.y + (Math.random() * 2 - 1) * view.h
         p.last_cycle = cycle
         shown   = (progress - cycle) / SHOWN
-        fade    = if shown < 1 then Math.pow(Math.sin(shown * Math.PI), 2) else 0
-        [head, tail] = @lit(p, lights)
-        # (the light shows the dust whatever its fade: the fade is for the ambient light only)
-        lit       = head + tail
-        p.alpha   = Math.min(1, p.light * (@alpha * fade + LIT * lit))
-        p.size    = p.base_size * (1 + LIT_SIZE * Math.min(1, lit))
-
-        # Color: the sky's, whiter in the headlight, red near the taillight
-        k   = Math.min(1, head + tail)
-        mix = (channel) => (1 - k) * @color[channel] + (if k then (head * WHITE[channel] + tail * RED[channel]) / (head + tail) * k else 0)
-        p.r = mix('r')
-        p.g = mix('g')
-        p.b = mix('b')
+        p.alpha = if shown < 1 then @alpha * p.light * Math.pow(Math.sin(shown * Math.PI), 2) else 0
 
       group.graphics.set_particles(group.list)
