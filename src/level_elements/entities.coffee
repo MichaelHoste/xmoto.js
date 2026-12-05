@@ -182,12 +182,12 @@ class Entities
       sprite.set_label(entity.params.name || entity.typeid)
 
       entity.graphics = sprite # keep reference to the sprite
-      @level.layers.entity_group(container, entity.z).add(sprite) # (inside the thickness of 2.5D blocks)
+      entity.group = @level.layers.entity_group(container, entity.z) # (inside the thickness of 2.5D blocks)
+      entity.group.add(sprite)
 
   init_culling_debug: ->
     if Constants.debug_culling
-      @culling_debug = Render.lines('culling (entities)')
-      @level.layers.translate_layer.add(@culling_debug)
+      @culling_debug = new Map() # group of the sprites => lines (squares drawn at the depth of the sprites)
 
   update: ->
     if !Constants.debug_physics
@@ -206,11 +206,15 @@ class Entities
       @draw_debug_culling()
 
   draw_debug_culling: ->
-    @culling_debug.clear()
+    lines.clear() for lines from @culling_debug.values()
 
     for entity in @list
       if entity.aabb && entity.graphics.is_visible()
-        @culling_debug.rect(
+        unless @culling_debug.has(entity.group)
+          lines = Render.lines('culling (entities)')
+          entity.group.add(lines)
+          @culling_debug.set(entity.group, lines)
+        @culling_debug.get(entity.group).rect(
           entity.aabb.lowerBound.x,
           entity.aabb.lowerBound.y,
           entity.aabb.upperBound.x - entity.aabb.lowerBound.x,
@@ -219,7 +223,7 @@ class Entities
 
     line_width = 0.04 * Constants.default_scale.x / @level.camera.scale.x
 
-    @culling_debug.stroke(width: line_width, color: 0x78C7C7, alpha: 0.7)
+    lines.stroke(width: line_width, color: 0x78C7C7, alpha: 0.7) for lines from @culling_debug.values()
 
   entity_texture_name: (entity) ->
     if entity.typeid == 'Sprite'

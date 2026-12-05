@@ -115,6 +115,7 @@ class Camera
   update_view: ->
     @view = if @depth_enabled() then @effects.view() else null
     @apply_orbit() if @view
+    @compute_aabb() # (the camera moves on each frame: smooth motion, orbit)
 
   # MOUSE ORBIT
 
@@ -211,9 +212,11 @@ class Camera
     fov_ratio = Math.tan(@view.fov / 2 * Math.PI / 180) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180)
     margin    = (1.0 + Math.min(2.0, @view_angles() / 15.0)) * Math.max(1.0, fov_ratio)
 
-    # 2.5D blocks: their walls (and background blocks) go back and appear inside the screen near the borders
-    margin *= 1.0 + 2 * (2 * Constants.extrude.depth) / @view_distance() if Constants.extrude.enabled && @options.extrude != false
-    margin
+    # 2.5D: what's behind the level plane (the walls of the blocks, the moto, sprites
+    # and drawings behind the level, up to the depth of the blocks) appears
+    # nearer the middle of the screen: (distance + depth) / distance more of it is seen
+    margin *= 1.0 + Constants.extrude.depth / @view_distance() if Constants.extrude.enabled && @options.extrude != false
+    margin * 1.03 # (safety: rounding, things exactly on the border)
 
   update: ->
     @level.renderer.set_view(@view)
@@ -293,10 +296,10 @@ class Camera
         parallax.camera_aabb.lowerBound.set(cx - hw, cy - hh)
         parallax.camera_aabb.upperBound.set(cx + hw, cy + hh)
 
-      # Opaque culling to see where sprites are "filtered out"
+      # Opaque culling to see where sprites are "filtered out": the culling box itself
       if Constants.debug_culling
-        size_x = @options.width  /  @scale.x * 0.6
-        size_y = @options.height / -@scale.y * 0.6
+        size_x = @aabb.upperBound.x - @aabb.lowerBound.x
+        size_y = @aabb.upperBound.y - @aabb.lowerBound.y
 
         @culling.clear()
         @culling.rect(-size_x/2, -size_y/2, size_x, size_y)

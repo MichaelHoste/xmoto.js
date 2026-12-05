@@ -284,11 +284,13 @@
       update_view() {
         this.view = this.depth_enabled() ? this.effects.view() : null;
         if (this.view) {
-          return this.apply_orbit();
+          this.apply_orbit();
         }
+        return this.compute_aabb(); // (the camera moves on each frame: smooth motion, orbit)
       }
 
-      // MOUSE ORBIT
+      
+        // MOUSE ORBIT
       init_orbit() {
         var canvas, move, release;
         this.orbit = {
@@ -415,10 +417,12 @@
         fov_ratio = Math.tan(this.view.fov / 2 * Math.PI / 180) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180);
         margin = (1.0 + Math.min(2.0, this.view_angles() / 15.0)) * Math.max(1.0, fov_ratio);
         if (Constants.extrude.enabled && this.options.extrude !== false) {
-          // 2.5D blocks: their walls (and background blocks) go back and appear inside the screen near the borders
-          margin *= 1.0 + 2 * (2 * Constants.extrude.depth) / this.view_distance();
+          // 2.5D: what's behind the level plane (the walls of the blocks, the moto, sprites
+          // and drawings behind the level, up to the depth of the blocks) appears
+          // nearer the middle of the screen: (distance + depth) / distance more of it is seen
+          margin *= 1.0 + Constants.extrude.depth / this.view_distance();
         }
-        return margin;
+        return margin * 1.03; // (safety: rounding, things exactly on the border)
       }
 
       update() {
@@ -488,10 +492,10 @@
             parallax.camera_aabb.lowerBound.set(cx - hw, cy - hh);
             parallax.camera_aabb.upperBound.set(cx + hw, cy + hh);
           }
-          // Opaque culling to see where sprites are "filtered out"
+          // Opaque culling to see where sprites are "filtered out": the culling box itself
           if (Constants.debug_culling) {
-            size_x = this.options.width / this.scale.x * 0.6;
-            size_y = this.options.height / -this.scale.y * 0.6;
+            size_x = this.aabb.upperBound.x - this.aabb.lowerBound.x;
+            size_y = this.aabb.upperBound.y - this.aabb.lowerBound.y;
             this.culling.clear();
             this.culling.rect(-size_x / 2, -size_y / 2, size_x, size_y);
             this.culling.fill(0x333333);
@@ -3480,14 +3484,14 @@
           }
           sprite.set_label(entity.params.name || entity.typeid);
           entity.graphics = sprite; // keep reference to the sprite
-          return this.level.layers.entity_group(container, entity.z).add(sprite); // (inside the thickness of 2.5D blocks)
+          entity.group = this.level.layers.entity_group(container, entity.z); // (inside the thickness of 2.5D blocks)
+          return entity.group.add(sprite);
         }
       }
 
       init_culling_debug() {
         if (Constants.debug_culling) {
-          this.culling_debug = Render.lines('culling (entities)');
-          return this.level.layers.translate_layer.add(this.culling_debug);
+          return this.culling_debug = new Map(); // group of the sprites => lines (squares drawn at the depth of the sprites)
         }
       }
 
@@ -3514,21 +3518,34 @@
       }
 
       draw_debug_culling() {
-        var entity, l, len1, line_width, ref;
-        this.culling_debug.clear();
-        ref = this.list;
-        for (l = 0, len1 = ref.length; l < len1; l++) {
-          entity = ref[l];
+        var entity, l, len1, line_width, lines, ref, ref1, ref2, results;
+        ref = this.culling_debug.values();
+        for (lines of ref) {
+          lines.clear();
+        }
+        ref1 = this.list;
+        for (l = 0, len1 = ref1.length; l < len1; l++) {
+          entity = ref1[l];
           if (entity.aabb && entity.graphics.is_visible()) {
-            this.culling_debug.rect(entity.aabb.lowerBound.x, entity.aabb.lowerBound.y, entity.aabb.upperBound.x - entity.aabb.lowerBound.x, entity.aabb.upperBound.y - entity.aabb.lowerBound.y);
+            if (!this.culling_debug.has(entity.group)) {
+              lines = Render.lines('culling (entities)');
+              entity.group.add(lines);
+              this.culling_debug.set(entity.group, lines);
+            }
+            this.culling_debug.get(entity.group).rect(entity.aabb.lowerBound.x, entity.aabb.lowerBound.y, entity.aabb.upperBound.x - entity.aabb.lowerBound.x, entity.aabb.upperBound.y - entity.aabb.lowerBound.y);
           }
         }
         line_width = 0.04 * Constants.default_scale.x / this.level.camera.scale.x;
-        return this.culling_debug.stroke({
-          width: line_width,
-          color: 0x78C7C7,
-          alpha: 0.7
-        });
+        ref2 = this.culling_debug.values();
+        results = [];
+        for (lines of ref2) {
+          results.push(lines.stroke({
+            width: line_width,
+            color: 0x78C7C7,
+            alpha: 0.7
+          }));
+        }
+        return results;
       }
 
       entity_texture_name(entity) {
