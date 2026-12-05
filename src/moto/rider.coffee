@@ -78,6 +78,34 @@ class Rider
 
       @torso.applyForce(adjusted_force_vector, @torso.getWorldCenter())
 
+  # Ragdoll after a crash: the rider lets go of the moto, and the joints get
+  # the range of a real body (they keep the narrow range of the riding pose
+  # while riding: with it, the dead rider stayed stiff in that pose), with a
+  # little friction so the limbs flop and settle instead of swinging freely.
+  # Degrees from the riding pose, + bends the joint (moto facing right)
+  LIMP_RANGES =
+    knee:     [-95,  40] # straight leg <-> heel against the thigh
+    hip:      [-80,  60] # body straight <-> knee against the chest
+    elbow:    [-50, 100] # straight arm <-> hand on the shoulder
+    shoulder: [-60, 160] # arm behind the back <-> raised above the head
+  LIMP_FRICTION = 0.02 # N·m
+
+  go_limp: ->
+    for name, [min, max] of LIMP_RANGES
+      joint          = @["#{name}_joint"]
+      [lower, upper] = if @mirror == 1 then [min, max] else [-max, -min]
+      joint.setLimits(lower * Math.PI / 180, upper * Math.PI / 180)
+      joint.enableLimit(true)
+      joint.enableMotor(true)
+      joint.setMotorSpeed(0)
+      joint.setMaxMotorTorque(LIMP_FRICTION)
+
+    # Called from the 'begin-contact' listener while the world is mid-step
+    # (locked), where world.destroyJoint() silently no-ops
+    @world.queueUpdate =>
+      @world.destroyJoint(@ankle_joint)
+      @world.destroyJoint(@wrist_joint)
+
   create_head: ->
     position =
       x: @player_start.x + @mirror * Constants.head.position.x

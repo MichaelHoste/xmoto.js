@@ -1247,6 +1247,7 @@ class ThreeParticles extends ThreeNode
     @object.userData.node = this
 
   # particles: [{ x, y (units), z (pixels), size (units), angle, r, g, b (0..1), alpha }]
+  # (optional length (units): stretched along its angle, ex. streaks)
   set_particles: (particles) ->
     n         = Math.min(@count, particles.length)
     positions = @positions.array
@@ -1255,12 +1256,13 @@ class ThreeParticles extends ThreeNode
     for i in [0...n]
       p    = particles[i]
       half = p.size / 2
-      cos  = Math.cos(p.angle) * half
-      sin  = Math.sin(p.angle) * half
+      long = (p.length ? p.size) / 2
+      cos  = Math.cos(p.angle)
+      sin  = Math.sin(p.angle)
       for [cx, cy], k in [[-1, -1], [1, -1], [1, 1], [-1, 1]]
         j = (i * 4 + k) * 3
-        positions[j]     = p.x + cx * cos - cy * sin
-        positions[j + 1] = p.y + cx * sin + cy * cos
+        positions[j]     = p.x + cx * long * cos - cy * half * sin
+        positions[j + 1] = p.y + cx * long * sin + cy * half * cos
         positions[j + 2] = p.z
         c = (i * 4 + k) * 4
         colors[c]     = p.r * p.alpha # premultiplied

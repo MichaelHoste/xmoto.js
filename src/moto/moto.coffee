@@ -155,19 +155,24 @@ class Moto
   # on steep climbs where the ground isn't straight below the wheel), else the
   # ground straight below, up to `gap` units under the wheel.
   wheel_ground: (wheel, radius, gap) ->
-    edge = wheel.getContactList()
+    ground = Moto.ground_contact(wheel)
+    ground.distance = radius if ground
+    ground ? @ground_below(wheel.getPosition(), radius + gap)
+
+  # Where a body touches the ground: { point, normal (ground -> body), block } or undefined
+  @ground_contact: (body) ->
+    edge = body.getContactList()
     while edge
       contact = edge.contact
       data    = edge.other.getUserData()
       if contact.isTouching() && data?.name == 'ground' && !contact.getFixtureA().isSensor() && !contact.getFixtureB().isSensor()
         manifold = contact.getWorldManifold(null)
         if manifold?.points?.length
-          sign  = if contact.getFixtureA().getBody() == wheel then -1 else 1 # normal: from A to B, we want ground -> wheel
+          sign  = if contact.getFixtureA().getBody() == body then -1 else 1 # normal: from A to B, we want ground -> body
           point = manifold.points[0]
-          return { point: { x: point.x, y: point.y }, normal: { x: sign * manifold.normal.x, y: sign * manifold.normal.y }, distance: radius, block: data.block }
+          return { point: { x: point.x, y: point.y }, normal: { x: sign * manifold.normal.x, y: sign * manifold.normal.y }, block: data.block }
       edge = edge.next
-
-    @ground_below(wheel.getPosition(), radius + gap)
+    undefined
 
   # Slip of a wheel on the ground found by wheel_ground: velocity (m/s) of the
   # bottom of the wheel along the ground, signed in the direction of
@@ -300,6 +305,62 @@ class Moto
       @left_wheel.setAngularVelocity(Constants.max_moto_speed)
     else if @left_wheel.getAngularVelocity() < -Constants.max_moto_speed
       @left_wheel.setAngularVelocity(-Constants.max_moto_speed)
+
+  # The rider is dead (see Listeners.kill_moto), hitting the ground at `impact`
+  # (see Listeners.impact) or not (ex. wreckers)
+  BREAK_SPEED = 8.0        # m/s of the moto when the rider dies: above, the moto falls apart
+  WHEEL_POP   = [1.0, 3.0] # m/s given to a wheel coming off (up, and to a random side)
+  WRECK       = { friction: 0.35, restitution: 0.1 } # the frame without its wheels: metal sliding on the ground
+                                                     # (with its own values, it vaulted high when it hit the ground spinning)
+  DEBRIS_COLORS = [ # pieces flying off: the fairing (red, white) and the frame (black, grey)
+    { r: 0.85, g: 0.12, b: 0.1 }, { r: 0.85, g: 0.12, b: 0.1 }, { r: 0.95, g: 0.95, b: 0.95 }
+    { r: 0.12, g: 0.12, b: 0.12 }, { r: 0.6, g: 0.6, b: 0.65 }
+  ]
+
+  crash: (impact) ->
+    @rider.go_limp()
+    return if @ghost
+
+    @level.particles.burst(impact) if impact
+
+    velocity = @body.getLinearVelocity()
+    @break_apart() if Math.hypot(velocity.x, velocity.y) >= BREAK_SPEED
+
+  # Hard crash: the wheels come off their axles, keeping their speed and spin
+  # (they bounce and roll away), and pieces of the moto fly (see Dirt.debris)
+  break_apart: ->
+    # (the world is locked during a contact callback, see Rider.go_limp)
+    @world.queueUpdate =>
+      for side in ['left', 'right']
+        joint  = @["#{side}_revolute_joint"]
+        anchor = joint.getLocalAnchorA()
+        @["#{side}_wheel_anchor"]  = { x: anchor.x, y: anchor.y } # where the wheel was on its axle (see wheel_center)
+        @["#{side}_revolute_joint"] = null
+        @world.destroyJoint(joint)
+
+        wheel    = @["#{side}_wheel"]
+        velocity = wheel.getLinearVelocity()
+        pop      = WHEEL_POP[0] + Math.random() * (WHEEL_POP[1] - WHEEL_POP[0])
+        wheel.setLinearVelocity(planck.Vec2(velocity.x + (Math.random() * 2 - 1) * pop, velocity.y + pop))
+
+      for part in [@body, @left_axle, @right_axle]
+        fixture = part.getFixtureList()
+        fixture.setFriction(WRECK.friction)
+        fixture.setRestitution(WRECK.restitution)
+        edge = part.getContactList()
+        while edge # (contacts already there keep the values they had when they were created)
+          edge.contact.resetFriction()
+          edge.contact.resetRestitution()
+          edge = edge.next
+
+    @level.dirt.debris(@body, DEBRIS_COLORS)
+
+  # Center of a wheel to draw its axle: where it was on the axle once it came off (see break_apart)
+  wheel_center: (side) ->
+    return @level.physics.position(@["#{side}_wheel"]) if @["#{side}_revolute_joint"]
+
+    axle = @["#{side}_axle"]
+    Math2D.rotate_point(@["#{side}_wheel_anchor"], @level.physics.angle(axle), @level.physics.position(axle))
 
   wheeling: (force) ->
     moto_angle = @mirror * @body.getAngle()
@@ -490,7 +551,7 @@ class Moto
   update_left_axle: (part, part_constants, visible) ->
     axle_thickness = 0.09
 
-    wheel_position = @level.physics.position(@left_wheel)
+    wheel_position = @wheel_center('left')
     wheel_position =
       x: wheel_position.x - @mirror * axle_thickness/2.0
       y: wheel_position.y - 0.025
@@ -506,7 +567,7 @@ class Moto
   update_right_axle: (part, part_constants, visible) ->
     axle_thickness = 0.07
 
-    wheel_position = @level.physics.position(@right_wheel)
+    wheel_position = @wheel_center('right')
     wheel_position =
       x: wheel_position.x + @mirror * axle_thickness/2.0 - @mirror * 0.03
       y: wheel_position.y - 0.045

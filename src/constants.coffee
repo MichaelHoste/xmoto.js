@@ -55,6 +55,7 @@ class Constants
 
   @dust = 1.0 # dust thrown by the rear wheel (amount, 0 = off), see Particles
   @dirt = 1.0 # small pieces of ground thrown by slipping wheels, physics bodies (amount, 0 = off), see Dirt
+  @sparks = 1.0 # sparks of the moto scraping the ground, mostly after a crash (amount, 0 = off), see Sparks
   @air      = 1.0  # specks floating in the air in front of the level (amount, 0 = off), see Motes
   @vignette = 0    # corners of the image darkened: strength, 0 = off (no pass at all, no cost), ex. 0.35; see ThreeVignette
   @focus    = 0.50 # far layers softly blurred, the farthest more, depth view only: 0.0 (off) to 1.0 (full blur: 1.4 px on the farthest layers, 0.6 px on the others); 0.50 = half of it, see Layers.blurred_layers

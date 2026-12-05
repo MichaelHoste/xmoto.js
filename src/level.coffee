@@ -24,6 +24,7 @@ class Level
     @listeners = new Listeners(this)
     @moto      = new Moto(this)
     @particles = new Particles(this)
+    @sparks    = new Sparks(this)
     @dirt      = new Dirt(this)
     @motes     = new Motes(this)
 
@@ -95,6 +96,7 @@ class Level
     @renderer.set_focus(if @options.focus != false && @camera.depth_enabled() then @layers.blurred_layers() else [])
     @moto     .init()
     @ghosts   .init()
+    @sparks   .init() # (drawn over the moto)
     @physics  .init()
     @input    .init()
     @camera   .init()
@@ -128,6 +130,7 @@ class Level
     @moto     .update() if @options.playable
     @ghosts   .update()
     @particles.update()
+    @sparks   .update()
     @dirt     .update()
     @motes    .update()
 
@@ -188,6 +191,7 @@ class Level
     @moto.destroy()
     @moto = new Moto(this)
     @moto.init()
+    @sparks.over_moto()
 
     @respawn_strawberries()
     @camera.reset()

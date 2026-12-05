@@ -45,13 +45,13 @@ class Listeners
                 Listeners.does_contact(a, b, 'rider', 'ground') and
                 a.part != 'lower_leg' and b.part != 'lower_leg'
           moto = if a.name == 'rider' then a.rider.moto else b.rider.moto
-          @kill_moto(moto)
+          @kill_moto(moto, Listeners.impact(contact))
 
         else if Constants.hooking == true and
                 Listeners.does_contact(a, b, 'rider', 'ground') and
                 (a.part == 'head' or b.part == 'head')
           moto = if a.name == 'rider' then a.rider.moto else b.rider.moto
-          @kill_moto(moto)
+          @kill_moto(moto, Listeners.impact(contact))
 
         # Wrecker contact
         else if Listeners.does_contact_moto_rider(a, b, 'wrecker')
@@ -71,6 +71,23 @@ class Listeners
   @does_contact: (a, b, obj1, obj2) ->
     (a.name == obj1 && b.name == obj2) || (a.name == obj2 && b.name == obj1)
 
+  # Where the rider hits the ground: { point, normal (ground -> rider), block, velocity (of the rider there) } or undefined
+  @impact: (contact) ->
+    manifold = contact.getWorldManifold(null)
+    return unless manifold?.points?.length
+
+    ground_first = contact.getFixtureA().getBody().getUserData().name == 'ground'
+    ground       = if ground_first then contact.getFixtureA().getBody() else contact.getFixtureB().getBody()
+    rider        = if ground_first then contact.getFixtureB().getBody() else contact.getFixtureA().getBody()
+    sign         = if ground_first then 1 else -1 # normal: from A to B
+    point        = manifold.points[0]
+    velocity     = rider.getLinearVelocityFromWorldPoint(point)
+
+    point:    { x: point.x, y: point.y }
+    normal:   { x: sign * manifold.normal.x, y: sign * manifold.normal.y }
+    block:    ground.getUserData().block
+    velocity: { x: velocity.x, y: velocity.y }
+
   trigger_ends_and_restart: (moto) ->
     Sounds.play('EndOfLevel', moto.sound_options())
 
@@ -80,7 +97,7 @@ class Listeners
       @level.replay.success  = true
       @level.need_to_restart = true
 
-  kill_moto: (moto) ->
+  kill_moto: (moto, impact) ->
     if !moto.dead
       moto.dead = true
 
@@ -96,32 +113,4 @@ class Listeners
 
       Sounds.play('Headcrash', moto.sound_options())
 
-      shoulder_joint = moto.rider.shoulder_joint
-      knee_joint     = moto.rider.knee_joint
-      elbow_joint    = moto.rider.elbow_joint
-      hip_joint      = moto.rider.hip_joint
-
-      shoulder_joint.enableLimit(false)
-
-      knee_joint.setLimits(
-        knee_joint.getLowerLimit() * 3,
-        knee_joint.getUpperLimit()
-      )
-
-      elbow_joint.setLimits(
-        elbow_joint.getLowerLimit(),
-        elbow_joint.getUpperLimit() * 3
-      )
-
-      hip_joint.setLimits(
-        hip_joint.getLowerLimit() * 3,
-        hip_joint.getUpperLimit()
-      )
-
-      # kill_moto is called from the 'begin-contact' listener while the world
-      # is mid-step (locked), where world.destroyJoint() silently no-ops (see
-      # planck's World#isLocked guard)
-      @world.queueUpdate =>
-        @world.destroyJoint(moto.rider.ankle_joint)
-        @world.destroyJoint(moto.rider.wrist_joint)
-
+      moto.crash(impact)

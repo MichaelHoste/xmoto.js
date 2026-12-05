@@ -23,6 +23,8 @@ class Particles
   SKID_PUSH = [0.6, 1.0]  # braking: share of the skid speed given to the dust (forward)...
   SKID_DRAG = 0.8         # ...slowing down less than the moto, to roll past it (1/s)...
   SKID_FALL = 0.8         # ...and floating along the ground, settling a little (units/s²)
+  BURST       = [10, 45]  # puffs on a crash, from a slow fall...
+  BURST_SPEED = 12        # ...to an impact at this speed (m/s) or more
   DUST      = { r: 0.97, g: 0.95, b: 0.9 } # light dust, mixed with a bit of the color of the ground
   GROUND    = 0.2         # share of the ground color in the dust
 
@@ -112,6 +114,20 @@ class Particles
       along = Math.abs(slip) * (SKID_PUSH[0] + Math.random() * (SKID_PUSH[1] - SKID_PUSH[0]))
       @add(ground, forward, along, 0.2 + Math.random() * 0.6, SKID_DRAG, SKID_FALL)
 
+  # Crash: a cloud of dust where the rider hits the ground (impact from
+  # Listeners.impact), bigger with the speed, mostly thrown the way the rider goes
+  burst: (impact) ->
+    return unless @graphics
+
+    tangent = { x: -impact.normal.y, y: impact.normal.x }
+    along   = impact.velocity.x * tangent.x + impact.velocity.y * tangent.y # speed of the rider along the ground
+    speed   = Math.hypot(impact.velocity.x, impact.velocity.y)
+    count   = Math.round((BURST[0] + (BURST[1] - BURST[0]) * Math.min(1, speed / BURST_SPEED)) * Constants.dust)
+
+    for i in [0...count]
+      side = if Math.random() < 0.75 then Math.sign(along) || 1 else -(Math.sign(along) || 1) # mostly forward
+      @add(impact, { x: tangent.x * side, y: tangent.y * side }, 0.5 + Math.random() * (0.5 + 0.3 * Math.abs(along)), 0.3 + Math.random() * (0.5 + 0.15 * speed), DRAG, GRAVITY)
+
   # New puff on the ground, thrown along it (direction, speed) and away from it (speed), slowed by drag (1/s) and gravity (units/s²)
   add: (ground, direction, along, up, drag, gravity) ->
     @list.shift() if @list.length >= MAX
@@ -171,6 +187,144 @@ class Particles
     @colors.get(block)
 
 
+
+# Sparks of metal scraping the ground: the frame of the moto (and its axles,
+# once its wheels came off) sliding on a block, mostly after a crash. Thrown
+# from the contact the way the moto slides (they trail behind it as they slow
+# down) and up, falling in arcs: bright streaks, stretched along their speed,
+# cooling from white to orange and red. Visual only (no physics), all drawn in
+# one draw call, not lit (they glow), over the moto (they start under it),
+# inside the 2.5D blocks with it.
+class Sparks
+
+  MAX       = 200
+  MIN_SPEED = 1.5          # m/s of sliding: no sparks below
+  RATE      = 25           # sparks per second per m/s of sliding...
+  MAX_RATE  = 300          # ...up to this, per part
+  LIFE      = [0.15, 0.6]  # seconds
+  THROW     = [0.5, 1.3]   # share of the sliding speed given to the spark
+  KICK      = [1.0, 4.0]   # m/s away from the ground
+  SCATTER   = 1.5          # m/s in a random direction
+  GRAVITY   = 9.81         # units/s²
+  DRAG      = 1.5          # 1/s
+  SIZE      = 0.1          # units (width)
+  TRAIL     = 0.06         # seconds of motion in its length
+  HOT       = { r: 1.0, g: 0.95, b: 0.8 } # | color at birth...
+  WARM      = { r: 1.0, g: 0.6,  b: 0.2 } # | ...halfway...
+  COLD      = { r: 0.9, g: 0.2,  b: 0.05 } # / ...at the end
+
+  constructor: (level) ->
+    @level  = level
+    @list   = []
+    @spawns = [0, 0, 0] # sparks to throw per part (fractional)
+    @time   = null
+
+  init: ->
+    return unless Constants.sparks > 0 && @level.options.playable
+
+    @graphics = Render.particles([@spark()], MAX, { lit: false, depth: ('test' if @level.layers.occlusion()) }) # (added light would vanish on a bright sky)
+    @graphics.set_label('sparks')
+    @over_moto()
+
+  # Bright core with a short glow (a glow is too soft: they'd look like blurry dots)
+  spark: ->
+    Sparks.image ?= do ->
+      size     = 32
+      canvas   = document.createElement('canvas')
+      canvas.width  = size
+      canvas.height = size
+      context  = canvas.getContext('2d')
+      gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+      gradient.addColorStop(0,    'rgba(255, 255, 255, 1)')
+      gradient.addColorStop(0.35, 'rgba(255, 255, 255, 0.9)')
+      gradient.addColorStop(0.6,  'rgba(255, 255, 255, 0.25)')
+      gradient.addColorStop(1,    'rgba(255, 255, 255, 0)')
+      context.fillStyle = gradient
+      context.fillRect(0, 0, size, size)
+      canvas
+
+  # Drawn after the moto (called again when a new moto is created, see Level.restart)
+  over_moto: ->
+    return unless @graphics
+
+    group = @level.layers.entity_group(@level.layers.static_level) # with the moto, inside the 2.5D blocks
+    group.remove(@graphics)
+    group.add(@graphics)
+
+  update: ->
+    return unless @graphics
+
+    now   = performance.now()
+    dt    = if @time? then Math.min(0.05, (now - @time) / 1000) else 0
+    @time = now
+
+    moto = @level.moto
+    @scrape(part, i, dt) for part, i in [moto.body, moto.left_axle, moto.right_axle] # (metal parts)
+    @move(dt)
+    @graphics.set_particles(@list)
+
+  scrape: (part, index, dt) ->
+    ground = Moto.ground_contact(part)
+    slide  = if ground then @slide(part, ground) else 0
+    if Math.abs(slide) < MIN_SPEED
+      @spawns[index] = 0
+      return
+
+    @spawns[index] += Math.min(MAX_RATE, RATE * Math.abs(slide)) * Constants.sparks * dt
+    while @spawns[index] >= 1
+      @spawns[index] -= 1
+      @add(ground, slide)
+
+  # Speed (m/s) of a part along the ground at its contact, signed along (-normal.y, normal.x)
+  slide: (part, ground) ->
+    velocity = part.getLinearVelocityFromWorldPoint(planck.Vec2(ground.point.x, ground.point.y))
+    velocity.x * -ground.normal.y + velocity.y * ground.normal.x
+
+  # New spark at the contact `ground`, thrown along the ground (signed speed) and away from it
+  add: (ground, slide) ->
+    @list.shift() if @list.length >= MAX
+
+    along   = slide * (THROW[0] + Math.random() * (THROW[1] - THROW[0]))
+    kick    = KICK[0] + Math.random() * (KICK[1] - KICK[0])
+    angle   = Math.random() * Math.PI * 2
+    scatter = Math.random() * SCATTER
+    spread  = if @level.layers.occlusion() then 0.2 * Constants.extrude.depth else 0 # around the moto (its group is at its depth)
+
+    @list.push(
+      x:     ground.point.x
+      y:     ground.point.y
+      z:     (Math.random() * 2 - 1) * spread
+      vx:    -ground.normal.y * along + ground.normal.x * kick + Math.cos(angle) * scatter
+      vy:     ground.normal.x * along + ground.normal.y * kick + Math.sin(angle) * scatter
+      life:  0
+      end:   LIFE[0] + Math.random() * (LIFE[1] - LIFE[0])
+      size:  SIZE
+      angle: 0
+      r: 0, g: 0, b: 0, alpha: 0
+    )
+
+  move: (dt) ->
+    for p in @list
+      p.life += dt
+      p.vx   -= p.vx * DRAG * dt
+      p.vy   -= p.vy * DRAG * dt + GRAVITY * dt
+      p.x    += p.vx * dt
+      p.y    += p.vy * dt
+
+      p.angle  = Math.atan2(p.vy, p.vx)
+      p.length = Math.max(SIZE, Math.hypot(p.vx, p.vy) * TRAIL)
+
+      k    = Math.min(1, p.life / p.end)
+      from = if k < 0.5 then HOT else WARM
+      to   = if k < 0.5 then WARM else COLD
+      t    = if k < 0.5 then k * 2 else k * 2 - 1
+      p.r  = from.r + (to.r - from.r) * t
+      p.g  = from.g + (to.g - from.g) * t
+      p.b  = from.b + (to.b - from.b) * t
+      p.alpha = 1 - k * k
+
+    @list = (p for p in @list when p.life < p.end)
+
 # Small pieces of ground thrown by a slipping wheel: spinning in place
 # (Moto.wheel_spin: standing starts, climbs) or locked while the moto still
 # moves (braking).
@@ -208,7 +362,7 @@ class Dirt
     @palettes = new Map() # block => colors
 
   enabled: ->
-    Constants.dirt > 0 && @level.options.playable
+    @level.options.playable # (pieces of the moto too, see debris; dirt: Constants.dirt)
 
   init: ->
     return unless @enabled()
@@ -306,12 +460,36 @@ class Dirt
       }, if skid then SKID_SIZE else 1)
 
   add: (ground, velocity, size = 1) ->
+    radius   = @random(RADIUS) * size
+    position = { x: ground.point.x + ground.normal.x * (radius + 0.02), y: ground.point.y + ground.normal.y * (radius + 0.02) }
+    @launch(position, velocity, radius, @color(ground.block), @random(LIFE))
+
+  # Pieces of a moto falling apart (see Moto.break_apart): thrown from its body
+  # `body`, at its speed and in all directions (mostly up), colored like it (`colors`)
+  DEBRIS        = [7, 11]     # pieces
+  DEBRIS_RADIUS = [0.03, 0.08] # units
+  DEBRIS_LIFE   = [4.0, 7.0]  # seconds
+  DEBRIS_THROW  = [1.0, 4.5]  # m/s, on top of the speed of the moto
+
+  debris: (body, colors) ->
+    return unless @graphics
+
+    count = DEBRIS[0] + Math.floor(Math.random() * (DEBRIS[1] - DEBRIS[0] + 1))
+    for i in [0...count]
+      point    = body.getWorldPoint(planck.Vec2((Math.random() * 2 - 1) * 0.5, (Math.random() * 2 - 1) * 0.2))
+      velocity = body.getLinearVelocityFromWorldPoint(point)
+      angle    = Math.PI * (0.1 + 0.8 * Math.random()) # upward
+      speed    = @random(DEBRIS_THROW)
+      color    = colors[Math.floor(Math.random() * colors.length)]
+      @launch(point, { x: velocity.x + Math.cos(angle) * speed, y: velocity.y + Math.sin(angle) * speed }, @random(DEBRIS_RADIUS), color, @random(DEBRIS_LIFE))
+
+  # New piece (a physics body in the world of the pieces)
+  launch: (position, velocity, radius, color, life) ->
     @remove(@list.shift()) if @list.length >= MAX
 
-    radius = @random(RADIUS) * size
     body   = @world.createBody(
       type:           'dynamic'
-      position:       planck.Vec2(ground.point.x + ground.normal.x * (radius + 0.02), ground.point.y + ground.normal.y * (radius + 0.02))
+      position:       planck.Vec2(position.x, position.y)
       angle:          Math.random() * Math.PI * 2
       linearVelocity: planck.Vec2(velocity.x, velocity.y)
       angularVelocity: (Math.random() - 0.5) * 30
@@ -325,12 +503,11 @@ class Dirt
       filterGroupIndex:   GROUP
     )
 
-    color  = @color(ground.block)
     spread = if @level.layers.occlusion() then 0.35 * Constants.extrude.depth else 0 # around the moto (its group is at its depth)
     @list.push(
       body:  body
       life:  0
-      end:   @random(LIFE)
+      end:   life
       size:  radius * 2.4
       z:     (Math.random() * 2 - 1) * spread
       r:     color.r
