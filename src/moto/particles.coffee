@@ -387,7 +387,7 @@ class Dirt
 # They wrap around the view, so there are always some on screen.
 class Motes
 
-  COUNT   = 90
+  COUNT   = 45
   GROUPS  = [ # share of the specks, depth (pixels: < 0 behind the level plane, > 0 in front)
     { name: 'far',    share: 0.2, depth: [-350, -100] }
     { name: 'ground', share: 0.7, depth: 'thickness' } # (inside the thickness of the blocks)

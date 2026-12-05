@@ -6485,7 +6485,7 @@
 
     };
 
-    COUNT = 90;
+    COUNT = 45;
 
     GROUPS = [ // share of the specks, depth (pixels: < 0 behind the level plane, > 0 in front)
       {
