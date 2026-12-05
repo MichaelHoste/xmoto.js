@@ -1770,7 +1770,7 @@
   Vec2 = planck.Vec2;
 
   Physics = (function() {
-    var CHAIN_SHARP_ANGLE, DEFAULT_FIXTURE, POSITION_ITERATIONS, RECTANGLE_THICKNESS, STEPS_PER_SEC, SUB_STEPS, VELOCITY_ITERATIONS;
+    var CHAIN_SHARP_ANGLE, DEFAULT_FIXTURE, POSITION_ITERATIONS, RECTANGLE_THICKNESS, STEPS_PER_SEC, VELOCITY_ITERATIONS;
 
     class Physics {
       constructor(level) {
@@ -1782,7 +1782,6 @@
           x: 0,
           y: -Constants.gravity
         });
-        this.world.setAutoClearForces(false); // forces of a step (engine, rider) act on all its sub-steps (see update)
         this.physics_drawing_service = new PhysicsDrawingService(this.level.debug_ctx, this.world);
       }
 
@@ -1824,7 +1823,7 @@
       }
 
       update() {
-        var delta_ms, i, l, ref;
+        var delta_ms;
         while (performance.now() - this.last_step_ms > this.step_ms) {
           this.steps += 1;
           this.last_step_ms += this.step_ms;
@@ -1836,10 +1835,7 @@
           
           // Cf. top of file and https://piqnt.com/planck.js/docs/world/simulation.html#simulating-the-world
           Physics.remember(this.world);
-          for (i = l = 0, ref = SUB_STEPS; (0 <= ref ? l < ref : l > ref); i = 0 <= ref ? ++l : --l) {
-            this.world.step(1 / STEPS_PER_SEC / SUB_STEPS, VELOCITY_ITERATIONS, POSITION_ITERATIONS);
-          }
-          this.world.clearForces();
+          this.world.step(1 / STEPS_PER_SEC, VELOCITY_ITERATIONS, POSITION_ITERATIONS);
           this.level.input.space = false; // Space can't stay pressed (used for `.move` and `.add_step`)
           if (this.level.need_to_restart) {
             this.restart();
@@ -2176,10 +2172,6 @@
 
     POSITION_ITERATIONS = 3; // Default 3 /
 
-    SUB_STEPS = 4; // Each step is solved in 4 smaller ones: violent shocks (ex. landing with the rear
-
-    // wheel spinning at full speed) no longer tear the joints of the moto apart
-    // (more iterations don't help: the shock is too big for one 10 ms step)
     RECTANGLE_THICKNESS = 0.01; // 1cm
 
     CHAIN_SHARP_ANGLE = 170; // A turn this close to a full 180° reversal means the outline is folding on itself rather than curving.
