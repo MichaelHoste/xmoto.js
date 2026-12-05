@@ -1,5 +1,18 @@
 class Level
 
+  # Counter in the top-right corner (HUD text, see Render.text)
+  CHRONO =
+    font:       '20px Times'
+    color:      0xFFFFFF
+    background: 0x000000
+    opacity:    0.5 # (of the box and the text)
+    padding_x:  10
+    padding_y:  8
+    min_width:  82
+    anchor_x:   1 # | its top-right corner...
+    anchor_y:   1 # /
+  CHRONO_MARGIN = 18 # ...this far from the corner of the screen (pixels)
+
   constructor: (renderer, options) ->
     @renderer = renderer
     @options  = options
@@ -107,6 +120,9 @@ class Level
 
     @hide_loading()
     @show_level_name()
+    @chrono = Render.text(CHRONO)
+    @chrono.set_label('chrono')
+    @renderer.add_hud(@chrono)
     @init_timer()
 
   update: ->
@@ -116,6 +132,7 @@ class Level
     live_replay = !@options.playable && !@ghosts.player.moto.dead
 
     @update_timer() if live_player || live_replay
+    @chrono.set_position(@options.width - CHRONO_MARGIN, @options.height - CHRONO_MARGIN) # (the screen can change: fullscreen)
 
     @camera   .update_view() # before elements, that adapt to the view (sky margin, culling)
     @camera   .place_layers() # (and the culling)
@@ -162,7 +179,7 @@ class Level
     text = "#{@pad(seconds)}:#{@pad(cents)}"
     text = "#{minutes}:#{text}" if minutes > 0 # show minutes only if needed
 
-    $(@options.chrono).text(text)
+    @chrono.set_text(text)
 
   pad: (n) ->
     String(n).padStart(2, '0')

@@ -140,21 +140,6 @@ body {
   }
 }
 
-#chrono {
-  position: absolute;
-  top: 18px;
-  left: 1000px;
-  font-size: 20px;
-  background-color: black;
-  color: white;
-  padding: 10px;
-  width: 62px;
-  opacity: 0.5;
-  text-align: center;
-  padding-top: 8px;
-  padding-bottom: 8px;
-}
-
 #levels-block {
   width: 1000px;
   float: left;
@@ -341,10 +326,6 @@ body.debug #content {
   width: 1000px;
   margin-left: 50px;
   margin-right: 0px;
-}
-
-body.debug #chrono {
-  left: 900px;
 }
 
 body.debug div#debug {

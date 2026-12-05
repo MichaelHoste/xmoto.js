@@ -13,6 +13,7 @@
 #  - Mesh:   textured triangles with repeated texture (blocks, edges, limits)
 #  - Tiling: screen-sized rectangle with a repeated, scrolling texture (sky)
 #  - Lines:  rectangles for debug drawings (culling)
+#  - Text:   text on the screen (HUD), at a constant size
 #
 # All nodes have: set_position(x, y), set_rotation(angle), set_visible(bool),
 # is_visible(), set_depth_mode(mode) (see ThreeBackend.DEPTH_MODES) and a
@@ -27,7 +28,7 @@
 Render =
 
   # Resolves with a renderer: { canvas, gl, render(stage), resize(width, height),
-  # set_view(view), set_lighting(lighting), destroy() }. options.lit: lit materials.
+  # set_view(view), set_lighting(lighting), add_hud(node), destroy() }. options.lit: lit materials.
   create_renderer: (options) ->
     ThreeBackend.create_renderer(options)
 
@@ -64,6 +65,13 @@ Render =
   # options: blend, depth ('test': hidden by 2.5D blocks in front of them)
   particles: (images, count, options = {}) ->
     new ThreeBackend.Particles(images, count, options)
+
+  # Text on the screen, at a constant size (HUD: renderer.add_hud(text)), set with set_text(text)
+  # options: font (CSS, ex. '20px Times'), color (0xRRGGBB), opacity, max_length,
+  #          anchor_x, anchor_y (0..1 from bottom-left), background (0xRRGGBB, box
+  #          behind the text), padding_x, padding_y, min_width (pixels, of the box)
+  text: (options) ->
+    new ThreeBackend.Text(options)
 
   # Main color of an image ({ r, g, b } 0..1)
   average_color: (image) ->

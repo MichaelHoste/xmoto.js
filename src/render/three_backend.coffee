@@ -440,6 +440,8 @@ class ThreeRenderer
     @perspective = new THREE.PerspectiveCamera()                                 # depth view
     @view        = null
 
+    @hud = new THREE.Scene() # drawn last, over everything, in screen pixels (see add_hud)
+
     @ambient = new THREE.AmbientLight(0xFFFFFF, Math.PI)
     @sun     = new THREE.DirectionalLight(0xFFFFFF, 0)
     @scene.add(@ambient, @sun) # (only used by lit materials)
@@ -509,6 +511,10 @@ class ThreeRenderer
     camera
 
   destroy: ->
+    @hud.traverse((object) ->
+      object.geometry?.dispose()
+      object.material?.dispose()
+    )
     @scene.traverse((object) ->
       object.geometry?.dispose() unless object.geometry == ThreeBackend._unit_quad
       object.material?.dispose()
@@ -532,6 +538,18 @@ class ThreeRenderer
 
     @vignette.render(@engine, @width / @height) if @vignette
     @render_culling_debug() if @cull?.shrink < 1
+    @render_hud() if @hud.children.length
+
+  # HUD: nodes drawn over everything (after the effects: not blurred), in
+  # screen pixels from the bottom-left corner of the canvas (ex. texts)
+  add_hud: (node) ->
+    @hud.add(node.object)
+
+  render_hud: ->
+    auto_clear = @engine.autoClear
+    @engine.autoClear = false
+    @engine.render(@hud, @camera)
+    @engine.autoClear = auto_clear
 
   # CULLING: what the camera of this frame sees, its view volume (frustum).
   # Called once per frame, after the camera has placed the layers and before
@@ -1278,6 +1296,163 @@ class ThreeParticles extends ThreeNode
     @colors.needsUpdate    = true
     @object.geometry.setDrawRange(0, n * 6)
 
+# TEXT on the screen, at a constant size (HUD, see ThreeRenderer.add_hud).
+# The characters of a font are drawn once into a texture (glyph atlas, see
+# ThreeFont); a text is a row of quads, one per character, showing its glyph
+# (see ThreeText). Changing a text only rewrites a few vertices (no texture
+# upload): one draw call per text, its background box included.
+
+class ThreeFont
+
+  CHARACTERS = (String.fromCharCode(c) for c in [32..126]).join('') + 'àâäçéèêëîïôöùûüÀÂÄÇÉÈÊËÎÏÔÖÙÛÜ°€'
+  DIGITS     = '0123456789'
+  PAD        = 2   # pixels around each glyph (antialiasing, overhangs)
+  WIDTH      = 512 # of the atlas (pixels)
+
+  # css: CSS font, ex. '20px Times'
+  @get: (css) ->
+    ThreeFont.fonts ?= new Map()
+    ThreeFont.fonts.set(css, new ThreeFont(css)) unless ThreeFont.fonts.has(css)
+    ThreeFont.fonts.get(css)
+
+  constructor: (css) ->
+    canvas  = document.createElement('canvas')
+    context = canvas.getContext('2d')
+    context.font = css
+
+    metrics     = context.measureText('Hg')
+    @ascent     = Math.ceil(metrics.fontBoundingBoxAscent)
+    @line       = @ascent + Math.ceil(metrics.fontBoundingBoxDescent) # line height (pixels)
+    digit_width = Math.max((context.measureText(d).width for d in DIGITS)...) # all digits as wide (counters don't shake)
+
+    # Glyph cells, row by row; a white cell first (background boxes)
+    cell_height = @line + 2 * PAD
+    cells       = [{ char: null, width: 1 }].concat({ char: c, width: (if c in DIGITS then digit_width else context.measureText(c).width) } for c in CHARACTERS)
+    x = 0
+    y = 0
+    for cell in cells
+      w = Math.ceil(cell.width) + 2 * PAD
+      if x + w > WIDTH
+        x  = 0
+        y += cell_height
+      cell.x = x
+      cell.y = y
+      cell.w = w
+      x += w
+
+    canvas.width  = WIDTH
+    canvas.height = y + cell_height
+    context.font  = css # (reset with the size)
+    context.fillStyle    = 'white'
+    context.textBaseline = 'alphabetic'
+    context.textAlign    = 'center'
+
+    @glyphs = {}
+    for cell in cells
+      if cell.char == null
+        context.fillRect(cell.x, cell.y, cell.w, cell_height)
+        @white = { u: (cell.x + cell.w / 2) / canvas.width, v: (cell.y + cell_height / 2) / canvas.height }
+      else
+        context.fillText(cell.char, cell.x + cell.w / 2, cell.y + PAD + @ascent)
+        @glyphs[cell.char] =
+          advance: cell.width # pixels to the next character
+          w:  cell.w          # | quad (pixels), from PAD before the character
+          h:  cell_height     # /
+          u0: cell.x / canvas.width
+          u1: (cell.x + cell.w) / canvas.width
+          v0: cell.y / canvas.height
+          v1: (cell.y + cell_height) / canvas.height
+
+    @texture = ThreeBackend.texture(canvas)
+
+  # Width of a text (pixels)
+  measure: (text) ->
+    width = 0
+    width += (@glyphs[c] ? @glyphs['?']).advance for c in text
+    width
+
+class ThreeText extends ThreeNode
+
+  # options: font (CSS, ex. '20px Times'), color (0xRRGGBB), opacity (0..1, of the
+  #          whole text and its box), max_length (characters),
+  #          anchor_x, anchor_y (0..1 from bottom-left of the box: where set_position places it),
+  #          background (0xRRGGBB or null: box behind the text), padding_x, padding_y,
+  #          min_width (pixels, of the box)
+  constructor: (options) ->
+    super()
+    @font    = ThreeFont.get(options.font)
+    @options = Object.assign({ color: 0xFFFFFF, opacity: 1, max_length: 32, anchor_x: 0, anchor_y: 0, background: null, padding_x: 0, padding_y: 0, min_width: 0 }, options)
+    count    = @options.max_length + 1 # (+ the box)
+
+    @positions = new THREE.BufferAttribute(new Float32Array(count * 4 * 3), 3)
+    @uvs       = new THREE.BufferAttribute(new Float32Array(count * 4 * 2), 2)
+    @colors    = new THREE.BufferAttribute(new Float32Array(count * 4 * 4), 4)
+    attribute.setUsage(THREE.DynamicDrawUsage) for attribute in [@positions, @uvs, @colors]
+
+    indices = new Uint32Array(count * 6)
+    indices.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6) for i in [0...count] # counter-clockwise
+
+    buffer = new THREE.BufferGeometry()
+    buffer.setAttribute('position', @positions)
+    buffer.setAttribute('uv',       @uvs)
+    buffer.setAttribute('color',    @colors)
+    buffer.setIndex(new THREE.BufferAttribute(indices, 1))
+    buffer.setDrawRange(0, 0)
+
+    @material = ThreeBackend.material(@font.texture, { vertex_colors: true, unlit: true })
+    @object   = new THREE.Mesh(buffer, @material)
+    @object.frustumCulled = false
+    @object.userData.node = this
+    @text = null
+
+  set_text: (text) ->
+    text = String(text).slice(0, @options.max_length)
+    return if text == @text
+    @text = text
+
+    o      = @options
+    font   = @font
+    width  = font.measure(text)
+    box_w  = Math.max(o.min_width, width + 2 * o.padding_x)
+    box_h  = font.line + 2 * o.padding_y
+    left   = Math.round(-o.anchor_x * box_w) # (whole pixels: one texel per pixel, sharp)
+    bottom = Math.round(-o.anchor_y * box_h)
+    quads  = 0
+
+    # Colors are premultiplied. With a box, the glyphs are added to it (alpha 0):
+    # like the opacity of a whole HTML element, the box doesn't show through them.
+    color   = new THREE.Color(o.color)
+    opacity = o.opacity
+    if o.background?
+      back = new THREE.Color(o.background)
+      @quad(quads++, left, bottom, box_w, box_h, font.white.u, font.white.v, font.white.u, font.white.v, back, opacity, opacity)
+    glyph_alpha = if o.background? then 0 else opacity
+
+    x   = Math.round(left + (box_w - width) / 2) # centered in the box
+    top = bottom + o.padding_y + font.line
+    for c in text
+      glyph = font.glyphs[c] ? font.glyphs['?']
+      @quad(quads++, x - 2, top + 2 - glyph.h, glyph.w, glyph.h, glyph.u0, glyph.v1, glyph.u1, glyph.v0, color, opacity, glyph_alpha) # (2: PAD of the font)
+      x += glyph.advance
+
+    @width  = box_w
+    @height = box_h
+    for attribute in [@positions, @uvs, @colors]
+      attribute.clearUpdateRanges()
+      attribute.addUpdateRange(0, quads * 4 * attribute.itemSize)
+      attribute.needsUpdate = true
+    @object.geometry.setDrawRange(0, quads * 6)
+
+  # Quad n: x, y, w, h (pixels, from its bottom-left corner), uvs of its
+  # bottom-left (u0, v0) and top-right (u1, v1) corners, color (premultiplied by
+  # `opacity`) and alpha
+  quad: (n, x, y, w, h, u0, v0, u1, v1, color, opacity, alpha) ->
+    for [cx, cy], k in [[0, 0], [1, 0], [1, 1], [0, 1]]
+      i = n * 4 + k
+      @positions.array.set([x + cx * w, y + cy * h, 0], i * 3)
+      @uvs.array.set([(if cx then u1 else u0), (if cy then v1 else v0)], i * 2)
+      @colors.array.set([color.r * opacity, color.g * opacity, color.b * opacity, alpha], i * 4)
+
 class ThreeLines extends ThreeNode
 
   # Debug rectangles, rebuilt on each frame (clear, rect..., stroke/fill).
@@ -1385,3 +1560,4 @@ ThreeBackend.Mesh   = ThreeMesh
 ThreeBackend.Tiling = ThreeTiling
 ThreeBackend.Lines  = ThreeLines
 ThreeBackend.Particles = ThreeParticles
+ThreeBackend.Text      = ThreeText

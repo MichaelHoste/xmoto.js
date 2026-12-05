@@ -32,7 +32,6 @@ $.xmoto = (level_filename, options = {}) ->
       # Selectors
       container:  '#xmoto'      # empty div where the game will be created
       loading:    '#loading'    # loading selector
-      chrono:     '#chrono'     # chrono selector
       level_name: '#level-name' # level name selector
 
       # Size
