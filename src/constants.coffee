@@ -150,7 +150,8 @@ class Constants
 
   @head =
     density:     0.4
-    restitution: 0.0
+    restitution: 0.9 # | rider parts bounce after a crash (they only touch the ground once
+                     # | the rider is dead, except the feet, see lower_leg)
     friction:    1.0
     position:
       x: -0.27
@@ -160,7 +161,7 @@ class Constants
 
   @torso =
     density:     0.4
-    restitution: 0.0
+    restitution: 0.9 # |
     friction:    1.0
     position:
       x: -0.31
@@ -181,7 +182,7 @@ class Constants
 
   @lower_leg =
     density:     0.4
-    restitution: 0.0
+    restitution: 0.0 # (the feet touch the ground while riding: 0.9 once the rider is dead, see Rider.go_limp)
     friction:    1.0
     position:
       x: 0.07
@@ -204,7 +205,7 @@ class Constants
 
   @upper_leg =
     density:     0.4
-    restitution: 0.0
+    restitution: 0.9 # |
     friction:    1.0
     position:
       x: -0.15
@@ -225,7 +226,7 @@ class Constants
 
   @lower_arm =
     density:     0.4
-    restitution: 0.0
+    restitution: 0.9 # |
     friction:    1.0
     position:
       x: 0.07
@@ -246,7 +247,7 @@ class Constants
 
   @upper_arm =
     density:     0.4
-    restitution: 0.0
+    restitution: 0.9 # |
     friction:    1.0
     position:
       x: -0.20

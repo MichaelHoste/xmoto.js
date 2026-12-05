@@ -307,10 +307,13 @@ class Moto
       @left_wheel.setAngularVelocity(-Constants.max_moto_speed)
 
   # The rider is dead (see Listeners.kill_moto), hitting the ground at `impact`
-  # (see Listeners.impact) or not (ex. wreckers)
-  BREAK_SPEED = 8.0        # m/s of the moto when the rider dies: above, the moto falls apart
+  # (see Listeners.impact) or not (ex. wreckers). The frame of the moto slides
+  # like metal on the ground and, rarely, on a fast crash, a wheel or both come
+  # off (see break_apart).
+  ONE_WHEEL   = { speed: 12.0, chance: 0.2 } # m/s of the moto when the rider dies (43 km/h): 20% chance to lose a wheel
+  TWO_WHEELS  = { share: 0.9,  chance: 0.1 } # 90% of the max speed of the moto (79 km/h): 10% chance to lose both
   WHEEL_POP   = [1.0, 3.0] # m/s given to a wheel coming off (up, and to a random side)
-  WRECK       = { friction: 0.35, restitution: 0.1 } # the frame without its wheels: metal sliding on the ground
+  WRECK       = { friction: 0.35, restitution: 0.1 } # frame of the crashed moto: metal sliding on the ground
                                                      # (with its own values, it vaulted high when it hit the ground spinning)
   DEBRIS_COLORS = [ # pieces flying off: the fairing (red, white) and the frame (black, grey)
     { r: 0.85, g: 0.12, b: 0.1 }, { r: 0.85, g: 0.12, b: 0.1 }, { r: 0.95, g: 0.95, b: 0.95 }
@@ -323,35 +326,44 @@ class Moto
 
     @level.particles.burst(impact) if impact
 
-    velocity = @body.getLinearVelocity()
-    @break_apart() if Math.hypot(velocity.x, velocity.y) >= BREAK_SPEED
+    velocity  = @body.getLinearVelocity()
+    speed     = Math.hypot(velocity.x, velocity.y)
+    max_speed = Constants.max_moto_speed * Constants.left_wheel.radius # (wheels at their max rotation speed)
+    wheels    =
+      if speed >= TWO_WHEELS.share * max_speed && Math.random() < TWO_WHEELS.chance then ['left', 'right']
+      else if speed >= ONE_WHEEL.speed && Math.random() < ONE_WHEEL.chance then [if Math.random() < 0.5 then 'left' else 'right']
+      else []
 
-  # Hard crash: the wheels come off their axles, keeping their speed and spin
-  # (they bounce and roll away), and pieces of the moto fly (see Dirt.debris)
-  break_apart: ->
     # (the world is locked during a contact callback, see Rider.go_limp)
     @world.queueUpdate =>
-      for side in ['left', 'right']
-        joint  = @["#{side}_revolute_joint"]
-        anchor = joint.getLocalAnchorA()
-        @["#{side}_wheel_anchor"]  = { x: anchor.x, y: anchor.y } # where the wheel was on its axle (see wheel_center)
-        @["#{side}_revolute_joint"] = null
-        @world.destroyJoint(joint)
+      @wreck()
+      @break_apart(wheels) if wheels.length
 
-        wheel    = @["#{side}_wheel"]
-        velocity = wheel.getLinearVelocity()
-        pop      = WHEEL_POP[0] + Math.random() * (WHEEL_POP[1] - WHEEL_POP[0])
-        wheel.setLinearVelocity(planck.Vec2(velocity.x + (Math.random() * 2 - 1) * pop, velocity.y + pop))
+  wreck: ->
+    for part in [@body, @left_axle, @right_axle]
+      fixture = part.getFixtureList()
+      fixture.setFriction(WRECK.friction)
+      fixture.setRestitution(WRECK.restitution)
+      edge = part.getContactList()
+      while edge # (contacts already there keep the values they had when they were created)
+        edge.contact.resetFriction()
+        edge.contact.resetRestitution()
+        edge = edge.next
 
-      for part in [@body, @left_axle, @right_axle]
-        fixture = part.getFixtureList()
-        fixture.setFriction(WRECK.friction)
-        fixture.setRestitution(WRECK.restitution)
-        edge = part.getContactList()
-        while edge # (contacts already there keep the values they had when they were created)
-          edge.contact.resetFriction()
-          edge.contact.resetRestitution()
-          edge = edge.next
+  # Wheels (sides) come off their axles, keeping their speed and spin (they
+  # bounce and roll away), and pieces of the moto fly (see Dirt.debris)
+  break_apart: (sides) ->
+    for side in sides
+      joint  = @["#{side}_revolute_joint"]
+      anchor = joint.getLocalAnchorA()
+      @["#{side}_wheel_anchor"]  = { x: anchor.x, y: anchor.y } # where the wheel was on its axle (see wheel_center)
+      @["#{side}_revolute_joint"] = null
+      @world.destroyJoint(joint)
+
+      wheel    = @["#{side}_wheel"]
+      velocity = wheel.getLinearVelocity()
+      pop      = WHEEL_POP[0] + Math.random() * (WHEEL_POP[1] - WHEEL_POP[0])
+      wheel.setLinearVelocity(planck.Vec2(velocity.x + (Math.random() * 2 - 1) * pop, velocity.y + pop))
 
     @level.dirt.debris(@body, DEBRIS_COLORS)
 

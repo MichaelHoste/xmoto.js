@@ -64,10 +64,11 @@ class CameraEffects
     @time += dt
 
     body     = @camera.active_object()
-    moto     = body.getUserData()?.moto
+    data     = body.getUserData()
+    moto     = data?.moto ? data?.rider?.moto # (the rider once he's dead, see Camera.active_object)
     velocity = body.getLinearVelocity()
 
-    # New moto (restart): no impact from the teleportation
+    # New moto (restart) or the rider after a crash: no impact from the switch
     if body != @body
       @body     = body
       @velocity = { x: velocity.x, y: velocity.y }

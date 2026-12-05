@@ -36,6 +36,9 @@ class Camera
       x: 0
       y: 0
 
+    @followed      = null           # body followed by the camera (see follow)
+    @switch_offset = { x: 0, y: 0 } # left of the glide from the previously followed body
+
     @effects = new CameraEffects(this) # shake, tilt, speed field of view (depth view only)
     @view    = null                    # current perspective view (null = flat)
 
@@ -53,15 +56,33 @@ class Camera
     @scale.y     = Constants.default_scale.y
     @translate.x = 0
     @translate.y = 0
+    @followed      = null
+    @switch_offset = { x: 0, y: 0 }
     @effects.reset()
 
+  # Followed body: the moto, then the rider once he's dead (the switch is smooth, see follow)
   active_object: ->
-    if @level.options.playable
-      @level.moto.body
-    else
-      @level.ghosts.player.moto.body
+    moto = if @level.options.playable then @level.moto else @level.ghosts.player.moto
+    if moto.dead then moto.rider.torso else moto.body
+
+  # When the followed body changes, the camera glides from the old one to the new one
+  SWITCH_TIME = 0.25 # seconds (time constant)
+
+  follow: ->
+    followed = @active_object()
+    if @followed && followed != @followed
+      from = @level.physics.position(@followed)
+      to   = @level.physics.position(followed)
+      @switch_offset.x += from.x - to.x
+      @switch_offset.y += from.y - to.y
+    @followed = followed
 
   move: ->
+    @follow()
+    decay = Math.exp(-@level.physics.step_ms / 1000.0 / SWITCH_TIME)
+    @switch_offset.x *= decay
+    @switch_offset.y *= decay
+
     if Constants.automatic_scale
       velocity = @active_object().getLinearVelocity()
       speed    = Math2D.distance_between_points({x: 0, y: 0}, velocity)
@@ -270,11 +291,12 @@ class Camera
   # must be something with x and y values
   target: ->
     options  = @level.options
-    position = @level.physics.position(@active_object()) # (smooth, like the moto)
+    @follow() # (the followed body can change during a physics step)
+    position = @level.physics.position(@followed) # (smooth, like the moto)
 
     adjusted_position =
-      x: position.x + @translate.x
-      y: position.y + @translate.y + 0.25
+      x: position.x + @switch_offset.x + @translate.x
+      y: position.y + @switch_offset.y + @translate.y + 0.25
 
   # If there are some issues on other systems than MacOS,
   # check this to find a solution : http://stackoverflow.com/questions/5527601/normalizing-mousewheel-speed-across-browsers

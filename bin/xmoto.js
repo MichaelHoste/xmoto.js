@@ -30,15 +30,16 @@
 
       // Called on each physics step (dt in seconds)
       step(dt) {
-        var body, dead, delta, moto, ref, strength, target_fov, target_pitch, target_yaw, velocity;
+        var body, data, dead, delta, moto, ref, ref1, strength, target_fov, target_pitch, target_yaw, velocity;
         if (!this.enabled()) {
           return;
         }
         this.time += dt;
         body = this.camera.active_object();
-        moto = (ref = body.getUserData()) != null ? ref.moto : void 0;
+        data = body.getUserData();
+        moto = (ref = data != null ? data.moto : void 0) != null ? ref : data != null ? (ref1 = data.rider) != null ? ref1.moto : void 0 : void 0; // (the rider once he's dead, see Camera.active_object)
         velocity = body.getLinearVelocity();
-        // New moto (restart): no impact from the teleportation
+        // New moto (restart) or the rider after a crash: no impact from the switch
         if (body !== this.body) {
           this.body = body;
           this.velocity = {
@@ -179,7 +180,7 @@
   }).call(this);
 
   Camera = (function() {
-    var AUTO_ZOOM_IN, AUTO_ZOOM_MAX, AUTO_ZOOM_OUT, AUTO_ZOOM_SPEED, DEBUG_CULLING, MAX_PARALLAX, MIN_PARALLAX, ORBIT_DEGREES_PER_PIXEL, ORBIT_MAX_PITCH, ORBIT_MAX_YAW, ORBIT_PIVOT_ANGLE, ORBIT_RETURN_TIME;
+    var AUTO_ZOOM_IN, AUTO_ZOOM_MAX, AUTO_ZOOM_OUT, AUTO_ZOOM_SPEED, DEBUG_CULLING, MAX_PARALLAX, MIN_PARALLAX, ORBIT_DEGREES_PER_PIXEL, ORBIT_MAX_PITCH, ORBIT_MAX_YAW, ORBIT_PIVOT_ANGLE, ORBIT_RETURN_TIME, SWITCH_TIME;
 
     class Camera {
       constructor(level) {
@@ -194,6 +195,11 @@
         this.translate = {
           x: 0,
           y: 0
+        };
+        this.followed = null; // body followed by the camera (see follow)
+        this.switch_offset = {
+          x: 0,
+          y: 0 // left of the glide from the previously followed body
         };
         this.effects = new CameraEffects(this); // shake, tilt, speed field of view (depth view only)
         this.view = null; // current perspective view (null = flat)
@@ -214,19 +220,43 @@
         this.scale.y = Constants.default_scale.y;
         this.translate.x = 0;
         this.translate.y = 0;
+        this.followed = null;
+        this.switch_offset = {
+          x: 0,
+          y: 0
+        };
         return this.effects.reset();
       }
 
+      // Followed body: the moto, then the rider once he's dead (the switch is smooth, see follow)
       active_object() {
-        if (this.level.options.playable) {
-          return this.level.moto.body;
+        var moto;
+        moto = this.level.options.playable ? this.level.moto : this.level.ghosts.player.moto;
+        if (moto.dead) {
+          return moto.rider.torso;
         } else {
-          return this.level.ghosts.player.moto.body;
+          return moto.body;
         }
       }
 
+      follow() {
+        var followed, from, to;
+        followed = this.active_object();
+        if (this.followed && followed !== this.followed) {
+          from = this.level.physics.position(this.followed);
+          to = this.level.physics.position(followed);
+          this.switch_offset.x += from.x - to.x;
+          this.switch_offset.y += from.y - to.y;
+        }
+        return this.followed = followed;
+      }
+
       move() {
-        var blend, speed, target, time, velocity;
+        var blend, decay, speed, target, time, velocity;
+        this.follow();
+        decay = Math.exp(-this.level.physics.step_ms / 1000.0 / SWITCH_TIME);
+        this.switch_offset.x *= decay;
+        this.switch_offset.y *= decay;
         if (Constants.automatic_scale) {
           velocity = this.active_object().getLinearVelocity();
           speed = Math2D.distance_between_points({
@@ -469,10 +499,11 @@
       target() {
         var adjusted_position, options, position;
         options = this.level.options;
-        position = this.level.physics.position(this.active_object()); // (smooth, like the moto)
+        this.follow(); // (the followed body can change during a physics step)
+        position = this.level.physics.position(this.followed); // (smooth, like the moto)
         return adjusted_position = {
-          x: position.x + this.translate.x,
-          y: position.y + this.translate.y + 0.25
+          x: position.x + this.switch_offset.x + this.translate.x,
+          y: position.y + this.switch_offset.y + this.translate.y + 0.25
         };
       }
 
@@ -551,6 +582,9 @@
     AUTO_ZOOM_OUT = 1.0; // seconds (time constant) to zoom out
 
     AUTO_ZOOM_IN = 0.4; // seconds to come back
+
+    // When the followed body changes, the camera glides from the old one to the new one
+    SWITCH_TIME = 0.25; // seconds (time constant)
 
     return Camera;
 
@@ -794,7 +828,8 @@
     // RIDER PARTS
     Constants.head = {
       density: 0.4,
-      restitution: 0.0,
+      restitution: 0.9, // | rider parts bounce after a crash (they only touch the ground once
+      // | the rider is dead, except the feet, see lower_leg)
       friction: 1.0,
       position: {
         x: -0.27,
@@ -806,7 +841,7 @@
 
     Constants.torso = {
       density: 0.4,
-      restitution: 0.0,
+      restitution: 0.9, // |
       friction: 1.0,
       position: {
         x: -0.31,
@@ -842,7 +877,7 @@
 
     Constants.lower_leg = {
       density: 0.4,
-      restitution: 0.0,
+      restitution: 0.0, // (the feet touch the ground while riding: 0.9 once the rider is dead, see Rider.go_limp)
       friction: 1.0,
       position: {
         x: 0.07,
@@ -886,7 +921,7 @@
 
     Constants.upper_leg = {
       density: 0.4,
-      restitution: 0.0,
+      restitution: 0.9, // |
       friction: 1.0,
       position: {
         x: -0.15,
@@ -922,7 +957,7 @@
 
     Constants.lower_arm = {
       density: 0.4,
-      restitution: 0.0,
+      restitution: 0.9, // |
       friction: 1.0,
       position: {
         x: 0.07,
@@ -958,7 +993,7 @@
 
     Constants.upper_arm = {
       density: 0.4,
-      restitution: 0.0,
+      restitution: 0.9, // |
       friction: 1.0,
       position: {
         x: -0.20,
@@ -4970,7 +5005,7 @@
   AABB = planck.AABB;
 
   Moto = (function() {
-    var BREAK_SPEED, DEBRIS_COLORS, SHADOW_ALPHA, SHADOW_DISTANCE, SPIN_SHARE, SPIN_SLIP, TAILLIGHT_BLINKS, TAILLIGHT_BLINK_STEPS, WHEEL_POP, WRECK;
+    var DEBRIS_COLORS, ONE_WHEEL, SHADOW_ALPHA, SHADOW_DISTANCE, SPIN_SHARE, SPIN_SLIP, TAILLIGHT_BLINKS, TAILLIGHT_BLINK_STEPS, TWO_WHEELS, WHEEL_POP, WRECK;
 
     class Moto {
       constructor(level, ghost = false) {
@@ -5374,7 +5409,7 @@
       }
 
       crash(impact) {
-        var velocity;
+        var max_speed, speed, velocity, wheels;
         this.rider.go_limp();
         if (this.ghost) {
           return;
@@ -5383,54 +5418,61 @@
           this.level.particles.burst(impact);
         }
         velocity = this.body.getLinearVelocity();
-        if (Math.hypot(velocity.x, velocity.y) >= BREAK_SPEED) {
-          return this.break_apart();
-        }
+        speed = Math.hypot(velocity.x, velocity.y);
+        max_speed = Constants.max_moto_speed * Constants.left_wheel.radius; // (wheels at their max rotation speed)
+        wheels = speed >= TWO_WHEELS.share * max_speed && Math.random() < TWO_WHEELS.chance ? ['left', 'right'] : speed >= ONE_WHEEL.speed && Math.random() < ONE_WHEEL.chance ? [Math.random() < 0.5 ? 'left' : 'right'] : [];
+        // (the world is locked during a contact callback, see Rider.go_limp)
+        return this.world.queueUpdate(() => {
+          this.wreck();
+          if (wheels.length) {
+            return this.break_apart(wheels);
+          }
+        });
       }
 
-      // Hard crash: the wheels come off their axles, keeping their speed and spin
-      // (they bounce and roll away), and pieces of the moto fly (see Dirt.debris)
-      break_apart() {
-        // (the world is locked during a contact callback, see Rider.go_limp)
-        this.world.queueUpdate(() => {
-          var anchor, edge, fixture, joint, l, len1, len2, o, part, pop, ref, ref1, results, side, velocity, wheel;
-          ref = ['left', 'right'];
-          for (l = 0, len1 = ref.length; l < len1; l++) {
-            side = ref[l];
-            joint = this[`${side}_revolute_joint`];
-            anchor = joint.getLocalAnchorA();
-            this[`${side}_wheel_anchor`] = {
-              x: anchor.x,
-              y: anchor.y // where the wheel was on its axle (see wheel_center)
-            };
-            this[`${side}_revolute_joint`] = null;
-            this.world.destroyJoint(joint);
-            wheel = this[`${side}_wheel`];
-            velocity = wheel.getLinearVelocity();
-            pop = WHEEL_POP[0] + Math.random() * (WHEEL_POP[1] - WHEEL_POP[0]);
-            wheel.setLinearVelocity(planck.Vec2(velocity.x + (Math.random() * 2 - 1) * pop, velocity.y + pop));
-          }
-          ref1 = [this.body, this.left_axle, this.right_axle];
-          results = [];
-          for (o = 0, len2 = ref1.length; o < len2; o++) {
-            part = ref1[o];
-            fixture = part.getFixtureList();
-            fixture.setFriction(WRECK.friction);
-            fixture.setRestitution(WRECK.restitution);
-            edge = part.getContactList();
-            results.push((function() {
-              var results1;
-              results1 = [];
-              while (edge) { // (contacts already there keep the values they had when they were created)
-                edge.contact.resetFriction();
-                edge.contact.resetRestitution();
-                results1.push(edge = edge.next);
-              }
-              return results1;
-            })());
-          }
-          return results;
-        });
+      wreck() {
+        var edge, fixture, l, len1, part, ref, results;
+        ref = [this.body, this.left_axle, this.right_axle];
+        results = [];
+        for (l = 0, len1 = ref.length; l < len1; l++) {
+          part = ref[l];
+          fixture = part.getFixtureList();
+          fixture.setFriction(WRECK.friction);
+          fixture.setRestitution(WRECK.restitution);
+          edge = part.getContactList();
+          results.push((function() {
+            var results1;
+            results1 = [];
+            while (edge) { // (contacts already there keep the values they had when they were created)
+              edge.contact.resetFriction();
+              edge.contact.resetRestitution();
+              results1.push(edge = edge.next);
+            }
+            return results1;
+          })());
+        }
+        return results;
+      }
+
+      // Wheels (sides) come off their axles, keeping their speed and spin (they
+      // bounce and roll away), and pieces of the moto fly (see Dirt.debris)
+      break_apart(sides) {
+        var anchor, joint, l, len1, pop, side, velocity, wheel;
+        for (l = 0, len1 = sides.length; l < len1; l++) {
+          side = sides[l];
+          joint = this[`${side}_revolute_joint`];
+          anchor = joint.getLocalAnchorA();
+          this[`${side}_wheel_anchor`] = {
+            x: anchor.x,
+            y: anchor.y // where the wheel was on its axle (see wheel_center)
+          };
+          this[`${side}_revolute_joint`] = null;
+          this.world.destroyJoint(joint);
+          wheel = this[`${side}_wheel`];
+          velocity = wheel.getLinearVelocity();
+          pop = WHEEL_POP[0] + Math.random() * (WHEEL_POP[1] - WHEEL_POP[0]);
+          wheel.setLinearVelocity(planck.Vec2(velocity.x + (Math.random() * 2 - 1) * pop, velocity.y + pop));
+        }
         return this.level.dirt.debris(this.body, DEBRIS_COLORS);
       }
 
@@ -5771,8 +5813,18 @@
     TAILLIGHT_BLINK_STEPS = 18; // physics steps per half blink (100 steps/s)
 
     // The rider is dead (see Listeners.kill_moto), hitting the ground at `impact`
-    // (see Listeners.impact) or not (ex. wreckers)
-    BREAK_SPEED = 8.0; // m/s of the moto when the rider dies: above, the moto falls apart
+    // (see Listeners.impact) or not (ex. wreckers). The frame of the moto slides
+    // like metal on the ground and, rarely, on a fast crash, a wheel or both come
+    // off (see break_apart).
+    ONE_WHEEL = {
+      speed: 12.0,
+      chance: 0.2 // m/s of the moto when the rider dies (43 km/h): 20% chance to lose a wheel
+    };
+
+    TWO_WHEELS = {
+      share: 0.9,
+      chance: 0.1 // 90% of the max speed of the moto (79 km/h): 10% chance to lose both
+    };
 
     WHEEL_POP = [
       1.0,
@@ -5781,7 +5833,7 @@
 
     WRECK = {
       friction: 0.35,
-      restitution: 0.1 // the frame without its wheels: metal sliding on the ground
+      restitution: 0.1 // frame of the crashed moto: metal sliding on the ground
     };
 
     // (with its own values, it vaulted high when it hit the ground spinning)
@@ -6121,12 +6173,12 @@
   }).call(this);
 
   Sparks = (function() {
-    var COLD, DRAG, GRAVITY, HOT, KICK, LIFE, MAX, MAX_RATE, MIN_SPEED, RATE, SCATTER, SIZE, THROW, TRAIL, WARM;
+    var BURST, COLD, DRAG, GRAVITY, HOT, IMPACT, KICK, LIFE, MAX, MAX_RATE, MIN_SPEED, RATE, SCATTER, SIZE, THROW, TRAIL, WARM;
 
-    // Sparks of metal scraping the ground: the frame of the moto (and its axles,
-    // once its wheels came off) sliding on a block, mostly after a crash. Thrown
-    // from the contact the way the moto slides (they trail behind it as they slow
-    // down) and up, falling in arcs: bright streaks, stretched along their speed,
+    // Sparks of metal on the ground: the frame of the moto and its axles hitting
+    // a block hard (a burst) or sliding on it (a stream), mostly after a crash.
+    // Thrown from the contact the way the moto slides (they trail behind it as
+    // they slow down) and up, falling in arcs: bright streaks, stretched along their speed,
     // cooling from white to orange and red. Visual only (no physics), all drawn in
     // one draw call, not lit (they glow), over the moto (they start under it),
     // inside the 2.5D blocks with it.
@@ -6151,7 +6203,10 @@
           depth: (this.level.layers.occlusion() ? 'test' : void 0) // (added light would vanish on a bright sky)
         });
         this.graphics.set_label('sparks');
-        return this.over_moto();
+        this.over_moto();
+        return this.level.physics.world.on('post-solve', (contact, impulse) => {
+          return this.impact(contact, impulse);
+        });
       }
 
       // Bright core with a short glow (a glow is too soft: they'd look like blurry dots)
@@ -6216,6 +6271,34 @@
         results = [];
         while (this.spawns[index] >= 1) {
           this.spawns[index] -= 1;
+          results.push(this.add(ground, slide));
+        }
+        return results;
+      }
+
+      // A part hits the ground: a burst, bigger with the speed it loses (impulse
+      // of the contact solver, on each physics step)
+      impact(contact, impulse) {
+        var a, b, ground, hit, i, l, metal, moto, other, part, ref, ref1, results, slide;
+        moto = this.level.moto;
+        metal = [moto.body, moto.left_axle, moto.right_axle];
+        a = contact.getFixtureA().getBody();
+        b = contact.getFixtureB().getBody();
+        part = indexOf.call(metal, a) >= 0 ? a : indexOf.call(metal, b) >= 0 ? b : void 0;
+        other = part === a ? b : a;
+        if (!(part && ((ref = other.getUserData()) != null ? ref.name : void 0) === 'ground')) {
+          return;
+        }
+        hit = impulse.normalImpulses.reduce((function(sum, i) {
+          return sum + i;
+        }), 0) / part.getMass();
+        ground = Moto.ground_contact(part);
+        if (!(hit > IMPACT && ground)) {
+          return;
+        }
+        slide = this.slide(part, ground);
+        results = [];
+        for (i = l = 0, ref1 = Math.round((hit - IMPACT) * BURST * Constants.sparks); (0 <= ref1 ? l < ref1 : l > ref1); i = 0 <= ref1 ? ++l : --l) {
           results.push(this.add(ground, slide));
         }
         return results;
@@ -6293,13 +6376,13 @@
 
     };
 
-    MAX = 200;
+    MAX = 500;
 
     MIN_SPEED = 1.5; // m/s of sliding: no sparks below
 
-    RATE = 25; // sparks per second per m/s of sliding...
+    RATE = 60; // sparks per second per m/s of sliding...
 
-    MAX_RATE = 300; // ...up to this, per part
+    MAX_RATE = 700; // ...up to this, per part
 
     LIFE = [
       0.15,
@@ -6317,6 +6400,10 @@
     ];
 
     SCATTER = 1.5; // m/s in a random direction
+
+    IMPACT = 1.5; // m/s of speed lost by a part hitting the ground: no burst below...
+
+    BURST = 6; // ...sparks per m/s above it
 
     GRAVITY = 9.81; // units/s²
 
@@ -7167,7 +7254,7 @@
   };
 
   Rider = (function() {
-    var LIMP_FRICTION, LIMP_RANGES;
+    var LIMP_BOUNCE, LIMP_FRICTION, LIMP_RANGES;
 
     class Rider {
       constructor(level, moto) {
@@ -7288,6 +7375,14 @@
         // Called from the 'begin-contact' listener while the world is mid-step
         // (locked), where world.destroyJoint() silently no-ops
         return this.world.queueUpdate(() => {
+          var edge, feet;
+          feet = this.lower_leg.getFixtureList();
+          feet.setRestitution(LIMP_BOUNCE);
+          edge = this.lower_leg.getContactList();
+          while (edge) { // (contacts already there keep the values they had when they were created)
+            edge.contact.resetRestitution();
+            edge = edge.next;
+          }
           this.world.destroyJoint(this.ankle_joint);
           return this.world.destroyJoint(this.wrist_joint);
         });
@@ -7423,6 +7518,8 @@
     };
 
     LIMP_FRICTION = 0.02; // N·m
+
+    LIMP_BOUNCE = 0.9; // restitution of the feet after the crash (like the other parts, see Constants)
 
     return Rider;
 

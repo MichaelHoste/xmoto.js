@@ -64,7 +64,6 @@ class Rider
 
   position: ->
     @moto.body.getPosition()
-
   eject: ->
     if !@moto.dead
       @level.listeners.kill_moto(@moto)
@@ -89,6 +88,7 @@ class Rider
     elbow:    [-50, 100] # straight arm <-> hand on the shoulder
     shoulder: [-60, 160] # arm behind the back <-> raised above the head
   LIMP_FRICTION = 0.02 # N·m
+  LIMP_BOUNCE   = 0.9  # restitution of the feet after the crash (like the other parts, see Constants)
 
   go_limp: ->
     for name, [min, max] of LIMP_RANGES
@@ -103,6 +103,13 @@ class Rider
     # Called from the 'begin-contact' listener while the world is mid-step
     # (locked), where world.destroyJoint() silently no-ops
     @world.queueUpdate =>
+      feet = @lower_leg.getFixtureList()
+      feet.setRestitution(LIMP_BOUNCE)
+      edge = @lower_leg.getContactList()
+      while edge # (contacts already there keep the values they had when they were created)
+        edge.contact.resetRestitution()
+        edge = edge.next
+
       @world.destroyJoint(@ankle_joint)
       @world.destroyJoint(@wrist_joint)
 

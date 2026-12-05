@@ -4,7 +4,7 @@
 // makes screenshots non-deterministic (physics steps, animation frames, sky
 // wind all depend on wall-clock time). `installDeterminism` replaces both with
 // a manual clock and a manual frame queue, so the test decides exactly when a
-// frame is drawn and what time it is.
+// frame is drawn and what time it is (and seeds Math.random).
 
 const path = require('path');
 
@@ -24,6 +24,16 @@ function installDeterminism() {
   let clock = 0;
 
   performance.now = () => clock;
+
+  // Seeded random numbers (mulberry32): the crash effects (dust, sparks,
+  // pieces, wheels coming off) are random
+  let seed = 1;
+  Math.random = () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 
   let queue  = [];
   let nextId = 1;

@@ -188,23 +188,25 @@ class Particles
 
 
 
-# Sparks of metal scraping the ground: the frame of the moto (and its axles,
-# once its wheels came off) sliding on a block, mostly after a crash. Thrown
-# from the contact the way the moto slides (they trail behind it as they slow
-# down) and up, falling in arcs: bright streaks, stretched along their speed,
+# Sparks of metal on the ground: the frame of the moto and its axles hitting
+# a block hard (a burst) or sliding on it (a stream), mostly after a crash.
+# Thrown from the contact the way the moto slides (they trail behind it as
+# they slow down) and up, falling in arcs: bright streaks, stretched along their speed,
 # cooling from white to orange and red. Visual only (no physics), all drawn in
 # one draw call, not lit (they glow), over the moto (they start under it),
 # inside the 2.5D blocks with it.
 class Sparks
 
-  MAX       = 200
+  MAX       = 500
   MIN_SPEED = 1.5          # m/s of sliding: no sparks below
-  RATE      = 25           # sparks per second per m/s of sliding...
-  MAX_RATE  = 300          # ...up to this, per part
+  RATE      = 60           # sparks per second per m/s of sliding...
+  MAX_RATE  = 700          # ...up to this, per part
   LIFE      = [0.15, 0.6]  # seconds
   THROW     = [0.5, 1.3]   # share of the sliding speed given to the spark
   KICK      = [1.0, 4.0]   # m/s away from the ground
   SCATTER   = 1.5          # m/s in a random direction
+  IMPACT    = 1.5          # m/s of speed lost by a part hitting the ground: no burst below...
+  BURST     = 6            # ...sparks per m/s above it
   GRAVITY   = 9.81         # units/s²
   DRAG      = 1.5          # 1/s
   SIZE      = 0.1          # units (width)
@@ -225,6 +227,8 @@ class Sparks
     @graphics = Render.particles([@spark()], MAX, { lit: false, depth: ('test' if @level.layers.occlusion()) }) # (added light would vanish on a bright sky)
     @graphics.set_label('sparks')
     @over_moto()
+
+    @level.physics.world.on('post-solve', (contact, impulse) => @impact(contact, impulse))
 
   # Bright core with a short glow (a glow is too soft: they'd look like blurry dots)
   spark: ->
@@ -274,6 +278,24 @@ class Sparks
     while @spawns[index] >= 1
       @spawns[index] -= 1
       @add(ground, slide)
+
+  # A part hits the ground: a burst, bigger with the speed it loses (impulse
+  # of the contact solver, on each physics step)
+  impact: (contact, impulse) ->
+    moto  = @level.moto
+    metal = [moto.body, moto.left_axle, moto.right_axle]
+    a     = contact.getFixtureA().getBody()
+    b     = contact.getFixtureB().getBody()
+    part  = if a in metal then a else if b in metal then b
+    other = if part == a then b else a
+    return unless part && other.getUserData()?.name == 'ground'
+
+    hit    = impulse.normalImpulses.reduce(((sum, i) -> sum + i), 0) / part.getMass()
+    ground = Moto.ground_contact(part)
+    return unless hit > IMPACT && ground
+
+    slide = @slide(part, ground)
+    @add(ground, slide) for i in [0...Math.round((hit - IMPACT) * BURST * Constants.sparks)]
 
   # Speed (m/s) of a part along the ground at its contact, signed along (-normal.y, normal.x)
   slide: (part, ground) ->
