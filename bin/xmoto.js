@@ -6341,10 +6341,12 @@
   }).call(this);
 
   Motes = (function() {
-    var ALPHA, COLOR, COUNT, DRIFT, GROUPS, SIZE, TWINKLE, WIND;
+    var ALPHA, COUNT, CYCLE, DRIFT, GROUPS, SHOWN, SIZE, SKY, WIND;
 
     // Specks floating in the air (dust in the light): soft dots drifting slowly
-    // with the wind and twinkling, in three groups at different distances from the
+    // with the wind, each one slowly appearing and fading away, then coming back
+    // somewhere else; colored like the sky of the level (and dimmer at night), in
+    // three groups at different distances from the
     // camera (2.5D), each drawn at its place in the scene:
     //  - most of them inside the thickness of the ground, drawn before it: the
     //    ground hides them (its front faces by the draw order, its side walls by
@@ -6360,10 +6362,20 @@
       }
 
       init() {
-        var count, depth, graphics, group, l, layers, len1, results;
+        var brightest, count, depth, graphics, group, l, layers, len1, luminance, results, sky;
         if (!(Constants.air > 0 && this.level.options.air !== false)) {
           return;
         }
+        // Color: white mixed with the hue of the sky; dimmer when the sky is dark
+        sky = this.level.sky.average_color();
+        brightest = Math.max(sky.r, sky.g, sky.b, 0.01);
+        this.color = {
+          r: 1 - SKY + SKY * sky.r / brightest,
+          g: 1 - SKY + SKY * sky.g / brightest,
+          b: 1 - SKY + SKY * sky.b / brightest
+        };
+        luminance = 0.3 * sky.r + 0.59 * sky.g + 0.11 * sky.b;
+        this.alpha = ALPHA * (0.4 + 0.6 * Math.min(1, luminance * 1.6));
         layers = this.level.layers;
         results = [];
         for (l = 0, len1 = GROUPS.length; l < len1; l++) {
@@ -6417,10 +6429,11 @@
             size: SIZE[0] + (0.5 * near + 0.5 * Math.random()) * (SIZE[1] - SIZE[0]),
             angle: 0,
             phase: Math.random() * Math.PI * 2,
-            rate: TWINKLE[0] + Math.random() * (TWINKLE[1] - TWINKLE[0]),
-            r: COLOR.r,
-            g: COLOR.g,
-            b: COLOR.b,
+            cycle: CYCLE[0] + Math.random() * (CYCLE[1] - CYCLE[0]),
+            start: Math.random(), // where it starts in its cycle (0..1)
+            r: this.color.r,
+            g: this.color.g,
+            b: this.color.b,
             alpha: 0
           }));
         }
@@ -6442,7 +6455,7 @@
       }
 
       update() {
-        var dt, group, l, len1, len2, now, o, p, ref, ref1, results, t, view;
+        var cycle, dt, group, l, len1, len2, now, o, p, progress, ref, ref1, results, shown, t, view;
         if (!this.groups.length) {
           return;
         }
@@ -6476,7 +6489,16 @@
             while (p.y < view.y - view.h) {
               p.y += 2 * view.h;
             }
-            p.alpha = ALPHA * (0.55 + 0.45 * Math.sin(t * p.rate * Math.PI * 2 + p.phase));
+            // Slowly appears and fades away, then invisible; back somewhere else at the next cycle
+            progress = t / p.cycle + p.start;
+            cycle = Math.floor(progress);
+            if ((p.last_cycle != null) && cycle !== p.last_cycle) {
+              p.x = view.x + (Math.random() * 2 - 1) * view.w;
+              p.y = view.y + (Math.random() * 2 - 1) * view.h;
+            }
+            p.last_cycle = cycle;
+            shown = (progress - cycle) / SHOWN;
+            p.alpha = shown < 1 ? this.alpha * Math.pow(Math.sin(shown * Math.PI), 2) : 0;
           }
           results.push(group.graphics.set_particles(group.list));
         }
@@ -6518,16 +6540,14 @@
 
     WIND = 0.15; // units/s to the side
 
-    TWINKLE = [
-      0.4,
-      1.3 // cycles per second
+    CYCLE = [
+      3,
+      6 // seconds to appear and fade away...
     ];
 
-    COLOR = {
-      r: 1.0,
-      g: 0.97,
-      b: 0.9
-    };
+    SHOWN = 0.7; // ...visible this share of it (then invisible, and back somewhere else)
+
+    SKY = 0.5; // share of the hue of the sky in their color (the rest is white)
 
     return Motes;
 
