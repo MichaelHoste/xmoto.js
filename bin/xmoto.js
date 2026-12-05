@@ -651,7 +651,7 @@
 
     Constants.air = 1.0; // specks floating in the air in front of the level (amount, 0 = off), see Motes
 
-    Constants.vignette = 0.35; // corners of the image darkened (strength, 0 = off), see ThreeVignette
+    Constants.vignette = 0; // corners of the image darkened: strength, 0 = off (no pass at all, no cost), ex. 0.35; see ThreeVignette
 
     Constants.focus = 0.50; // far layers softly blurred, the farthest more, depth view only: 0.0 (off) to 1.0 (full blur: 1.4 px on the farthest layers, 0.6 px on the others); 0.50 = half of it, see Layers.blurred_layers
 
@@ -7894,18 +7894,20 @@
 
     // Corners of the image darkened (0 = off), see ThreeVignette
     set_vignette(strength) {
-      var ref;
       if (strength > 0) {
         if (this.vignette == null) {
           this.vignette = new ThreeVignette();
         }
+        return this.vignette.strength = strength;
+      } else {
+        return this.vignette = null; // (no pass at all)
       }
-      return (ref = this.vignette) != null ? ref.strength = strength : void 0;
     }
 
   };
 
-  // Vignette: a full-screen pass multiplied over the image, 1 in the middle and
+  
+    // Vignette: a full-screen pass multiplied over the image, 1 in the middle and
   // darker toward the corners (smoothly, from half the way to the corners)
   ThreeVignette = class ThreeVignette {
     constructor() {

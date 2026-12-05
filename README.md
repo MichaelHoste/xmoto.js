@@ -223,7 +223,7 @@ Specks of dust float in the air, drifting with the wind, slowly appearing and
 fading away, colored like the sky (dimmer at night): most of
 them inside the thickness of the ground, which hides them, some further back,
 and a few in front of the level (`Motes` in the same file, `Constants.air`), and the corners of
-the image are a little darker (`ThreeVignette`, `Constants.vignette`). In the
+the image can be darkened (`ThreeVignette`, `Constants.vignette`, off by default). In the
 depth view, the far layers are softly blurred, like a camera focused on the moto,
 the farthest ones (parallax below 0.15) more than the others (below 0.5), and
 the sky stays sharp (`Layers.blurred_layers`, `Constants.focus`): the scene is

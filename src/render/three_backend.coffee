@@ -584,8 +584,11 @@ class ThreeRenderer
 
   # Corners of the image darkened (0 = off), see ThreeVignette
   set_vignette: (strength) ->
-    @vignette ?= new ThreeVignette() if strength > 0
-    @vignette?.strength = strength
+    if strength > 0
+      @vignette ?= new ThreeVignette()
+      @vignette.strength = strength
+    else
+      @vignette = null # (no pass at all)
 
 # Vignette: a full-screen pass multiplied over the image, 1 in the middle and
 # darker toward the corners (smoothly, from half the way to the corners)
