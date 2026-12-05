@@ -220,8 +220,9 @@ slows down
 ground, lit like the level, all drawn in one draw call (`Render.particles`).
 
 Specks of dust float in the air in front of the level, drifting with the wind
-and twinkling (`Motes` in the same file, `Constants.air`). They are off in the
-visual tests (`air: false`).
+and twinkling (`Motes` in the same file, `Constants.air`), and the corners of
+the image are a little darker (`ThreeVignette`, `Constants.vignette`). Both are
+off in the visual tests (`air: false`, `vignette: false`).
 
 Wheels that slip on the ground (spinning in place when accelerating, locked
 when braking) also throw small pieces of ground (`Dirt` in the same file,

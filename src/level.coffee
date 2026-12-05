@@ -91,6 +91,7 @@ class Level
     @particles.init() # (drawn behind the moto)
     @dirt     .init()
     @motes    .init()
+    @renderer.set_vignette(if @options.vignette != false then Constants.vignette else 0)
     @moto     .init()
     @ghosts   .init()
     @physics  .init()

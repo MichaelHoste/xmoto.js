@@ -524,6 +524,59 @@ class ThreeRenderer
       @scene.add(@stage)
 
     @engine.render(@scene, if @view then @update_perspective() else @camera)
+    @vignette.render(@engine, @width / @height) if @vignette
+
+  # Corners of the image darkened (0 = off), see ThreeVignette
+  set_vignette: (strength) ->
+    @vignette ?= new ThreeVignette() if strength > 0
+    @vignette?.strength = strength
+
+# Vignette: a full-screen pass multiplied over the image, 1 in the middle and
+# darker toward the corners (smoothly, from half the way to the corners)
+class ThreeVignette
+
+  constructor: ->
+    @strength = 0
+    @material = new THREE.ShaderMaterial(
+      uniforms:
+        strength: { value: 0 }
+        aspect:   { value: 1 }
+      vertexShader: '''
+        varying vec2 vPosition;
+        void main() { vPosition = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }
+      '''
+      fragmentShader: '''
+        uniform float strength;
+        uniform float aspect;
+        varying vec2 vPosition;
+        void main() {
+          vec2  p = vPosition * vec2(aspect, 1.0);
+          float d = length(p) / length(vec2(aspect, 1.0)); // 0 in the middle, 1 in the corners
+          gl_FragColor = vec4(vec3(1.0 - strength * smoothstep(0.5, 1.0, d)), 1.0);
+        }
+      '''
+      depthTest:     false
+      depthWrite:    false
+      transparent:   true
+      blending:      THREE.CustomBlending
+      blendEquation: THREE.AddEquation
+      blendSrc:      THREE.DstColorFactor # image x vignette
+      blendDst:      THREE.ZeroFactor
+    )
+    quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), @material)
+    quad.frustumCulled = false
+    @scene  = new THREE.Scene()
+    @scene.add(quad)
+    @camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+
+  render: (engine, aspect) ->
+    return unless @strength > 0
+    @material.uniforms.strength.value = @strength
+    @material.uniforms.aspect.value   = aspect
+    auto_clear = engine.autoClear
+    engine.autoClear = false
+    engine.render(@scene, @camera)
+    engine.autoClear = auto_clear
 
 class ThreeNode
 
