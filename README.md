@@ -222,11 +222,12 @@ ground, lit like the level, all drawn in one draw call (`Render.particles`).
 Specks of dust float in the air in front of the level, drifting with the wind
 and twinkling (`Motes` in the same file, `Constants.air`), and the corners of
 the image are a little darker (`ThreeVignette`, `Constants.vignette`). In the
-depth view, the sky and the far layers (moving less than half as fast as the
-level) are softly blurred, like a camera focused on the moto (`ThreeFocus`,
-`Constants.focus`): they are drawn alone in a half-size image, blurred, and laid
-down before the rest of the scene. All three are off in the visual tests
-(`air`, `vignette` and `focus` options).
+depth view, the far layers are softly blurred, like a camera focused on the moto,
+the farthest ones (parallax below 0.15) more than the others (below 0.5), and
+the sky stays sharp (`Layers.blurred_layers`, `Constants.focus`): the scene is
+drawn in its order, in runs of the same blur, each blurred run alone in a
+half-size image laid over what's already drawn (`ThreeFocus`). All three are off
+in the visual tests (`air`, `vignette` and `focus` options).
 
 Wheels that slip on the ground (spinning in place when accelerating, locked
 when braking) also throw small pieces of ground (`Dirt` in the same file,

@@ -122,10 +122,15 @@ class Layers
     # At the back of the thickness, true perspective like the walls of the blocks
     @back.set_depth(-Constants.extrude.depth) if @level.blocks.extrusion_enabled()
 
-  # Far layers, drawn behind the level and moving less than half as fast as it
-  # (see Level: focus)
-  far_layers: ->
-    @parallax_scale_layers[i] for parallax, i in @list when !parallax.frontlayer && parallax.x < 0.5
+  # Far layers drawn softly blurred, like a camera focused on the moto
+  # (Constants.focus): the farthest ones more. [{ node, blur }]
+  FOCUS = [{ below: 0.15, blur: 0.5 }, { below: 0.5, blur: 0.2 }] # parallax (x) below => blur (half-size pixels)
+
+  blurred_layers: ->
+    for parallax, i in @list when !parallax.frontlayer
+      focus = FOCUS.find((focus) -> parallax.x < focus.below)
+      continue unless focus
+      { node: @parallax_scale_layers[i], blur: focus.blur * Constants.focus }
 
   layer_for_block: (block) ->
     if block.position.background

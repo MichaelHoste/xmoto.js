@@ -532,13 +532,11 @@ class ThreeRenderer
 
     @vignette.render(@engine, @width / @height) if @vignette
 
-  # Far nodes (sky, far parallax layers) drawn softly blurred, like a camera
-  # focused on the moto (strength 0 = off), see ThreeFocus
-  set_focus: (strength, far_nodes) ->
-    @focus ?= new ThreeFocus(@engine) if strength > 0
-    return unless @focus
-    @focus.strength = strength
-    @focus.far      = (node.object for node in far_nodes)
+  # Nodes of the stage drawn softly blurred, like a camera focused on the moto:
+  # [{ node, blur (spread, in half-size pixels) }], see ThreeFocus
+  set_focus: (blurred) ->
+    @focus ?= new ThreeFocus(@engine) if blurred.length
+    @focus?.blurred = new Map([entry.node.object, entry.blur] for entry in blurred when entry.blur > 0)
 
   # Corners of the image darkened (0 = off), see ThreeVignette
   set_vignette: (strength) ->
@@ -592,9 +590,10 @@ class ThreeVignette
     engine.render(@scene, @camera)
     engine.autoClear = auto_clear
 
-# Depth of field: the far nodes alone are drawn in a half-size image, blurred
-# (one separable Gaussian pass), and laid down as the background; then the
-# rest of the scene is drawn sharp over it
+# Depth of field: the children of the stage are drawn in their order, in runs
+# of the same blur. A sharp run is drawn directly; a blurred one is drawn alone
+# in a transparent half-size image, blurred (one separable Gaussian pass, on
+# premultiplied colors), and laid over what's already drawn.
 class ThreeFocus
 
   VERTEX = '''
@@ -607,24 +606,23 @@ class ThreeFocus
     uniform vec2 step;
     varying vec2 vUv;
     void main() {
-      vec3 sum = texture2D(map, vUv).rgb * 0.227027;
-      sum += (texture2D(map, vUv + step * 1.3846).rgb + texture2D(map, vUv - step * 1.3846).rgb) * 0.316216;
-      sum += (texture2D(map, vUv + step * 3.2308).rgb + texture2D(map, vUv - step * 3.2308).rgb) * 0.070270;
-      gl_FragColor = vec4(sum, 1.0);
+      vec4 sum = texture2D(map, vUv) * 0.227027;
+      sum += (texture2D(map, vUv + step * 1.3846) + texture2D(map, vUv - step * 1.3846)) * 0.316216;
+      sum += (texture2D(map, vUv + step * 3.2308) + texture2D(map, vUv - step * 3.2308)) * 0.070270;
+      gl_FragColor = sum;
     }
   '''
 
   COPY = '''
     uniform sampler2D map;
     varying vec2 vUv;
-    void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }
+    void main() { gl_FragColor = texture2D(map, vUv); }
   '''
 
   constructor: (engine) ->
-    @engine   = engine
-    @strength = 0
-    @far      = []
-    @targets  = (new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }) for i in [0, 1])
+    @engine  = engine
+    @blurred = new Map() # object => blur
+    @targets = (new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }) for i in [0, 1])
 
     @quad_scene  = new THREE.Scene()
     @quad_camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -632,12 +630,15 @@ class ThreeFocus
     @quad.frustumCulled = false
     @quad_scene.add(@quad)
 
-    shader = (fragment, uniforms) -> new THREE.ShaderMaterial(vertexShader: VERTEX, fragmentShader: fragment, uniforms: uniforms, depthTest: false, depthWrite: false)
+    shader = (fragment, uniforms, options = {}) -> new THREE.ShaderMaterial(Object.assign({ vertexShader: VERTEX, fragmentShader: fragment, uniforms: uniforms, depthTest: false, depthWrite: false }, options))
     @blur = shader(BLUR, { map: { value: null }, step: { value: new THREE.Vector2() } })
-    @copy = shader(COPY, { map: { value: null } })
+    @copy = shader(COPY, { map: { value: null } }, # laid over, premultiplied
+      transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation
+      blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor
+    )
 
   ready: ->
-    @strength > 0 && @far.length > 0
+    @blurred.size > 0
 
   pass: (material, target) ->
     @quad.material = material
@@ -648,31 +649,51 @@ class ThreeFocus
     [w, h] = [Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2))]
     target.setSize(w, h) for target in @targets when target.width != w || target.height != h
 
-    # Far nodes alone, half size
-    stage   = @far[0].parent
-    visible = (child.visible for child in stage.children)
-    child.visible = (child in @far) && visible[i] for child, i in stage.children
-    @engine.setRenderTarget(@targets[0])
-    @engine.render(scene, camera)
+    stage    = (@blurred.keys().next().value).parent
+    children = stage.children
+    visible  = (child.visible for child in children)
 
-    # Blurred (and softened by the half size)
-    spread = 0.4 * @strength # half-size pixels
-    @blur.uniforms.map.value = @targets[0].texture
-    @blur.uniforms.step.value.set(spread / w, 0)
-    @pass(@blur, @targets[1])
-    @blur.uniforms.map.value = @targets[1].texture
-    @blur.uniforms.step.value.set(0, spread / h)
-    @pass(@blur, @targets[0])
+    # Runs of children with the same blur (in their draw order)
+    runs = []
+    for child in children
+      blur = @blurred.get(child) || 0
+      runs.push({ blur: blur, children: [] }) unless runs.length && runs[runs.length - 1].blur == blur
+      runs[runs.length - 1].children.push(child)
 
-    # Background, then the rest of the scene over it
-    @copy.uniforms.map.value = @targets[0].texture
-    @pass(@copy, null)
-    child.visible = !(child in @far) && visible[i] for child, i in stage.children
-    auto_clear = @engine.autoClear
-    @engine.autoClear = false
-    @engine.render(scene, camera)
+    auto_clear  = @engine.autoClear
+    clear_color = @engine.getClearColor(new THREE.Color())
+    clear_alpha = @engine.getClearAlpha()
+
+    for run, r in runs
+      child.visible = (run.children.indexOf(child) >= 0) && visible[i] for child, i in children
+
+      if run.blur == 0
+        @engine.setRenderTarget(null)
+        @engine.autoClear = r == 0
+        @engine.render(scene, camera)
+      else
+        @engine.autoClear = true
+        @engine.setClearColor(0x000000, 0) # transparent
+        @engine.setRenderTarget(@targets[0])
+        @engine.render(scene, camera)
+        @engine.setClearColor(clear_color, clear_alpha)
+
+        @blur.uniforms.map.value = @targets[0].texture
+        @blur.uniforms.step.value.set(run.blur / w, 0)
+        @pass(@blur, @targets[1])
+        @blur.uniforms.map.value = @targets[1].texture
+        @blur.uniforms.step.value.set(0, run.blur / h)
+        @pass(@blur, @targets[0])
+
+        if r == 0
+          @engine.setRenderTarget(null)
+          @engine.clear()
+        @copy.uniforms.map.value = @targets[0].texture
+        @engine.autoClear = false
+        @pass(@copy, null)
+
     @engine.autoClear = auto_clear
-    child.visible = visible[i] for child, i in stage.children
+    child.visible = visible[i] for child, i in children
 
 class ThreeNode
 

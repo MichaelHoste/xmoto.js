@@ -697,7 +697,7 @@
 
     Constants.vignette = 0.35; // corners of the image darkened (strength, 0 = off), see ThreeVignette
 
-    Constants.focus = 1.0; // sky and far layers softly blurred, depth view only (strength, 0 = off), see ThreeFocus
+    Constants.focus = 1.0; // far layers softly blurred, the farthest more, depth view only (strength, 0 = off), see Layers.blurred_layers
 
     Constants.camera_effects = { // depth only (see camera_effects.coffee)
       enabled: true,
@@ -1306,7 +1306,7 @@
       this.dirt.init();
       this.motes.init();
       this.renderer.set_vignette(this.options.vignette !== false ? Constants.vignette : 0);
-      this.renderer.set_focus((this.options.focus !== false && this.camera.depth_enabled() ? Constants.focus : 0), [this.sky.depth_group, ...this.layers.far_layers()]);
+      this.renderer.set_focus(this.options.focus !== false && this.camera.depth_enabled() ? this.layers.blurred_layers() : []);
       this.moto.init();
       this.ghosts.init();
       this.physics.init();
@@ -2494,7 +2494,7 @@
       }
 
       borrowed_wall_parts(block, parts, pixels_per_unit) {
-        var a, b, borrowed, candidates, count, covered, edge, i, l, len1, len2, m, margin, o, pa, part, pb, pm, r, ref;
+        var a, b, borrowed, candidates, count, covered, edge, i, l, len1, len2, m, margin, o, pa, part, pb, pm, ref, u;
         covered = new Set();
         for (l = 0, len1 = parts.length; l < len1; l++) {
           part = parts[l];
@@ -2537,8 +2537,8 @@
             x: (a.x + b.x) / 2,
             y: (a.y + b.y) / 2
           };
-          for (r = 0, len2 = candidates.length; r < len2; r++) {
-            edge = candidates[r];
+          for (u = 0, len2 = candidates.length; u < len2; u++) {
+            edge = candidates[u];
             pa = this.project_on(edge.surface, a);
             if (pa.distance > BORROW_DISTANCE) {
               continue;
@@ -2582,19 +2582,19 @@
               polygon = ref1[o];
               surface = block.edges.surface(polygon);
               xs = (function() {
-                var len3, r, results;
+                var len3, results, u;
                 results = [];
-                for (r = 0, len3 = surface.length; r < len3; r++) {
-                  p = surface[r];
+                for (u = 0, len3 = surface.length; u < len3; u++) {
+                  p = surface[u];
                   results.push(p.x);
                 }
                 return results;
               })();
               ys = (function() {
-                var len3, r, results;
+                var len3, results, u;
                 results = [];
-                for (r = 0, len3 = surface.length; r < len3; r++) {
-                  p = surface[r];
+                for (u = 0, len3 = surface.length; u < len3; u++) {
+                  p = surface[u];
                   results.push(p.y);
                 }
                 return results;
@@ -2704,7 +2704,7 @@
       }
 
       update() {
-        var block, l, len1, len2, len3, now, o, r, ref, ref1, ref2, ref3, ref4, walls;
+        var block, l, len1, len2, len3, now, o, ref, ref1, ref2, ref3, ref4, u, walls;
         if (!Constants.debug_physics) {
           now = performance.now();
           ref = this.blocks;
@@ -2720,8 +2720,8 @@
             if (block.frames_count && block.graphics.is_visible()) {
               this.update_animation(block, now);
               ref4 = (ref3 = block.walls) != null ? ref3 : [];
-              for (r = 0, len3 = ref4.length; r < len3; r++) {
-                walls = ref4[r];
+              for (u = 0, len3 = ref4.length; u < len3; u++) {
+                walls = ref4[u];
                 if (walls.textures.length > 1) {
                   walls.set_frame(block.graphics.frame);
                 }
@@ -2739,7 +2739,7 @@
       }
 
       draw_debug_culling() {
-        var block, calling_debug, culling_debug, culling_debugs, l, layer, len1, len2, len3, line_width, o, r, ref, ref1, results;
+        var block, calling_debug, culling_debug, culling_debugs, l, layer, len1, len2, len3, line_width, o, ref, ref1, results, u;
         culling_debugs = Object.values(this.culling_debug_graphics);
         for (l = 0, len1 = culling_debugs.length; l < len1; l++) {
           culling_debug = culling_debugs[l];
@@ -2757,8 +2757,8 @@
         ref1 = Object.values(this.culling_debug_graphics);
         // Parallax layers use a fixed 1px stroke (pixel_line) to stay readable
         results = [];
-        for (r = 0, len3 = ref1.length; r < len3; r++) {
-          calling_debug = ref1[r];
+        for (u = 0, len3 = ref1.length; u < len3; u++) {
+          calling_debug = ref1[u];
           if (calling_debug.parallax) {
             results.push(calling_debug.stroke({
               color: 0xC7C778,
@@ -2977,7 +2977,7 @@
     // Collects the surface vertices from run.start through (run.end + 1),
     // then builds a triangle strip projecting downward by theme.depth.
     build_edge_polygon(vertices, run, theme) {
-      var bot_curr, bot_next, depth, dx, dy, i, i1, indices, j1, k, l, lengths, n, o, poly_vertices, r, ref, ref1, ref2, ref3, ref4, ref5, s, scale, segments, span, surface, surface_count, u, uvs, v;
+      var bot_curr, bot_next, depth, dx, dy, i, i1, indices, j1, k, k1, l, lengths, n, o, poly_vertices, ref, ref1, ref2, ref3, ref4, ref5, s, scale, segments, span, surface, surface_count, u, uvs, v;
       n = vertices.length;
       depth = theme.depth;
       scale = theme.scale;
@@ -3005,7 +3005,7 @@
       // then bottom row (same vertices reversed, offset by -depth)
       poly_vertices = [];
       uvs = [];
-      for (s = r = 0, ref2 = surface_count; (0 <= ref2 ? r < ref2 : r > ref2); s = 0 <= ref2 ? ++r : --r) {
+      for (s = u = 0, ref2 = surface_count; (0 <= ref2 ? u < ref2 : u > ref2); s = 0 <= ref2 ? ++u : --u) {
         v = surface[s];
         poly_vertices.push({
           x: v.x,
@@ -3013,7 +3013,7 @@
         });
         uvs.push(lengths[s] * scale, 0.0);
       }
-      for (s = u = 0, ref3 = surface_count; (0 <= ref3 ? u < ref3 : u > ref3); s = 0 <= ref3 ? ++u : --u) {
+      for (s = i1 = 0, ref3 = surface_count; (0 <= ref3 ? i1 < ref3 : i1 > ref3); s = 0 <= ref3 ? ++i1 : --i1) {
         v = surface[surface_count - 1 - s];
         poly_vertices.push({
           x: v.x,
@@ -3023,7 +3023,7 @@
       }
       // Triangle strip indices (2 triangles per segment)
       indices = [];
-      for (s = i1 = 0, ref4 = surface_count - 1; (0 <= ref4 ? i1 < ref4 : i1 > ref4); s = 0 <= ref4 ? ++i1 : --i1) {
+      for (s = j1 = 0, ref4 = surface_count - 1; (0 <= ref4 ? j1 < ref4 : j1 > ref4); s = 0 <= ref4 ? ++j1 : --j1) {
         bot_curr = 2 * surface_count - 1 - s;
         bot_next = 2 * surface_count - 2 - s;
         indices.push(s, s + 1, bot_curr);
@@ -3031,7 +3031,7 @@
       }
       // Segments of the block covered by this edge, with their u range (for 2.5D walls)
       segments = {};
-      for (k = j1 = 0, ref5 = surface_count - 1; (0 <= ref5 ? j1 < ref5 : j1 > ref5); k = 0 <= ref5 ? ++j1 : --j1) {
+      for (k = k1 = 0, ref5 = surface_count - 1; (0 <= ref5 ? k1 < ref5 : k1 > ref5); k = 0 <= ref5 ? ++k1 : --k1) {
         segments[(run.start + k) % n] = [lengths[k] * scale, lengths[k + 1] * scale];
       }
       return {
@@ -3634,7 +3634,7 @@
   };
 
   Layers = (function() {
-    var ENTITY_DEPTHS;
+    var ENTITY_DEPTHS, FOCUS;
 
     class Layers {
       constructor(level) {
@@ -3716,7 +3716,7 @@
       }
 
       assemble_layers() {
-        var i, l, len1, len2, len3, len4, o, parallax, r, ref, ref1, ref2, ref3, u;
+        var i, i1, l, len1, len2, len3, len4, o, parallax, ref, ref1, ref2, ref3, u;
         ref = this.list;
         /* Structure is like this
         Root
@@ -3762,14 +3762,14 @@
         this.translate_layer.add(this.static_level);
         this.translate_layer.add(this.static_foreground);
         ref2 = this.list;
-        for (i = r = 0, len3 = ref2.length; r < len3; i = ++r) {
+        for (i = u = 0, len3 = ref2.length; u < len3; i = ++u) {
           parallax = ref2[i];
           if (parallax.frontlayer && parallax.level_plane) {
             this.translate_layer.add(this.parallax_layers[i]);
           }
         }
         ref3 = this.list;
-        for (i = u = 0, len4 = ref3.length; u < len4; i = ++u) {
+        for (i = i1 = 0, len4 = ref3.length; i1 < len4; i = ++i1) {
           parallax = ref3[i];
           if (parallax.frontlayer && !parallax.level_plane) {
             this.level.stage.add(this.parallax_scale_layers[i]);
@@ -3781,17 +3781,25 @@
         }
       }
 
-      // Far layers, drawn behind the level and moving less than half as fast as it
-      // (see Level: focus)
-      far_layers() {
-        var i, l, len1, parallax, ref, results;
+      blurred_layers() {
+        var focus, i, l, len1, parallax, ref, results;
         ref = this.list;
         results = [];
         for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
           parallax = ref[i];
-          if (!parallax.frontlayer && parallax.x < 0.5) {
-            results.push(this.parallax_scale_layers[i]);
+          if (!(!parallax.frontlayer)) {
+            continue;
           }
+          focus = FOCUS.find(function(focus) {
+            return parallax.x < focus.below;
+          });
+          if (!focus) {
+            continue;
+          }
+          results.push({
+            node: this.parallax_scale_layers[i],
+            blur: focus.blur * Constants.focus
+          });
         }
         return results;
       }
@@ -3849,6 +3857,19 @@
       update() {}
 
     };
+
+    // Far layers drawn softly blurred, like a camera focused on the moto
+    // (Constants.focus): the farthest ones more. [{ node, blur }]
+    FOCUS = [
+      {
+        below: 0.15,
+        blur: 0.5
+      },
+      {
+        below: 0.5,
+        blur: 0.2 // parallax (x) below => blur (half-size pixels)
+      }
+    ];
 
     // 2.5D blocks: depth (pixels, negative = behind the level plane) of the moto
     // and of the sprites of entities, inside the thickness of the blocks. The moto
@@ -6080,11 +6101,11 @@
         }
         Physics.remember(this.world);
         this.list = (function() {
-          var len3, r, ref2, results;
+          var len3, ref2, results, u;
           ref2 = this.list;
           results = [];
-          for (r = 0, len3 = ref2.length; r < len3; r++) {
-            p = ref2[r];
+          for (u = 0, len3 = ref2.length; u < len3; u++) {
+            p = ref2[u];
             if (p.life < p.end) {
               results.push(p);
             }
@@ -6925,7 +6946,7 @@
     //     unit along the wall, v_per_pixel along the depth): the block texture
     //   and depth ('wall': hides what's inside 2.5D blocks, see ThreeBackend.DEPTH_MODES)
     walls: function(contour, depth, parts) {
-      var count, extrusion, l, len1, len2, len3, nodes, o, part, r, used, uv, wall, walls;
+      var count, extrusion, l, len1, len2, len3, nodes, o, part, u, used, uv, wall, walls;
       extrusion = ThreeBackend.Extrusion.build(contour, depth);
       count = contour.length / 2;
       used = new Set();
@@ -6967,17 +6988,17 @@
         nodes.push(new ThreeBackend.Walls(part.images, extrusion, walls, uv, part));
       }
 // Block texture walls first: edges (often the top of the ground) are drawn over them
-      for (r = 0, len3 = parts.length; r < len3; r++) {
-        part = parts[r];
+      for (u = 0, len3 = parts.length; u < len3; u++) {
+        part = parts[u];
         if (!(!part.segments)) {
           continue;
         }
         walls = (function() {
-          var len4, ref, results, u;
+          var i1, len4, ref, results;
           ref = extrusion.walls;
           results = [];
-          for (u = 0, len4 = ref.length; u < len4; u++) {
-            wall = ref[u];
+          for (i1 = 0, len4 = ref.length; i1 < len4; i1++) {
+            wall = ref[i1];
             if (!used.has(wall)) {
               results.push(wall);
             }
@@ -7397,7 +7418,7 @@
     NORMAL_MAP_STRENGTH: 2.5,
     normal_maps: new Map(),
     normal_map: function(image) {
-      var cached, canvas, context, data, down, height, heights, highest, i, l, left, length, lowest, nx, ny, o, pixels, r, range, ref, ref1, ref2, ref3, right, row, strength, texture, u, up, width, x, y;
+      var cached, canvas, context, data, down, height, heights, highest, i, i1, l, left, length, lowest, nx, ny, o, pixels, range, ref, ref1, ref2, ref3, right, row, strength, texture, u, up, width, x, y;
       cached = this.normal_maps.get(image);
       if (cached) {
         return cached;
@@ -7426,11 +7447,11 @@
       }
       data = new Uint8Array(width * height * 4);
       strength = this.NORMAL_MAP_STRENGTH;
-      for (y = r = 0, ref2 = height; (0 <= ref2 ? r < ref2 : r > ref2); y = 0 <= ref2 ? ++r : --r) {
+      for (y = u = 0, ref2 = height; (0 <= ref2 ? u < ref2 : u > ref2); y = 0 <= ref2 ? ++u : --u) {
         up = ((y - 1 + height) % height) * width; // textures repeat: wrap around
         down = ((y + 1) % height) * width;
         row = y * width;
-        for (x = u = 0, ref3 = width; (0 <= ref3 ? u < ref3 : u > ref3); x = 0 <= ref3 ? ++u : --u) {
+        for (x = i1 = 0, ref3 = width; (0 <= ref3 ? i1 < ref3 : i1 > ref3); x = 0 <= ref3 ? ++i1 : --i1) {
           left = (x - 1 + width) % width;
           right = (x + 1) % width;
           nx = -(heights[row + right] - heights[row + left]) * strength;
@@ -7704,28 +7725,26 @@
       }
     }
 
-    // Far nodes (sky, far parallax layers) drawn softly blurred, like a camera
-    // focused on the moto (strength 0 = off), see ThreeFocus
-    set_focus(strength, far_nodes) {
-      var node;
-      if (strength > 0) {
+    // Nodes of the stage drawn softly blurred, like a camera focused on the moto:
+    // [{ node, blur (spread, in half-size pixels) }], see ThreeFocus
+    set_focus(blurred) {
+      var entry, ref;
+      if (blurred.length) {
         if (this.focus == null) {
           this.focus = new ThreeFocus(this.engine);
         }
       }
-      if (!this.focus) {
-        return;
-      }
-      this.focus.strength = strength;
-      return this.focus.far = (function() {
+      return (ref = this.focus) != null ? ref.blurred = new Map((function() {
         var l, len1, results;
         results = [];
-        for (l = 0, len1 = far_nodes.length; l < len1; l++) {
-          node = far_nodes[l];
-          results.push(node.object);
+        for (l = 0, len1 = blurred.length; l < len1; l++) {
+          entry = blurred[l];
+          if (entry.blur > 0) {
+            results.push([entry.node.object, entry.blur]);
+          }
         }
         return results;
-      })();
+      })()) : void 0;
     }
 
     // Corners of the image darkened (0 = off), see ThreeVignette
@@ -7799,15 +7818,15 @@ void main() {
   ThreeFocus = (function() {
     var BLUR, COPY, VERTEX;
 
-    // Depth of field: the far nodes alone are drawn in a half-size image, blurred
-    // (one separable Gaussian pass), and laid down as the background; then the
-    // rest of the scene is drawn sharp over it
+    // Depth of field: the children of the stage are drawn in their order, in runs
+    // of the same blur. A sharp run is drawn directly; a blurred one is drawn alone
+    // in a transparent half-size image, blurred (one separable Gaussian pass, on
+    // premultiplied colors), and laid over what's already drawn.
     class ThreeFocus {
       constructor(engine) {
         var i, shader;
         this.engine = engine;
-        this.strength = 0;
-        this.far = [];
+        this.blurred = new Map(); // object => blur
         this.targets = (function() {
           var l, len1, ref, results;
           ref = [0, 1];
@@ -7825,14 +7844,14 @@ void main() {
         this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
         this.quad.frustumCulled = false;
         this.quad_scene.add(this.quad);
-        shader = function(fragment, uniforms) {
-          return new THREE.ShaderMaterial({
+        shader = function(fragment, uniforms, options = {}) {
+          return new THREE.ShaderMaterial(Object.assign({
             vertexShader: VERTEX,
             fragmentShader: fragment,
             uniforms: uniforms,
             depthTest: false,
             depthWrite: false
-          });
+          }, options));
         };
         this.blur = shader(BLUR, {
           map: {
@@ -7844,13 +7863,19 @@ void main() {
         });
         this.copy = shader(COPY, {
           map: {
-            value: null
+            value: null // laid over, premultiplied
           }
+        }, {
+          transparent: true,
+          blending: THREE.CustomBlending,
+          blendEquation: THREE.AddEquation,
+          blendSrc: THREE.OneFactor,
+          blendDst: THREE.OneMinusSrcAlphaFactor
         });
       }
 
       ready() {
-        return this.strength > 0 && this.far.length > 0;
+        return this.blurred.size > 0;
       }
 
       pass(material, target) {
@@ -7860,7 +7885,7 @@ void main() {
       }
 
       render(scene, camera, width, height) {
-        var auto_clear, child, h, i, l, len1, len2, len3, len4, o, r, ref, ref1, ref2, ref3, results, spread, stage, target, u, visible, w;
+        var auto_clear, blur, child, children, clear_alpha, clear_color, h, i, i1, j1, l, len1, len2, len3, len4, len5, o, r, ref, results, run, runs, stage, target, u, visible, w;
         [w, h] = [Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2))];
         ref = this.targets;
         for (l = 0, len1 = ref.length; l < len1; l++) {
@@ -7869,49 +7894,68 @@ void main() {
             target.setSize(w, h);
           }
         }
-        // Far nodes alone, half size
-        stage = this.far[0].parent;
+        stage = (this.blurred.keys().next().value).parent;
+        children = stage.children;
         visible = (function() {
-          var len2, o, ref1, results;
-          ref1 = stage.children;
+          var len2, o, results;
           results = [];
-          for (o = 0, len2 = ref1.length; o < len2; o++) {
-            child = ref1[o];
+          for (o = 0, len2 = children.length; o < len2; o++) {
+            child = children[o];
             results.push(child.visible);
           }
           return results;
         })();
-        ref1 = stage.children;
-        for (i = o = 0, len2 = ref1.length; o < len2; i = ++o) {
-          child = ref1[i];
-          child.visible = (indexOf.call(this.far, child) >= 0) && visible[i];
-        }
-        this.engine.setRenderTarget(this.targets[0]);
-        this.engine.render(scene, camera);
-        // Blurred (and softened by the half size)
-        spread = 0.4 * this.strength; // half-size pixels
-        this.blur.uniforms.map.value = this.targets[0].texture;
-        this.blur.uniforms.step.value.set(spread / w, 0);
-        this.pass(this.blur, this.targets[1]);
-        this.blur.uniforms.map.value = this.targets[1].texture;
-        this.blur.uniforms.step.value.set(0, spread / h);
-        this.pass(this.blur, this.targets[0]);
-        // Background, then the rest of the scene over it
-        this.copy.uniforms.map.value = this.targets[0].texture;
-        this.pass(this.copy, null);
-        ref2 = stage.children;
-        for (i = r = 0, len3 = ref2.length; r < len3; i = ++r) {
-          child = ref2[i];
-          child.visible = !(indexOf.call(this.far, child) >= 0) && visible[i];
+        // Runs of children with the same blur (in their draw order)
+        runs = [];
+        for (o = 0, len2 = children.length; o < len2; o++) {
+          child = children[o];
+          blur = this.blurred.get(child) || 0;
+          if (!(runs.length && runs[runs.length - 1].blur === blur)) {
+            runs.push({
+              blur: blur,
+              children: []
+            });
+          }
+          runs[runs.length - 1].children.push(child);
         }
         auto_clear = this.engine.autoClear;
-        this.engine.autoClear = false;
-        this.engine.render(scene, camera);
+        clear_color = this.engine.getClearColor(new THREE.Color());
+        clear_alpha = this.engine.getClearAlpha();
+        for (r = u = 0, len3 = runs.length; u < len3; r = ++u) {
+          run = runs[r];
+          for (i = i1 = 0, len4 = children.length; i1 < len4; i = ++i1) {
+            child = children[i];
+            child.visible = (run.children.indexOf(child) >= 0) && visible[i];
+          }
+          if (run.blur === 0) {
+            this.engine.setRenderTarget(null);
+            this.engine.autoClear = r === 0;
+            this.engine.render(scene, camera);
+          } else {
+            this.engine.autoClear = true;
+            this.engine.setClearColor(0x000000, 0); // transparent
+            this.engine.setRenderTarget(this.targets[0]);
+            this.engine.render(scene, camera);
+            this.engine.setClearColor(clear_color, clear_alpha);
+            this.blur.uniforms.map.value = this.targets[0].texture;
+            this.blur.uniforms.step.value.set(run.blur / w, 0);
+            this.pass(this.blur, this.targets[1]);
+            this.blur.uniforms.map.value = this.targets[1].texture;
+            this.blur.uniforms.step.value.set(0, run.blur / h);
+            this.pass(this.blur, this.targets[0]);
+            if (r === 0) {
+              this.engine.setRenderTarget(null);
+              this.engine.clear();
+            }
+            this.copy.uniforms.map.value = this.targets[0].texture;
+            this.engine.autoClear = false;
+            this.pass(this.copy, null);
+          }
+        }
         this.engine.autoClear = auto_clear;
-        ref3 = stage.children;
         results = [];
-        for (i = u = 0, len4 = ref3.length; u < len4; i = ++u) {
-          child = ref3[i];
+        for (i = j1 = 0, len5 = children.length; j1 < len5; i = ++j1) {
+          child = children[i];
           results.push(child.visible = visible[i]);
         }
         return results;
@@ -7926,15 +7970,15 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 uniform vec2 step;
 varying vec2 vUv;
 void main() {
-  vec3 sum = texture2D(map, vUv).rgb * 0.227027;
-  sum += (texture2D(map, vUv + step * 1.3846).rgb + texture2D(map, vUv - step * 1.3846).rgb) * 0.316216;
-  sum += (texture2D(map, vUv + step * 3.2308).rgb + texture2D(map, vUv - step * 3.2308).rgb) * 0.070270;
-  gl_FragColor = vec4(sum, 1.0);
+  vec4 sum = texture2D(map, vUv) * 0.227027;
+  sum += (texture2D(map, vUv + step * 1.3846) + texture2D(map, vUv - step * 1.3846)) * 0.316216;
+  sum += (texture2D(map, vUv + step * 3.2308) + texture2D(map, vUv - step * 3.2308)) * 0.070270;
+  gl_FragColor = sum;
 }`;
 
     COPY = `uniform sampler2D map;
 varying vec2 vUv;
-void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
+void main() { gl_FragColor = texture2D(map, vUv); }`;
 
     return ThreeFocus;
 
@@ -8213,7 +8257,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
     // Side walls of the polygon: { positions, normals, walls: [{ start, segment }] }
     // (6 vertices per wall, starting at `start`; segment i goes from vertex i to i + 1)
     build: function(contour, depth) {
-      var count, extruded, front, group, i, j, k, key, l, normals, o, points, positions, r, ref, ref1, ref2, ref3, segment, segments, start, v, walls;
+      var count, extruded, front, group, i, j, k, key, l, normals, o, points, positions, ref, ref1, ref2, ref3, segment, segments, start, u, v, walls;
       count = contour.length / 2;
       points = (function() {
         var l, ref, results;
@@ -8246,7 +8290,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
       walls = [];
       for (start = o = 0, ref1 = positions.length / 3; o < ref1; start = o += 6) {
         front = []; // the 2 ends of the wall on the level plane
-        for (v = r = ref2 = start, ref3 = start + 6; (ref2 <= ref3 ? r < ref3 : r > ref3); v = ref2 <= ref3 ? ++r : --r) {
+        for (v = u = ref2 = start, ref3 = start + 6; (ref2 <= ref3 ? u < ref3 : u > ref3); v = ref2 <= ref3 ? ++u : --u) {
           if (!(Math.abs(positions[v * 3 + 2]) < 1e-6)) {
             continue;
           }
@@ -8287,7 +8331,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
       // shading is rounded: a real bevel would shrink the front face, which must
       // stay the same at rest.
       constructor(images, extrusion, walls, uv, options) {
-        var alpha, bevel, buffer, colors, count, depth, front, i, image, l, len1, len2, normals, o, positions, r, ref, ref1, ref2, ref3, shades, source, strip, tint, u, uvs, v, w, wall, x, y, z;
+        var alpha, bevel, buffer, colors, count, depth, front, i, i1, image, l, len1, len2, normals, o, positions, ref, ref1, ref2, ref3, shades, source, strip, tint, u, uvs, v, w, wall, x, y, z;
         super();
         this.textures = (function() {
           var l, len1, results;
@@ -8312,7 +8356,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
           // 0: front strip, 1: the rest (same triangles, other depths)
           for (o = 0, len2 = ref.length; o < len2; o++) {
             strip = ref[o];
-            for (v = r = 0; r < 6; v = ++r) {
+            for (v = u = 0; u < 6; v = ++u) {
               source = (wall.start + v) * 3;
               i = w * 12 + strip * 6 + v;
               front = extrusion.positions[source + 2] > -depth / 2; // vertex on the level plane
@@ -8338,7 +8382,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
         alpha = (ref1 = options.alpha) != null ? ref1 : 1;
         tint = new THREE.Color((ref2 = options.tint) != null ? ref2 : 0xFFFFFF).multiplyScalar(alpha);
         colors = new Float32Array(count * 4);
-        for (i = u = 0, ref3 = count; (0 <= ref3 ? u < ref3 : u > ref3); i = 0 <= ref3 ? ++u : --u) {
+        for (i = i1 = 0, ref3 = count; (0 <= ref3 ? i1 < ref3 : i1 > ref3); i = 0 <= ref3 ? ++i1 : --i1) {
           colors[i * 4] = tint.r * shades[i];
           colors[i * 4 + 1] = tint.g * shades[i];
           colors[i * 4 + 2] = tint.b * shades[i];
@@ -8409,7 +8453,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
   // hidden when all its members are.
   ThreeMergedMesh = class ThreeMergedMesh extends ThreeNode {
     constructor(members) {
-      var buffer, colors, count, data, datas, i, i1, index, index_offset, indices, j, l, len1, len2, len3, len4, member, normals, o, positions, r, ref, u, uvs, vertex_offset, vertices;
+      var buffer, colors, count, data, datas, i, i1, index, index_offset, indices, j, j1, l, len1, len2, len3, len4, member, normals, o, positions, ref, u, uvs, vertex_offset, vertices;
       super();
       this.textures = members[0].textures;
       this.frame = members[0].frame;
@@ -8447,7 +8491,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
         if (colors) {
           colors.set(data.colors, vertex_offset * 4);
         }
-        for (j = r = 0, ref = data.indices.length; (0 <= ref ? r < ref : r > ref); j = 0 <= ref ? ++r : --r) {
+        for (j = u = 0, ref = data.indices.length; (0 <= ref ? u < ref : u > ref); j = 0 <= ref ? ++u : --u) {
           index[index_offset + j] = data.indices[j] + vertex_offset;
         }
         this.ranges.set(members[i], {
@@ -8466,7 +8510,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
         buffer.setAttribute('color', new THREE.BufferAttribute(colors, 4));
       }
       normals = ThreeBackend.normals(vertices); // (0, 0, 1) unless the members have their own (walls)
-      for (i = u = 0, len3 = datas.length; u < len3; i = ++u) {
+      for (i = i1 = 0, len3 = datas.length; i1 < len3; i = ++i1) {
         data = datas[i];
         if (data.normals) {
           normals.array.set(data.normals, this.ranges.get(members[i]).start * 3);
@@ -8482,8 +8526,8 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
       }
       this.set_label(`merged (${members.length})`);
       this.visible_members = members.length;
-      for (i1 = 0, len4 = members.length; i1 < len4; i1++) {
-        member = members[i1];
+      for (j1 = 0, len4 = members.length; j1 < len4; j1++) {
+        member = members[j1];
         if (!member.object.visible) {
           this.set_member_visible(member, false);
         }
@@ -9824,7 +9868,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
       }
 
       load(callback) {
-        var i1, item, items, l, len1, len2, len3, len4, len5, o, promises, r, ref, ref1, ref2, ref3, ref4, u;
+        var i1, item, items, j1, l, len1, len2, len3, len4, len5, o, promises, ref, ref1, ref2, ref3, ref4, u;
         items = [];
         ref = this.textures;
         for (l = 0, len1 = ref.length; l < len1; l++) {
@@ -9843,16 +9887,16 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
           });
         }
         ref2 = this.effects;
-        for (r = 0, len3 = ref2.length; r < len3; r++) {
-          item = ref2[r];
+        for (u = 0, len3 = ref2.length; u < len3; u++) {
+          item = ref2[u];
           items.push({
             id: item,
             src: `/data/Textures/Effects/${item}`
           });
         }
         ref3 = this.sounds;
-        for (u = 0, len4 = ref3.length; u < len4; u++) {
-          item = ref3[u];
+        for (i1 = 0, len4 = ref3.length; i1 < len4; i1++) {
+          item = ref3[i1];
           items.push({
             id: item,
             src: `/data/Sounds/${item}`,
@@ -9860,8 +9904,8 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
           });
         }
         ref4 = this.moto;
-        for (i1 = 0, len5 = ref4.length; i1 < len5; i1++) {
-          item = ref4[i1];
+        for (j1 = 0, len5 = ref4.length; j1 < len5; j1++) {
+          item = ref4[j1];
           items.push({
             id: item,
             src: `/data/Textures/Riders/${item}`
@@ -9869,10 +9913,10 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
         }
         items = _.uniqBy(items, 'id');
         promises = (function() {
-          var j1, len6, results;
+          var k1, len6, results;
           results = [];
-          for (j1 = 0, len6 = items.length; j1 < len6; j1++) {
-            item = items[j1];
+          for (k1 = 0, len6 = items.length; k1 < len6; k1++) {
+            item = items[k1];
             if (item.sound) {
               results.push(this.load_sound(item));
             } else {
@@ -10128,7 +10172,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
       // takes the convex hull of whatever vertices a Polygon shape is given (see the top of this
       // file's caller), so this degrades to a slightly-too-generous hull rather than crashing.
       static convex_partition(vertices, splits_left = MAX_SPLITS) {
-        var at, best_index, d, highest_score, i, j, l, lower_dist, lower_index, lower_int, lower_poly, o, p, r, ref, ref1, ref2, ref3, score, split_point, upper_dist, upper_index, upper_int, upper_poly;
+        var at, best_index, d, highest_score, i, j, l, lower_dist, lower_index, lower_int, lower_poly, o, p, ref, ref1, ref2, ref3, score, split_point, u, upper_dist, upper_index, upper_int, upper_poly;
         if (splits_left <= 0) {
           console.warn(`XMoto warning: bayazit decomposition hit its split limit (${MAX_SPLITS}) on a ${vertices.length}-vertex piece, likely non-converging degenerate geometry. Using it as-is (Planck will convex-hull it).`);
           return [vertices];
@@ -10187,7 +10231,7 @@ void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }`;
             while (upper_index < lower_index) {
               upper_index += vertices.length;
             }
-            for (j = r = ref2 = lower_index, ref3 = upper_index; (ref2 <= ref3 ? r <= ref3 : r >= ref3); j = ref2 <= ref3 ? ++r : --r) {
+            for (j = u = ref2 = lower_index, ref3 = upper_index; (ref2 <= ref3 ? u <= ref3 : u >= ref3); j = ref2 <= ref3 ? ++u : --u) {
               if (BayazitDecomposition.can_see(i, j, vertices)) {
                 score = 1 / (BayazitDecomposition.square_dist(at(i, vertices), at(j, vertices)) + 1);
                 if (BayazitDecomposition.is_reflex(j, vertices)) {
