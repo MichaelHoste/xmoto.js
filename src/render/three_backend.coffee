@@ -656,7 +656,7 @@ class ThreeFocus
     @engine.render(scene, camera)
 
     # Blurred (and softened by the half size)
-    spread = 0.8 * @strength # half-size pixels
+    spread = 0.4 * @strength # half-size pixels
     @blur.uniforms.map.value = @targets[0].texture
     @blur.uniforms.step.value.set(spread / w, 0)
     @pass(@blur, @targets[1])

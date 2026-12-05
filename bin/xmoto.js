@@ -7889,7 +7889,7 @@ void main() {
         this.engine.setRenderTarget(this.targets[0]);
         this.engine.render(scene, camera);
         // Blurred (and softened by the half size)
-        spread = 0.8 * this.strength; // half-size pixels
+        spread = 0.4 * this.strength; // half-size pixels
         this.blur.uniforms.map.value = this.targets[0].texture;
         this.blur.uniforms.step.value.set(spread / w, 0);
         this.pass(this.blur, this.targets[1]);
