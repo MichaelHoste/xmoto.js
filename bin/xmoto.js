@@ -701,9 +701,9 @@
 
     Constants.left_wheel = {
       radius: 0.35,
-      density: 1.8,
-      restitution: 0.3,
-      friction: 1.4,
+      density: 1.5, // | the values the wheels always had (they used to take the body's ones by mistake)
+      restitution: 0.5, // |
+      friction: 1.0, // /
       position: {
         x: -0.70,
         y: 0.48
@@ -715,9 +715,9 @@
 
     Constants.right_wheel = {
       radius: 0.35,
-      density: 1.8,
-      restitution: 0.3,
-      friction: 1.4,
+      density: 1.5, // | the values the wheels always had (they used to take the body's ones by mistake)
+      restitution: 0.5, // |
+      friction: 1.0, // /
       position: {
         x: 0.70,
         y: 0.48
@@ -5420,10 +5420,10 @@
           moto: this
         };
         return this.level.physics.create_circle(part_constants.radius, position, 0, 'dynamic', user_data, {
-          density: Constants.body.density,
-          restitution: Constants.body.restitution,
-          friction: Constants.body.friction,
-          is_sensor: !Constants.body.collisions,
+          density: part_constants.density,
+          restitution: part_constants.restitution,
+          friction: part_constants.friction,
+          is_sensor: !part_constants.collisions,
           filter_group_index: -1 // parts of moto/rider don't collide with themselves
         });
       }

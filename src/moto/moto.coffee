@@ -357,10 +357,10 @@ class Moto
       moto: this
 
     @level.physics.create_circle(part_constants.radius, position, 0, 'dynamic', user_data, {
-      density:            Constants.body.density
-      restitution:        Constants.body.restitution
-      friction:           Constants.body.friction
-      is_sensor:          !Constants.body.collisions
+      density:            part_constants.density
+      restitution:        part_constants.restitution
+      friction:           part_constants.friction
+      is_sensor:          !part_constants.collisions
       filter_group_index: -1 # parts of moto/rider don't collide with themselves
     })
 
