@@ -14,9 +14,6 @@ class Constants
   @air_density       =  0.02 # Friction of air
   @moto_acceleration =  9.00 # Acceleration of moto
   @biker_force       = 11.00 # Force of biker when he rotates the moto
-  @brakes            =       # Max braking torque of each wheel: 0 locks the wheel at once (classic XMoto brakes),
-    front: 0                 # | else progressive brakes, like a real bike (the front one stronger)
-    rear:  0                 # /
 
   # REPLAYS
 

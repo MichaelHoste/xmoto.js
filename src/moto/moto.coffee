@@ -192,17 +192,6 @@ class Moto
     k     = Math.max(0, Math.min(1, (share - SPIN_SHARE[0]) / (SPIN_SHARE[1] - SPIN_SHARE[0])))
     k * k * (3 - 2 * k) * Math.min(1, slip / SPIN_SLIP) # smoothstep
 
-  # Brake a wheel: 0 locks it at once (classic XMoto brakes), else a braking
-  # torque up to that value, like a real brake (the wheel can still turn when
-  # the moto is fast, and stops when it's slow)
-  brake: (wheel, max_torque) ->
-    if max_torque > 0
-      velocity = wheel.getAngularVelocity()
-      stop     = Math.abs(velocity) * wheel.getInertia() * 1000 / @level.physics.step_ms # torque stopping it in one step
-      wheel.applyTorque(-Math.sign(velocity) * Math.min(max_torque, stop))
-    else
-      wheel.setAngularVelocity(0)
-
   # Spot light at the front of the moto, lighting the ground ahead
   init_headlight: ->
     # High enough in front of the level plane for its light to hit the ground
@@ -255,12 +244,11 @@ class Moto
       if input.up
         @left_wheel.applyTorque(- @mirror * moto_acceleration)
 
-      # Brakes (the front wheel is the right one when the moto faces right)
+      # Brakes
       if input.down
-        front = if @mirror == 1 then @right_wheel else @left_wheel
-        rear  = if @mirror == 1 then @left_wheel  else @right_wheel
-        @brake(front, Constants.brakes.front)
-        @brake(rear,  Constants.brakes.rear)
+        # block wheels
+        @right_wheel.setAngularVelocity(0)
+        @left_wheel.setAngularVelocity(0)
 
       # Back wheeling
       if (input.left && @mirror == 1) || (input.right && @mirror == -1)
