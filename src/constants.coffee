@@ -89,8 +89,8 @@ class Constants
 
   @left_wheel =
     radius:      0.35
-    density:     1.5 # | the values the wheels always had (they used to take the body's ones by mistake)
-    restitution: 0.5 # |
+    density:     1.5 # | density and friction: the values the wheels always had (they used to take the body's ones by mistake)
+    restitution: 0.3 # | (less bouncy than the body: 0.5)
     friction:    1.0 # /
     position:
       x: -0.70
@@ -101,8 +101,8 @@ class Constants
 
   @right_wheel =
     radius:      0.35
-    density:     1.5 # | the values the wheels always had (they used to take the body's ones by mistake)
-    restitution: 0.5 # |
+    density:     1.5 # | density and friction: the values the wheels always had (they used to take the body's ones by mistake)
+    restitution: 0.3 # | (less bouncy than the body: 0.5)
     friction:    1.0 # /
     position:
       x: 0.70
