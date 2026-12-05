@@ -596,6 +596,11 @@
 
     Constants.biker_force = 11.00; // Force of biker when he rotates the moto
 
+    Constants.brakes = { // Max braking torque of each wheel: 0 locks the wheel at once (classic XMoto brakes),
+      front: 0, // | else progressive brakes, like a real bike (the front one stronger)
+      rear: 0 // /
+    };
+
     
     // REPLAYS
     Constants.replay_key_step = 60; // Key step every x steps during replay (to beat non-deterministic behaviour)
@@ -5224,7 +5229,21 @@
       }
 
       
-        // Spot light at the front of the moto, lighting the ground ahead
+        // Brake a wheel: 0 locks it at once (classic XMoto brakes), else a braking
+      // torque up to that value, like a real brake (the wheel can still turn when
+      // the moto is fast, and stops when it's slow)
+      brake(wheel, max_torque) {
+        var stop, velocity;
+        if (max_torque > 0) {
+          velocity = wheel.getAngularVelocity();
+          stop = Math.abs(velocity) * wheel.getInertia() * 1000 / this.level.physics.step_ms; // torque stopping it in one step
+          return wheel.applyTorque(-Math.sign(velocity) * Math.min(max_torque, stop));
+        } else {
+          return wheel.setAngularVelocity(0);
+        }
+      }
+
+      // Spot light at the front of the moto, lighting the ground ahead
       init_headlight() {
         var distance;
         // High enough in front of the level plane for its light to hit the ground
@@ -5279,7 +5298,7 @@
       }
 
       move(input = this.level.input) {
-        var air_density, back_force, biker_force, drag_force, moto_acceleration, object_penetration, rigidity, squared_speed, v;
+        var air_density, back_force, biker_force, drag_force, front, moto_acceleration, object_penetration, rear, rigidity, squared_speed, v;
         moto_acceleration = Constants.moto_acceleration;
         biker_force = Constants.biker_force;
         if (!this.dead) {
@@ -5287,11 +5306,12 @@
           if (input.up) {
             this.left_wheel.applyTorque(-this.mirror * moto_acceleration);
           }
-          // Brakes
+          // Brakes (the front wheel is the right one when the moto faces right)
           if (input.down) {
-            // block wheels
-            this.right_wheel.setAngularVelocity(0);
-            this.left_wheel.setAngularVelocity(0);
+            front = this.mirror === 1 ? this.right_wheel : this.left_wheel;
+            rear = this.mirror === 1 ? this.left_wheel : this.right_wheel;
+            this.brake(front, Constants.brakes.front);
+            this.brake(rear, Constants.brakes.rear);
           }
           // Back wheeling
           if ((input.left && this.mirror === 1) || (input.right && this.mirror === -1)) {
