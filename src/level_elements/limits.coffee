@@ -172,11 +172,12 @@ class Limits
 
     for wall in @walls
       if wall.graphic.is_visible()
-        @culling_debug.rect(
+        @culling_debug.box( # (the box tested, see visible)
           wall.aabb.lowerBound.x,
           wall.aabb.lowerBound.y,
           wall.aabb.upperBound.x - wall.aabb.lowerBound.x,
-          wall.aabb.upperBound.y - wall.aabb.lowerBound.y
+          wall.aabb.upperBound.y - wall.aabb.lowerBound.y,
+          (if wall.sides then -Constants.extrude.depth else 0), 0
         )
 
     line_width = 0.04 * Constants.default_scale.x / @level.camera.scale.x
@@ -184,7 +185,7 @@ class Limits
     @culling_debug.stroke(width: line_width, color: 0xC778C7, alpha: 0.7)
 
   visible: (wall) ->
-    AABB.testOverlap(wall.aabb, @level.camera.aabb)
+    @level.renderer.sees(@level.layers.static_level, wall.aabb, (if wall.sides then -Constants.extrude.depth else 0), 0) # (seen by the camera of this frame)
 
   compute_aabb: (wall) ->
     aabb = new AABB()

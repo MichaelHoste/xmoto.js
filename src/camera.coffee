@@ -1,6 +1,6 @@
-AABB = planck.AABB
-
 class Camera
+
+  DEBUG_CULLING = 0.6 # debug_culling: share of the screen that counts as seen (see update)
 
   # Parallax factors are clamped to place layers at a finite depth: 0.05 is 19x
   # farther than the level plane, 5 is 80% of the way from the plane to the camera.
@@ -36,8 +36,6 @@ class Camera
       x: 0
       y: 0
 
-    @aabb = new AABB()
-
     @effects = new CameraEffects(this) # shake, tilt, speed field of view (depth view only)
     @view    = null                    # current perspective view (null = flat)
 
@@ -48,13 +46,6 @@ class Camera
       @init_scroll()
 
     @init_orbit()
-
-    if Constants.debug_culling
-      @culling = Render.lines('culling (window)')
-      @culling.set_alpha(0.2)
-      @level.layers.translate_layer.add(@culling)
-
-    @compute_aabb()
 
   # New ride (restart): default zoom, no look-ahead nor effects left from the previous one
   reset: ->
@@ -86,8 +77,6 @@ class Camera
 
     @effects.step(@level.physics.step_ms / 1000.0) if @depth_enabled()
 
-    @compute_aabb()
-
   # DEPTH (Three.js)
   #
   # The level plane (z = 0) is seen by a perspective camera at `view_distance`.
@@ -115,7 +104,6 @@ class Camera
   update_view: ->
     @view = if @depth_enabled() then @effects.view() else null
     @apply_orbit() if @view
-    @compute_aabb() # (the camera moves on each frame: smooth motion, orbit)
 
   # MOUSE ORBIT
 
@@ -205,22 +193,8 @@ class Camera
     on_screen_scale = distance / (distance - depth.z) * depth.scale
     margin / on_screen_scale
 
-  # A rotated camera (or a wider field of view) sees more of the level: grow the culling AABBs
-  view_margin: ->
-    return 1.0 unless @view
-
-    fov_ratio = Math.tan(@view.fov / 2 * Math.PI / 180) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180)
-    margin    = (1.0 + Math.min(2.0, @view_angles() / 15.0)) * Math.max(1.0, fov_ratio)
-
-    # 2.5D: what's behind the level plane (the walls of the blocks, the moto, sprites
-    # and drawings behind the level, up to the depth of the blocks) appears
-    # nearer the middle of the screen: (distance + depth) / distance more of it is seen
-    margin *= 1.0 + Constants.extrude.depth / @view_distance() if Constants.extrude.enabled && @options.extrude != false
-    margin * 1.03 # (safety: rounding, things exactly on the border)
-
+  # Debug physics: the physics shapes on the debug canvas (after the sky)
   update: ->
-    @level.renderer.set_view(@view)
-
     if Constants.debug_physics
       ctx = @level.debug_ctx
 
@@ -233,7 +207,13 @@ class Camera
       @level.physics.draw()
 
       ctx.restore()
-    else
+
+  # Places the level and the parallax layers for this frame, then prepares the
+  # culling (before the elements are updated: they cull with it)
+  place_layers: ->
+    @level.renderer.set_view(@view)
+
+    unless Constants.debug_physics
       t = @target()
 
       # Screen center, zoom, then camera target at the center
@@ -245,13 +225,9 @@ class Camera
       delta_x     = 5 # Special delta so that x parallax is exactly the same as original XMOTO
       level_left  = @level.limits.player.left + delta_x
       level_top   = @level.limits.player.top
-      aabb_factor = (if Constants.debug_culling then 0.6 else 1.0) * @view_margin()
 
       for parallax, i in @level.layers.list
-        # Layers moving with the level are in the level group (see Layers.assemble_layers)
-        if parallax.level_plane
-          parallax.camera_aabb = @aabb
-          continue
+        continue if parallax.level_plane # (in the level group, see Layers.assemble_layers)
 
         scale_layer     = @level.layers.parallax_scale_layers[i]
         translate_layer = @level.layers.parallax_translate_layers[i]
@@ -272,9 +248,8 @@ class Camera
         scale_layer.set_depth(depth.z)
         scale_layer.set_scale(effective_scale_x * depth.scale, -effective_scale_y * depth.scale)
 
-        # Half-viewport in this parallax layer's world coords, derived from its
+        # Half-height of the viewport in this parallax layer's world coords, derived from its
         # effective scale (NOT the default scale — each layer has its own zoom).
-        half_w = @options.width  / (2.0 * effective_scale_x)
         half_h = @options.height / (2.0 * Math.abs(effective_scale_y))
 
         # Centre of the parallax viewport, in world coords.
@@ -287,24 +262,10 @@ class Camera
 
         translate_layer.set_position(-cx, -cy)
 
-        # Per-layer AABB in world coords, used by blocks/edges for visibility culling.
-        # Centre matches the parallax viewport centre; size matches its effective scale.
-        hw = half_w * aabb_factor
-        hh = half_h * aabb_factor
-
-        parallax.camera_aabb ?= new AABB()
-        parallax.camera_aabb.lowerBound.set(cx - hw, cy - hh)
-        parallax.camera_aabb.upperBound.set(cx + hw, cy + hh)
-
-      # Opaque culling to see where sprites are "filtered out": the culling box itself
-      if Constants.debug_culling
-        size_x = @aabb.upperBound.x - @aabb.lowerBound.x
-        size_y = @aabb.upperBound.y - @aabb.lowerBound.y
-
-        @culling.clear()
-        @culling.rect(-size_x/2, -size_y/2, size_x, size_y)
-        @culling.fill(0x333333)
-        @culling.set_position(t.x, t.y)
+      # Culling: what the camera of this frame sees (the layers are placed). In
+      # debug (debug_culling), only the middle of the screen counts as seen, to
+      # watch the culling happen on screen.
+      @level.renderer.begin_culling(if Constants.debug_culling then DEBUG_CULLING else 1)
 
   # must be something with x and y values
   target: ->
@@ -349,17 +310,3 @@ class Camera
     container = $(@level.options.container)[0]
     container.addEventListener('DOMMouseScroll', scroll, false)
     container.addEventListener('mousewheel',     scroll, false)
-
-  compute_aabb: ->
-    factor = (if Constants.debug_culling then 0.6 else 1.0) * @view_margin()
-
-    size_x =   @options.width  * factor / @scale.x
-    size_y = - @options.height * factor / @scale.y
-
-    t = @target()
-
-    half_w = size_x / 2
-    half_h = size_y / 2
-
-    @aabb.lowerBound.set(t.x - half_w, t.y - half_h)
-    @aabb.upperBound.set(t.x + half_w, t.y + half_h)

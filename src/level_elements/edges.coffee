@@ -257,12 +257,9 @@ class Edges
     value = $(xml_material).attr("color_#{channel}")
     if value? then parseInt(value) else 255 # to manage that if NaN => 255, but if 0 => 0
 
+  # Seen by the camera of this frame (in the layer of its block)
   visible: (polygon) ->
-    if @block.position.islayer && @block.position.layerid != undefined
-      parallax_layer = @level.layers.list[@block.position.layerid]
-      AABB.testOverlap(polygon.aabb, parallax_layer.camera_aabb)
-    else
-      AABB.testOverlap(polygon.aabb, @level.camera.aabb)
+    @level.renderer.sees(@level.layers.layer_for_block(@block), polygon.aabb)
 
   compute_aabb: (polygon) ->
     x_positions = polygon.vertices.map((v) -> v.x)

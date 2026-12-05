@@ -121,7 +121,6 @@ async function lookAt(page, position) {
   return page.evaluate((position) => {
     if (!position) return false;
     window.level.camera.target = () => ({ x: position.x, y: position.y });
-    window.level.camera.compute_aabb(); // culling AABB is normally only refreshed during physics steps
     window.__xmotoTest.frame();
     return true;
   }, position);

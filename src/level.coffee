@@ -116,6 +116,7 @@ class Level
     @update_timer() if live_player || live_replay
 
     @camera   .update_view() # before elements, that adapt to the view (sky margin, culling)
+    @camera   .place_layers() # (and the culling)
     @lighting .update()
     @sky      .update()
     @layers   .update()

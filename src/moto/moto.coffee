@@ -560,4 +560,4 @@ class Moto
     return aabb
 
   visible: ->
-    AABB.testOverlap(@aabb, @level.camera.aabb)
+    @level.renderer.sees(@level.layers.entity_group(@level.layers.static_level), @aabb) # (seen by the camera of this frame, at its depth)

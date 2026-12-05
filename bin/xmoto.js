@@ -178,10 +178,8 @@
 
   }).call(this);
 
-  AABB = planck.AABB;
-
   Camera = (function() {
-    var AUTO_ZOOM_IN, AUTO_ZOOM_MAX, AUTO_ZOOM_OUT, AUTO_ZOOM_SPEED, MAX_PARALLAX, MIN_PARALLAX, ORBIT_DEGREES_PER_PIXEL, ORBIT_MAX_PITCH, ORBIT_MAX_YAW, ORBIT_PIVOT_ANGLE, ORBIT_RETURN_TIME;
+    var AUTO_ZOOM_IN, AUTO_ZOOM_MAX, AUTO_ZOOM_OUT, AUTO_ZOOM_SPEED, DEBUG_CULLING, MAX_PARALLAX, MIN_PARALLAX, ORBIT_DEGREES_PER_PIXEL, ORBIT_MAX_PITCH, ORBIT_MAX_YAW, ORBIT_PIVOT_ANGLE, ORBIT_RETURN_TIME;
 
     class Camera {
       constructor(level) {
@@ -197,7 +195,6 @@
           x: 0,
           y: 0
         };
-        this.aabb = new AABB();
         this.effects = new CameraEffects(this); // shake, tilt, speed field of view (depth view only)
         this.view = null; // current perspective view (null = flat)
       }
@@ -208,13 +205,7 @@
         if (Constants.manual_scale && Constants.debug) {
           this.init_scroll();
         }
-        this.init_orbit();
-        if (Constants.debug_culling) {
-          this.culling = Render.lines('culling (window)');
-          this.culling.set_alpha(0.2);
-          this.level.layers.translate_layer.add(this.culling);
-        }
-        return this.compute_aabb();
+        return this.init_orbit();
       }
 
       // New ride (restart): default zoom, no look-ahead nor effects left from the previous one
@@ -251,9 +242,8 @@
           this.translate.y = this.translate.y * 0.99 + velocity.y / 3.0 * 0.01;
         }
         if (this.depth_enabled()) {
-          this.effects.step(this.level.physics.step_ms / 1000.0);
+          return this.effects.step(this.level.physics.step_ms / 1000.0);
         }
-        return this.compute_aabb();
       }
 
       // DEPTH (Three.js)
@@ -284,13 +274,11 @@
       update_view() {
         this.view = this.depth_enabled() ? this.effects.view() : null;
         if (this.view) {
-          this.apply_orbit();
+          return this.apply_orbit();
         }
-        return this.compute_aabb(); // (the camera moves on each frame: smooth motion, orbit)
       }
 
-      
-        // MOUSE ORBIT
+      // MOUSE ORBIT
       init_orbit() {
         var canvas, move, release;
         this.orbit = {
@@ -408,26 +396,9 @@
         return margin / on_screen_scale;
       }
 
-      // A rotated camera (or a wider field of view) sees more of the level: grow the culling AABBs
-      view_margin() {
-        var fov_ratio, margin;
-        if (!this.view) {
-          return 1.0;
-        }
-        fov_ratio = Math.tan(this.view.fov / 2 * Math.PI / 180) / Math.tan(Constants.camera.fov / 2 * Math.PI / 180);
-        margin = (1.0 + Math.min(2.0, this.view_angles() / 15.0)) * Math.max(1.0, fov_ratio);
-        if (Constants.extrude.enabled && this.options.extrude !== false) {
-          // 2.5D: what's behind the level plane (the walls of the blocks, the moto, sprites
-          // and drawings behind the level, up to the depth of the blocks) appears
-          // nearer the middle of the screen: (distance + depth) / distance more of it is seen
-          margin *= 1.0 + Constants.extrude.depth / this.view_distance();
-        }
-        return margin * 1.03; // (safety: rounding, things exactly on the border)
-      }
-
+      // Debug physics: the physics shapes on the debug canvas (after the sky)
       update() {
-        var aabb_factor, ctx, cx, cy, delta_x, depth, effective_scale_x, effective_scale_y, half_h, half_w, hh, hw, i, l, len1, level_left, level_top, parallax, ref, scale_layer, size_x, size_y, t, translate_layer, z;
-        this.level.renderer.set_view(this.view);
+        var ctx;
         if (Constants.debug_physics) {
           ctx = this.level.debug_ctx;
           ctx.save();
@@ -436,7 +407,15 @@
           ctx.translate(-this.target().x, -this.target().y); // Camera on moto
           this.level.physics.draw();
           return ctx.restore();
-        } else {
+        }
+      }
+
+      // Places the level and the parallax layers for this frame, then prepares the
+      // culling (before the elements are updated: they cull with it)
+      place_layers() {
+        var cx, cy, delta_x, depth, effective_scale_x, effective_scale_y, half_h, i, l, len1, level_left, level_top, parallax, ref, scale_layer, t, translate_layer, z;
+        this.level.renderer.set_view(this.view);
+        if (!Constants.debug_physics) {
           t = this.target();
           // Screen center, zoom, then camera target at the center
           this.level.layers.scale_layer.set_position(this.options.width / 2, this.options.height / 2);
@@ -446,13 +425,10 @@
           delta_x = 5; // Special delta so that x parallax is exactly the same as original XMOTO
           level_left = this.level.limits.player.left + delta_x;
           level_top = this.level.limits.player.top;
-          aabb_factor = (Constants.debug_culling ? 0.6 : 1.0) * this.view_margin();
           ref = this.level.layers.list;
           for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
             parallax = ref[i];
-            // Layers moving with the level are in the level group (see Layers.assemble_layers)
-            if (parallax.level_plane) {
-              parallax.camera_aabb = this.aabb;
+            if (parallax.level_plane) { // (in the level group, see Layers.assemble_layers)
               continue;
             }
             scale_layer = this.level.layers.parallax_scale_layers[i];
@@ -470,9 +446,8 @@
             depth = this.depth_for_parallax(parallax.x);
             scale_layer.set_depth(depth.z);
             scale_layer.set_scale(effective_scale_x * depth.scale, -effective_scale_y * depth.scale);
-            // Half-viewport in this parallax layer's world coords, derived from its
+            // Half-height of the viewport in this parallax layer's world coords, derived from its
             // effective scale (NOT the default scale — each layer has its own zoom).
-            half_w = this.options.width / (2.0 * effective_scale_x);
             half_h = this.options.height / (2.0 * Math.abs(effective_scale_y));
             // Centre of the parallax viewport, in world coords.
             // Anchored to the level's top-left corner so that parallax=1 matches the
@@ -482,25 +457,11 @@
             cx = level_left + parallax.x * (t.x - level_left);
             cy = level_top + parallax.y * (t.y - level_top) - half_h * (1.0 - parallax.y);
             translate_layer.set_position(-cx, -cy);
-            // Per-layer AABB in world coords, used by blocks/edges for visibility culling.
-            // Centre matches the parallax viewport centre; size matches its effective scale.
-            hw = half_w * aabb_factor;
-            hh = half_h * aabb_factor;
-            if (parallax.camera_aabb == null) {
-              parallax.camera_aabb = new AABB();
-            }
-            parallax.camera_aabb.lowerBound.set(cx - hw, cy - hh);
-            parallax.camera_aabb.upperBound.set(cx + hw, cy + hh);
           }
-          // Opaque culling to see where sprites are "filtered out": the culling box itself
-          if (Constants.debug_culling) {
-            size_x = this.aabb.upperBound.x - this.aabb.lowerBound.x;
-            size_y = this.aabb.upperBound.y - this.aabb.lowerBound.y;
-            this.culling.clear();
-            this.culling.rect(-size_x / 2, -size_y / 2, size_x, size_y);
-            this.culling.fill(0x333333);
-            return this.culling.set_position(t.x, t.y);
-          }
+          // Culling: what the camera of this frame sees (the layers are placed). In
+          // debug (debug_culling), only the middle of the screen counts as seen, to
+          // watch the culling happen on screen.
+          return this.level.renderer.begin_culling(Constants.debug_culling ? DEBUG_CULLING : 1);
         }
       }
 
@@ -557,20 +518,11 @@
         return container.addEventListener('mousewheel', scroll, false);
       }
 
-      compute_aabb() {
-        var factor, half_h, half_w, size_x, size_y, t;
-        factor = (Constants.debug_culling ? 0.6 : 1.0) * this.view_margin();
-        size_x = this.options.width * factor / this.scale.x;
-        size_y = -this.options.height * factor / this.scale.y;
-        t = this.target();
-        half_w = size_x / 2;
-        half_h = size_y / 2;
-        this.aabb.lowerBound.set(t.x - half_w, t.y - half_h);
-        return this.aabb.upperBound.set(t.x + half_w, t.y + half_h);
-      }
-
     };
 
+    DEBUG_CULLING = 0.6; // debug_culling: share of the screen that counts as seen (see update)
+
+    
     // Parallax factors are clamped to place layers at a finite depth: 0.05 is 19x
     // farther than the level plane, 5 is 80% of the way from the plane to the camera.
     MIN_PARALLAX = 0.05;
@@ -1335,6 +1287,7 @@
         this.update_timer();
       }
       this.camera.update_view(); // before elements, that adapt to the view (sky margin, culling)
+      this.camera.place_layers(); // (and the culling)
       this.lighting.update();
       this.sky.update();
       this.layers.update();
@@ -2755,7 +2708,7 @@
           if (block.aabb && block.graphics.is_visible()) {
             layer = this.level.layers.layer_for_block(block);
             culling_debug = this.culling_debug_graphics[layer.label];
-            culling_debug.rect(block.aabb.lowerBound.x, block.aabb.lowerBound.y, block.aabb.upperBound.x - block.aabb.lowerBound.x, block.aabb.upperBound.y - block.aabb.lowerBound.y);
+            culling_debug.box(block.aabb.lowerBound.x, block.aabb.lowerBound.y, block.aabb.upperBound.x - block.aabb.lowerBound.x, block.aabb.upperBound.y - block.aabb.lowerBound.y, (block.walls ? -Constants.extrude.depth : 0), 0); // (the box tested, see visible)
           }
         }
         ref1 = Object.values(this.culling_debug_graphics);
@@ -2781,14 +2734,10 @@
         return results;
       }
 
+      // Seen by the camera of this frame: its box in its layer, with the thickness
+      // of its walls (see ThreeRenderer.sees)
       visible(block) {
-        var parallax_layer;
-        if (block.position.islayer && block.position.layerid !== void 0) {
-          parallax_layer = this.level.layers.list[block.position.layerid];
-          return AABB.testOverlap(block.aabb, parallax_layer.camera_aabb);
-        } else {
-          return AABB.testOverlap(block.aabb, this.level.camera.aabb);
-        }
+        return this.level.renderer.sees(this.level.layers.layer_for_block(block), block.aabb, (block.walls ? -Constants.extrude.depth : 0), 0);
       }
 
       compute_aabb(block) {
@@ -3206,14 +3155,10 @@
       }
     }
 
+    
+      // Seen by the camera of this frame (in the layer of its block)
     visible(polygon) {
-      var parallax_layer;
-      if (this.block.position.islayer && this.block.position.layerid !== void 0) {
-        parallax_layer = this.level.layers.list[this.block.position.layerid];
-        return AABB.testOverlap(polygon.aabb, parallax_layer.camera_aabb);
-      } else {
-        return AABB.testOverlap(polygon.aabb, this.level.camera.aabb);
-      }
+      return this.level.renderer.sees(this.level.layers.layer_for_block(this.block), polygon.aabb);
     }
 
     compute_aabb(polygon) {
@@ -3606,7 +3551,7 @@
       }
 
       visible(entity) {
-        return entity.display && AABB.testOverlap(entity.aabb, this.level.camera.aabb);
+        return entity.display && this.level.renderer.sees(entity.group, entity.aabb); // (seen by the camera of this frame, at its depth)
       }
 
       frame_name(entity, frame_number) {
@@ -4287,7 +4232,7 @@
       for (l = 0, len1 = ref.length; l < len1; l++) {
         wall = ref[l];
         if (wall.graphic.is_visible()) {
-          this.culling_debug.rect(wall.aabb.lowerBound.x, wall.aabb.lowerBound.y, wall.aabb.upperBound.x - wall.aabb.lowerBound.x, wall.aabb.upperBound.y - wall.aabb.lowerBound.y);
+          this.culling_debug.box(wall.aabb.lowerBound.x, wall.aabb.lowerBound.y, wall.aabb.upperBound.x - wall.aabb.lowerBound.x, wall.aabb.upperBound.y - wall.aabb.lowerBound.y, (wall.sides ? -Constants.extrude.depth : 0), 0); // (the box tested, see visible)
         }
       }
       line_width = 0.04 * Constants.default_scale.x / this.level.camera.scale.x;
@@ -4299,7 +4244,7 @@
     }
 
     visible(wall) {
-      return AABB.testOverlap(wall.aabb, this.level.camera.aabb);
+      return this.level.renderer.sees(this.level.layers.static_level, wall.aabb, (wall.sides ? -Constants.extrude.depth : 0), 0); // (seen by the camera of this frame)
     }
 
     compute_aabb(wall) {
@@ -5697,7 +5642,7 @@
       }
 
       visible() {
-        return AABB.testOverlap(this.aabb, this.level.camera.aabb);
+        return this.level.renderer.sees(this.level.layers.entity_group(this.level.layers.static_level), this.aabb); // (seen by the camera of this frame, at its depth)
       }
 
     };
@@ -5731,7 +5676,8 @@
   Particles = (function() {
     var ALPHA, CONTACT, DRAG, DUST, GRAVITY, GROUND, LIFE, MAX, MAX_RATE, MAX_SKID, MIN_SKID, MIN_SPEED, SIZE, SKID_DRAG, SKID_FALL, SKID_PUSH, SKID_RATE, TRAIL;
 
-    // Dust thrown by the rear (driven) wheel under throttle, and by the wheels that
+    
+      // Dust thrown by the rear (driven) wheel under throttle, and by the wheels that
     // skid when braking: soft light puffs, a bit colored like the ground, growing
     // and fading out. Under throttle, a wheel that grips leaves a light trail and a
     // wheel that spins in place (Moto.wheel_spin: standing starts, climbs, stuck
@@ -7823,7 +7769,7 @@
     }
 
     render(stage) {
-      var camera, ref;
+      var camera, ref, ref1;
       if (stage.object.parent !== this.scene) {
         if (this.stage) { // (keeps the lights)
           this.scene.remove(this.stage);
@@ -7838,8 +7784,90 @@
         this.engine.render(this.scene, camera);
       }
       if (this.vignette) {
-        return this.vignette.render(this.engine, this.width / this.height);
+        this.vignette.render(this.engine, this.width / this.height);
       }
+      if (((ref1 = this.cull) != null ? ref1.shrink : void 0) < 1) {
+        return this.render_culling_debug();
+      }
+    }
+
+    // CULLING: what the camera of this frame sees, its view volume (frustum).
+    // Called once per frame, after the camera has placed the layers and before
+    // the elements are updated. shrink < 1 (debugging): only that share of the
+    // screen, around its middle, counts as seen.
+    begin_culling(shrink = 1) {
+      var camera;
+      if (this.cull == null) {
+        this.cull = {
+          frustum: new THREE.Frustum(),
+          matrix: new THREE.Matrix4(),
+          box: new THREE.Box3(),
+          point: new THREE.Vector3(),
+          frame: 0
+        };
+      }
+      camera = this.view ? this.update_perspective() : this.camera;
+      camera.updateMatrixWorld();
+      this.cull.frame += 1;
+      this.cull.shrink = shrink;
+      this.cull.matrix.makeScale(1 / shrink, 1 / shrink, 1).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
+      return this.cull.frustum.setFromProjectionMatrix(this.cull.matrix);
+    }
+
+    // Does the camera see the box `aabb` (units, in the space of `group`), from
+    // depth z0 to z1 (pixels, relative to the group)?
+    sees(group, aabb, z0 = 0, z1 = 0) {
+      var box, l, len1, len2, len3, o, object, point, ref, ref1, ref2, u, x, y, z;
+      if (!this.cull) {
+        return true;
+      }
+      object = group.object;
+      if (object.cull_frame !== this.cull.frame) { // (its place on screen, once per frame)
+        object.updateWorldMatrix(true, false);
+        object.cull_frame = this.cull.frame;
+      }
+      box = this.cull.box.makeEmpty();
+      point = this.cull.point;
+      ref = [aabb.lowerBound.x, aabb.upperBound.x];
+      for (l = 0, len1 = ref.length; l < len1; l++) {
+        x = ref[l];
+        ref1 = [aabb.lowerBound.y, aabb.upperBound.y];
+        for (o = 0, len2 = ref1.length; o < len2; o++) {
+          y = ref1[o];
+          ref2 = [z0, z1];
+          for (u = 0, len3 = ref2.length; u < len3; u++) {
+            z = ref2[u];
+            box.expandByPoint(point.set(x, y, z).applyMatrix4(object.matrixWorld));
+          }
+        }
+      }
+      return this.cull.frustum.intersectsBox(box);
+    }
+
+    // Debugging: the share of the screen that counts as seen, greyed
+    render_culling_debug() {
+      var auto_clear, material;
+      if (!this.cull.overlay) {
+        material = new THREE.MeshBasicMaterial({
+          color: 0x333333,
+          transparent: true,
+          opacity: 0.2,
+          depthTest: false,
+          depthWrite: false
+        });
+        this.cull.overlay = {
+          scene: new THREE.Scene(),
+          camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+          quad: new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)
+        };
+        this.cull.overlay.quad.frustumCulled = false;
+        this.cull.overlay.scene.add(this.cull.overlay.quad);
+      }
+      this.cull.overlay.quad.scale.set(this.cull.shrink, this.cull.shrink, 1);
+      auto_clear = this.engine.autoClear;
+      this.engine.autoClear = false;
+      this.engine.render(this.cull.overlay.scene, this.cull.overlay.camera);
+      return this.engine.autoClear = auto_clear;
     }
 
     // Nodes of the stage drawn softly blurred, like a camera focused on the moto:
@@ -8877,30 +8905,42 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
 
     // (x, y) is the bottom-left corner
     rect(x, y, width, height) {
-      return this.rects.push([x, y, x + width, y + height]);
+      return this.rects.push([x, y, x + width, y + height, 0, 0]);
+    }
+
+    // Box from depth z0 to z1 (pixels): drawn with its 12 edges (stroke only)
+    box(x, y, width, height, z0, z1) {
+      return this.rects.push([x, y, x + width, y + height, z0, z1]);
     }
 
     fill(color, alpha = 1) {
-      var l, len1, positions, ref, x0, x1, y0, y1;
+      var l, len1, positions, ref, x0, x1, y0, y1, z;
       positions = [];
       ref = this.rects;
       for (l = 0, len1 = ref.length; l < len1; l++) {
-        [x0, y0, x1, y1] = ref[l];
-        positions.push(x0, y0, 0, x1, y0, 0, x1, y1, 0, x0, y0, 0, x1, y1, 0, x0, y1, 0);
+        [x0, y0, x1, y1, z] = ref[l];
+        positions.push(x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z);
       }
       return this.add_object(THREE.Mesh, positions, color, alpha);
     }
 
     // options: color, alpha (width and pixel_line are ignored: always 1px)
     stroke(options) {
-      var l, len1, positions, ref, ref1, x0, x1, y0, y1;
+      var l, len1, len2, o, positions, ref, ref1, ref2, x0, x1, y0, y1, z, z0, z1;
       positions = [];
       ref = this.rects;
       for (l = 0, len1 = ref.length; l < len1; l++) {
-        [x0, y0, x1, y1] = ref[l];
-        positions.push(x0, y0, 0, x1, y0, 0, x1, y0, 0, x1, y1, 0, x1, y1, 0, x0, y1, 0, x0, y1, 0, x0, y0, 0);
+        [x0, y0, x1, y1, z0, z1] = ref[l];
+        ref1 = (z0 === z1 ? [z0] : [z0, z1]);
+        for (o = 0, len2 = ref1.length; o < len2; o++) {
+          z = ref1[o];
+          positions.push(x0, y0, z, x1, y0, z, x1, y0, z, x1, y1, z, x1, y1, z, x0, y1, z, x0, y1, z, x0, y0, z);
+        }
+        if (z0 !== z1) { // (edges between the two faces)
+          positions.push(x0, y0, z0, x0, y0, z1, x1, y0, z0, x1, y0, z1, x1, y1, z0, x1, y1, z1, x0, y1, z0, x0, y1, z1);
+        }
       }
-      return this.add_object(THREE.LineSegments, positions, options.color, (ref1 = options.alpha) != null ? ref1 : 1);
+      return this.add_object(THREE.LineSegments, positions, options.color, (ref2 = options.alpha) != null ? ref2 : 1);
     }
 
     set_alpha(alpha) {

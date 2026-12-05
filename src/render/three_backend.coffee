@@ -531,6 +531,50 @@ class ThreeRenderer
       @engine.render(@scene, camera)
 
     @vignette.render(@engine, @width / @height) if @vignette
+    @render_culling_debug() if @cull?.shrink < 1
+
+  # CULLING: what the camera of this frame sees, its view volume (frustum).
+  # Called once per frame, after the camera has placed the layers and before
+  # the elements are updated. shrink < 1 (debugging): only that share of the
+  # screen, around its middle, counts as seen.
+  begin_culling: (shrink = 1) ->
+    @cull ?= { frustum: new THREE.Frustum(), matrix: new THREE.Matrix4(), box: new THREE.Box3(), point: new THREE.Vector3(), frame: 0 }
+    camera = if @view then @update_perspective() else @camera
+    camera.updateMatrixWorld()
+    @cull.frame += 1
+    @cull.shrink = shrink
+    @cull.matrix.makeScale(1 / shrink, 1 / shrink, 1).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse)
+    @cull.frustum.setFromProjectionMatrix(@cull.matrix)
+
+  # Does the camera see the box `aabb` (units, in the space of `group`), from
+  # depth z0 to z1 (pixels, relative to the group)?
+  sees: (group, aabb, z0 = 0, z1 = 0) ->
+    return true unless @cull
+    object = group.object
+    unless object.cull_frame == @cull.frame # (its place on screen, once per frame)
+      object.updateWorldMatrix(true, false)
+      object.cull_frame = @cull.frame
+
+    box   = @cull.box.makeEmpty()
+    point = @cull.point
+    for x in [aabb.lowerBound.x, aabb.upperBound.x]
+      for y in [aabb.lowerBound.y, aabb.upperBound.y]
+        for z in [z0, z1]
+          box.expandByPoint(point.set(x, y, z).applyMatrix4(object.matrixWorld))
+    @cull.frustum.intersectsBox(box)
+
+  # Debugging: the share of the screen that counts as seen, greyed
+  render_culling_debug: ->
+    unless @cull.overlay
+      material = new THREE.MeshBasicMaterial({ color: 0x333333, transparent: true, opacity: 0.2, depthTest: false, depthWrite: false })
+      @cull.overlay = { scene: new THREE.Scene(), camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad: new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material) }
+      @cull.overlay.quad.frustumCulled = false
+      @cull.overlay.scene.add(@cull.overlay.quad)
+    @cull.overlay.quad.scale.set(@cull.shrink, @cull.shrink, 1)
+    auto_clear = @engine.autoClear
+    @engine.autoClear = false
+    @engine.render(@cull.overlay.scene, @cull.overlay.camera)
+    @engine.autoClear = auto_clear
 
   # Nodes of the stage drawn softly blurred, like a camera focused on the moto:
   # [{ node, blur (spread, in pixels) }], see ThreeFocus
@@ -1249,21 +1293,29 @@ class ThreeLines extends ThreeNode
 
   # (x, y) is the bottom-left corner
   rect: (x, y, width, height) ->
-    @rects.push([x, y, x + width, y + height])
+    @rects.push([x, y, x + width, y + height, 0, 0])
+
+  # Box from depth z0 to z1 (pixels): drawn with its 12 edges (stroke only)
+  box: (x, y, width, height, z0, z1) ->
+    @rects.push([x, y, x + width, y + height, z0, z1])
 
   fill: (color, alpha = 1) ->
     positions = []
-    for [x0, y0, x1, y1] in @rects
-      positions.push(x0, y0, 0,  x1, y0, 0,  x1, y1, 0,  x0, y0, 0,  x1, y1, 0,  x0, y1, 0)
+    for [x0, y0, x1, y1, z] in @rects
+      positions.push(x0, y0, z,  x1, y0, z,  x1, y1, z,  x0, y0, z,  x1, y1, z,  x0, y1, z)
 
     @add_object(THREE.Mesh, positions, color, alpha)
 
   # options: color, alpha (width and pixel_line are ignored: always 1px)
   stroke: (options) ->
     positions = []
-    for [x0, y0, x1, y1] in @rects
-      positions.push(x0, y0, 0,  x1, y0, 0,   x1, y0, 0,  x1, y1, 0,
-                     x1, y1, 0,  x0, y1, 0,   x0, y1, 0,  x0, y0, 0)
+    for [x0, y0, x1, y1, z0, z1] in @rects
+      for z in (if z0 == z1 then [z0] else [z0, z1])
+        positions.push(x0, y0, z,  x1, y0, z,   x1, y0, z,  x1, y1, z,
+                       x1, y1, z,  x0, y1, z,   x0, y1, z,  x0, y0, z)
+      if z0 != z1 # (edges between the two faces)
+        positions.push(x0, y0, z0,  x0, y0, z1,   x1, y0, z0,  x1, y0, z1,
+                       x1, y1, z0,  x1, y1, z1,   x0, y1, z0,  x0, y1, z1)
 
     @add_object(THREE.LineSegments, positions, options.color, options.alpha ? 1)
 

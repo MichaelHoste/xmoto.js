@@ -269,7 +269,7 @@ class Entities
     return aabb
 
   visible: (entity) ->
-    entity.display && AABB.testOverlap(entity.aabb, @level.camera.aabb)
+    entity.display && @level.renderer.sees(entity.group, entity.aabb) # (seen by the camera of this frame, at its depth)
 
   frame_name: (entity, frame_number) ->
     "#{entity.file_base}#{(frame_number/100.0).toFixed(2).toString().substring(2)}.#{entity.file_extension}"

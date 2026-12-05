@@ -325,11 +325,12 @@ class Blocks
       if block.aabb && block.graphics.is_visible()
         layer         = @level.layers.layer_for_block(block)
         culling_debug = @culling_debug_graphics[layer.label]
-        culling_debug.rect(
+        culling_debug.box( # (the box tested, see visible)
           block.aabb.lowerBound.x,
           block.aabb.lowerBound.y,
           block.aabb.upperBound.x - block.aabb.lowerBound.x,
-          block.aabb.upperBound.y - block.aabb.lowerBound.y
+          block.aabb.upperBound.y - block.aabb.lowerBound.y,
+          (if block.walls then -Constants.extrude.depth else 0), 0
         )
 
     # Parallax layers use a fixed 1px stroke (pixel_line) to stay readable
@@ -340,12 +341,10 @@ class Blocks
         line_width = 0.04 * Constants.default_scale.x / @level.camera.scale.x
         calling_debug.stroke(width: line_width, color: 0xC7C778, alpha: 0.7)
 
+  # Seen by the camera of this frame: its box in its layer, with the thickness
+  # of its walls (see ThreeRenderer.sees)
   visible: (block) ->
-    if block.position.islayer && block.position.layerid != undefined
-      parallax_layer = @level.layers.list[block.position.layerid]
-      AABB.testOverlap(block.aabb, parallax_layer.camera_aabb)
-    else
-      AABB.testOverlap(block.aabb, @level.camera.aabb)
+    @level.renderer.sees(@level.layers.layer_for_block(block), block.aabb, (if block.walls then -Constants.extrude.depth else 0), 0)
 
   compute_aabb: (block) ->
     x_positions = block.vertices.map((v) -> v.absolute_x)

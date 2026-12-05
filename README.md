@@ -261,6 +261,14 @@ mesh (`ThreeBackend.optimize`). Tints are vertex colors, and hidden members of
 a merged mesh (culled blocks, picked strawberries) are collapsed, so visibility
 stays exact.
 
+Culling: blocks, edges, sprites, limits and the moto are hidden when the camera
+doesn't see them, testing their 3D box (their outline, from the front to the
+back of their thickness, in their own group: parallax layers, depths) against
+the view volume of the camera of the frame (`ThreeRenderer.sees`, prepared by
+`Camera.place_layers`), whatever its angle, field of view or depth. With
+`?debug=true&debug_culling=true`, only the middle 60% of the screen counts as
+seen (greyed), and the tested boxes are drawn in 3D.
+
 Three.js only ships ES modules, so `lib/three-0.187.0.min.js` is a global
 `THREE` build made with esbuild:
 
