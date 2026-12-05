@@ -127,10 +127,11 @@ class Layers
   FOCUS = [{ below: 0.15, blur: 1.4 }, { below: 0.5, blur: 0.6 }] # parallax (x) below => blur (pixels)
 
   blurred_layers: ->
+    amount = Math.max(0, Math.min(1, Constants.focus)) # 0.0 (off) to 1.0 (full blur)
     for parallax, i in @list when !parallax.frontlayer
       focus = FOCUS.find((focus) -> parallax.x < focus.below)
       continue unless focus
-      { node: @parallax_scale_layers[i], blur: focus.blur * Constants.focus }
+      { node: @parallax_scale_layers[i], blur: focus.blur * amount }
 
   layer_for_block: (block) ->
     if block.position.background

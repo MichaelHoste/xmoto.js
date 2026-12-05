@@ -697,7 +697,7 @@
 
     Constants.vignette = 0.35; // corners of the image darkened (strength, 0 = off), see ThreeVignette
 
-    Constants.focus = 1.0; // far layers softly blurred, the farthest more, depth view only (strength, 0 = off), see Layers.blurred_layers
+    Constants.focus = 1.0; // far layers softly blurred, the farthest more, depth view only: 0.0 (off) to 1.0 (full blur), ex. 0.5 = half the blur, see Layers.blurred_layers
 
     Constants.camera_effects = { // depth only (see camera_effects.coffee)
       enabled: true,
@@ -3782,7 +3782,8 @@
       }
 
       blurred_layers() {
-        var focus, i, l, len1, parallax, ref, results;
+        var amount, focus, i, l, len1, parallax, ref, results;
+        amount = Math.max(0, Math.min(1, Constants.focus)); // 0.0 (off) to 1.0 (full blur)
         ref = this.list;
         results = [];
         for (i = l = 0, len1 = ref.length; l < len1; i = ++l) {
@@ -3798,7 +3799,7 @@
           }
           results.push({
             node: this.parallax_scale_layers[i],
-            blur: focus.blur * Constants.focus
+            blur: focus.blur * amount
           });
         }
         return results;
