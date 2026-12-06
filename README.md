@@ -21,6 +21,51 @@ projects will co-evolve and interact in some parts.
 More about the project development on http://xmoto.io
 (not up-to-date but good intro).
 
+## Versions
+
+XMoto.js went through 3 versions. Each one is tagged, kept on its own branch
+and still playable:
+
+| Version | Rendering | Physics | Branch | Release | Play |
+|---|---|---|---|---|---|
+| 3 (current) | Three.js r187 | Planck.js 1.5 | [`threejs-planck`](https://github.com/MichaelHoste/xmoto.js/tree/threejs-planck) (and `master`) | [v3-threejs-planck](https://github.com/MichaelHoste/xmoto.js/releases/tag/v3-threejs-planck) | [js.xmoto.io/threejs](https://js.xmoto.io/threejs/) |
+| 2 | PixiJS 8 | Planck.js 1.5 | [`pixijs-planck`](https://github.com/MichaelHoste/xmoto.js/tree/pixijs-planck) | [v2-pixijs-planck](https://github.com/MichaelHoste/xmoto.js/releases/tag/v2-pixijs-planck) | [js.xmoto.io/planck](https://js.xmoto.io/planck/) |
+| 1 | PixiJS 8 | Box2DWeb | [`pixijs-box2dweb`](https://github.com/MichaelHoste/xmoto.js/tree/pixijs-box2dweb) | [v1-pixijs-box2dweb](https://github.com/MichaelHoste/xmoto.js/releases/tag/v1-pixijs-box2dweb) | [js.xmoto.io/box2d](https://js.xmoto.io/box2d/) |
+
+**From 1 to 2: Box2DWeb → Planck.js (physics)**
+
+ * Box2DWeb (an unmaintained port of Box2D from 2011) is replaced by
+   Planck.js, a maintained JavaScript port of Box2D. Concave blocks are split
+   into convex polygons (poly-decomp), and broken shapes of some levels
+   (duplicate vertices, less than 3 vertices, malformed coordinates) are fixed
+   or ignored with a warning.
+ * 217 new levels and the latest textures, effects and themes of the original
+   game.
+ * First sounds: a synthesized engine, strawberries, death and end of level,
+   with spatial sound.
+ * Fullscreen button (and double-click), and `deploy.sh`.
+
+**From 2 to 3: PixiJS → Three.js (rendering)**
+
+ * The game draws through a thin rendering layer (`src/render/`) implemented
+   with Three.js; PixiJS is gone. Static blocks and sprites are merged into
+   fewer draw calls.
+ * Depth: parallax layers and the sky at real depths, seen by a perspective
+   camera (drag the mouse on the game to turn around the moto), camera effects
+   (shakes, tilt, field of view with speed), and 2.5D blocks with a thickness
+   the moto rides inside.
+ * Light: relief from normal maps, a headlight and a tail light on the moto,
+   fog and a soft blur on the far layers.
+ * Particles: dust and dirt thrown by the wheels, specks floating in the air,
+   sparks of metal scraping the ground.
+ * Crashes: the rider falls as a ragdoll, and the moto can lose its wheels.
+ * Smooth motion at any refresh rate (drawn between physics steps), the
+   fullscreen shows more of the level, braking sounds, and the timer is drawn
+   by Three.js at the bottom of the screen.
+ * Visual regression and rendering performance tests.
+
+The details of the rendering are in [Rendering](#rendering) below.
+
 ## Demo
 
 Master branch is frequently deployed here: http://js.xmoto.io
