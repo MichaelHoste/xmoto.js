@@ -1573,9 +1573,10 @@
     CHRONO = {
       font: 'Times',
       size: 30, // pixels
-      color: 0xFFFFFF, // (opaque: readable on any background, like subtitles)
+      color: 0xFFFFFF,
+      opacity: 0.8, // (of the text: readable on any background, like subtitles)
       background: 0x000000,
-      background_opacity: 1.0,
+      background_opacity: 0.75, // (half as transparent as the first counter: 0.5)
       padding_x: 15,
       padding_y: 12,
       min_width: 123,
