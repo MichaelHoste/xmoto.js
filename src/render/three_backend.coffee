@@ -1373,15 +1373,16 @@ class ThreeFont
 
 class ThreeText extends ThreeNode
 
-  # options: font (CSS, ex. '20px Times'), color (0xRRGGBB), opacity (0..1, of the
-  #          whole text and its box), max_length (characters),
+  # options: font (CSS family, ex. 'Times'), size (pixels), color (0xRRGGBB),
+  #          opacity (0..1, of the whole text and its box), max_length (characters),
   #          anchor_x, anchor_y (0..1 from bottom-left of the box: where set_position places it),
   #          background (0xRRGGBB or null: box behind the text), padding_x, padding_y,
   #          min_width (pixels, of the box)
   constructor: (options) ->
     super()
-    @font    = ThreeFont.get(options.font)
-    @options = Object.assign({ color: 0xFFFFFF, opacity: 1, max_length: 32, anchor_x: 0, anchor_y: 0, background: null, padding_x: 0, padding_y: 0, min_width: 0 }, options)
+    @options = Object.assign({ font: 'sans-serif', size: 16, color: 0xFFFFFF, opacity: 1, max_length: 32, anchor_x: 0, anchor_y: 0, background: null, padding_x: 0, padding_y: 0, min_width: 0 }, options)
+    @scale   = 1
+    @font    = @font_at(@scale)
     count    = @options.max_length + 1 # (+ the box)
 
     @positions = new THREE.BufferAttribute(new Float32Array(count * 4 * 3), 3)
@@ -1405,16 +1406,31 @@ class ThreeText extends ThreeNode
     @object.userData.node = this
     @text = null
 
+  # Size of the text, its box and its padding (1 = the size of the options):
+  # the font is drawn at this size (sharp, no stretched glyphs)
+  set_scale: (scale) ->
+    return if scale == @scale
+    @scale         = scale
+    @font          = @font_at(scale)
+    @material.map  = @font.texture
+    text  = @text
+    @text = null
+    @set_text(text) if text?
+
+  font_at: (scale) ->
+    ThreeFont.get("#{Math.max(1, Math.round(@options.size * scale))}px #{@options.font}")
+
   set_text: (text) ->
     text = String(text).slice(0, @options.max_length)
     return if text == @text
     @text = text
 
-    o      = @options
-    font   = @font
-    width  = font.measure(text)
-    box_w  = Math.max(o.min_width, width + 2 * o.padding_x)
-    box_h  = font.line + 2 * o.padding_y
+    o       = @options
+    font    = @font
+    padding = { x: Math.round(o.padding_x * @scale), y: Math.round(o.padding_y * @scale) }
+    width   = font.measure(text)
+    box_w   = Math.max(Math.round(o.min_width * @scale), width + 2 * padding.x)
+    box_h   = font.line + 2 * padding.y
     left   = Math.round(-o.anchor_x * box_w) # (whole pixels: one texel per pixel, sharp)
     bottom = Math.round(-o.anchor_y * box_h)
     quads  = 0
@@ -1429,7 +1445,7 @@ class ThreeText extends ThreeNode
     glyph_alpha = if o.background? then 0 else opacity
 
     x   = Math.round(left + (box_w - width) / 2) # centered in the box
-    top = bottom + o.padding_y + font.line
+    top = bottom + padding.y + font.line
     for c in text
       glyph = font.glyphs[c] ? font.glyphs['?']
       @quad(quads++, x - 2, top + 2 - glyph.h, glyph.w, glyph.h, glyph.u0, glyph.v1, glyph.u1, glyph.v0, color, opacity, glyph_alpha) # (2: PAD of the font)

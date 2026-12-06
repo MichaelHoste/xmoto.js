@@ -1317,6 +1317,7 @@
         }
         this.hide_loading();
         this.show_level_name();
+        this.hud_scale = 1; // (see set_scale)
         this.chrono = Render.text(CHRONO);
         this.chrono.set_label('chrono');
         this.renderer.add_hud(this.chrono);
@@ -1331,7 +1332,7 @@
         if (live_player || live_replay) {
           this.update_timer();
         }
-        this.chrono.set_position(this.options.width - CHRONO_MARGIN, this.options.height - CHRONO_MARGIN); // (the screen can change: fullscreen)
+        this.chrono.set_position(this.options.width / 2, Math.round(CHRONO_MARGIN * this.hud_scale)); // (the screen can change: fullscreen)
         this.camera.update_view(); // before elements, that adapt to the view (sky margin, culling)
         this.camera.place_layers(); // (and the culling)
         this.lighting.update();
@@ -1495,10 +1496,14 @@
         };
       }
 
+      // Zoom of the camera; the texts on the screen (HUD) grow with it, relative to
+      // the window (see scale_for_size)
       set_scale(scale) {
         Constants.default_scale = scale;
         this.camera.scale.x = scale.x;
-        return this.camera.scale.y = scale.y;
+        this.camera.scale.y = scale.y;
+        this.hud_scale = scale.x / this.window_scale.x;
+        return this.chrono.set_scale(this.hud_scale);
       }
 
       bind_fullscreen_change() {
@@ -1543,20 +1548,22 @@
 
     };
 
-    // Counter in the top-right corner (HUD text, see Render.text)
+    // Counter at the bottom center of the screen, like Trackmania (HUD text, see
+    // Render.text). Bigger in a bigger window, like the level (see set_scale).
     CHRONO = {
-      font: '20px Times',
+      font: 'Times',
+      size: 20, // pixels
       color: 0xFFFFFF,
       background: 0x000000,
       opacity: 0.5, // (of the box and the text)
       padding_x: 10,
       padding_y: 8,
       min_width: 82,
-      anchor_x: 1, // | its top-right corner...
-      anchor_y: 1 // /
+      anchor_x: 0.5, // | the middle of its bottom...
+      anchor_y: 0 // /
     };
 
-    CHRONO_MARGIN = 18; // ...this far from the corner of the screen (pixels)
+    CHRONO_MARGIN = 18; // ...this far from the bottom of the screen (pixels)
 
     return Level;
 
@@ -7616,8 +7623,9 @@
     particles: function(images, count, options = {}) {
       return new ThreeBackend.Particles(images, count, options);
     },
-    // Text on the screen, at a constant size (HUD: renderer.add_hud(text)), set with set_text(text)
-    // options: font (CSS, ex. '20px Times'), color (0xRRGGBB), opacity, max_length,
+    // Text on the screen, at a constant size (HUD: renderer.add_hud(text)), set with
+    // set_text(text), resized with set_scale(scale)
+    // options: font (CSS family, ex. 'Times'), size (pixels), color (0xRRGGBB), opacity, max_length,
     //          anchor_x, anchor_y (0..1 from bottom-left), background (0xRRGGBB, box
     //          behind the text), padding_x, padding_y, min_width (pixels, of the box)
     text: function(options) {
@@ -9685,16 +9693,17 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
   }).call(this);
 
   ThreeText = class ThreeText extends ThreeNode {
-    // options: font (CSS, ex. '20px Times'), color (0xRRGGBB), opacity (0..1, of the
-    //          whole text and its box), max_length (characters),
+    // options: font (CSS family, ex. 'Times'), size (pixels), color (0xRRGGBB),
+    //          opacity (0..1, of the whole text and its box), max_length (characters),
     //          anchor_x, anchor_y (0..1 from bottom-left of the box: where set_position places it),
     //          background (0xRRGGBB or null: box behind the text), padding_x, padding_y,
     //          min_width (pixels, of the box)
     constructor(options) {
       var attribute, buffer, count, i, indices, l, len1, ref, ref1, u;
       super();
-      this.font = ThreeFont.get(options.font);
       this.options = Object.assign({
+        font: 'sans-serif',
+        size: 16,
         color: 0xFFFFFF,
         opacity: 1,
         max_length: 32,
@@ -9705,6 +9714,8 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
         padding_y: 0,
         min_width: 0
       }, options);
+      this.scale = 1;
+      this.font = this.font_at(this.scale);
       count = this.options.max_length + 1; // (+ the box)
       this.positions = new THREE.BufferAttribute(new Float32Array(count * 4 * 3), 3);
       this.uvs = new THREE.BufferAttribute(new Float32Array(count * 4 * 2), 2);
@@ -9735,8 +9746,29 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
       this.text = null;
     }
 
+    // Size of the text, its box and its padding (1 = the size of the options):
+    // the font is drawn at this size (sharp, no stretched glyphs)
+    set_scale(scale) {
+      var text;
+      if (scale === this.scale) {
+        return;
+      }
+      this.scale = scale;
+      this.font = this.font_at(scale);
+      this.material.map = this.font.texture;
+      text = this.text;
+      this.text = null;
+      if (text != null) {
+        return this.set_text(text);
+      }
+    }
+
+    font_at(scale) {
+      return ThreeFont.get(`${Math.max(1, Math.round(this.options.size * scale))}px ${this.options.font}`);
+    }
+
     set_text(text) {
-      var attribute, back, bottom, box_h, box_w, c, color, font, glyph, glyph_alpha, l, left, len1, len2, o, opacity, quads, ref, ref1, top, u, width, x;
+      var attribute, back, bottom, box_h, box_w, c, color, font, glyph, glyph_alpha, l, left, len1, len2, o, opacity, padding, quads, ref, ref1, top, u, width, x;
       text = String(text).slice(0, this.options.max_length);
       if (text === this.text) {
         return;
@@ -9744,9 +9776,13 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
       this.text = text;
       o = this.options;
       font = this.font;
+      padding = {
+        x: Math.round(o.padding_x * this.scale),
+        y: Math.round(o.padding_y * this.scale)
+      };
       width = font.measure(text);
-      box_w = Math.max(o.min_width, width + 2 * o.padding_x);
-      box_h = font.line + 2 * o.padding_y;
+      box_w = Math.max(Math.round(o.min_width * this.scale), width + 2 * padding.x);
+      box_h = font.line + 2 * padding.y;
       left = Math.round(-o.anchor_x * box_w); // (whole pixels: one texel per pixel, sharp)
       bottom = Math.round(-o.anchor_y * box_h);
       quads = 0;
@@ -9760,7 +9796,7 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
       }
       glyph_alpha = o.background != null ? 0 : opacity;
       x = Math.round(left + (box_w - width) / 2); // centered in the box
-      top = bottom + o.padding_y + font.line;
+      top = bottom + padding.y + font.line;
       for (l = 0, len1 = text.length; l < len1; l++) {
         c = text[l];
         glyph = (ref = font.glyphs[c]) != null ? ref : font.glyphs['?'];

@@ -1,17 +1,19 @@
 class Level
 
-  # Counter in the top-right corner (HUD text, see Render.text)
+  # Counter at the bottom center of the screen, like Trackmania (HUD text, see
+  # Render.text). Bigger in a bigger window, like the level (see set_scale).
   CHRONO =
-    font:       '20px Times'
+    font:       'Times'
+    size:       20 # pixels
     color:      0xFFFFFF
     background: 0x000000
     opacity:    0.5 # (of the box and the text)
     padding_x:  10
     padding_y:  8
     min_width:  82
-    anchor_x:   1 # | its top-right corner...
-    anchor_y:   1 # /
-  CHRONO_MARGIN = 18 # ...this far from the corner of the screen (pixels)
+    anchor_x:   0.5 # | the middle of its bottom...
+    anchor_y:   0   # /
+  CHRONO_MARGIN = 18 # ...this far from the bottom of the screen (pixels)
 
   constructor: (renderer, options) ->
     @renderer = renderer
@@ -120,7 +122,8 @@ class Level
 
     @hide_loading()
     @show_level_name()
-    @chrono = Render.text(CHRONO)
+    @hud_scale = 1 # (see set_scale)
+    @chrono    = Render.text(CHRONO)
     @chrono.set_label('chrono')
     @renderer.add_hud(@chrono)
     @init_timer()
@@ -132,7 +135,7 @@ class Level
     live_replay = !@options.playable && !@ghosts.player.moto.dead
 
     @update_timer() if live_player || live_replay
-    @chrono.set_position(@options.width - CHRONO_MARGIN, @options.height - CHRONO_MARGIN) # (the screen can change: fullscreen)
+    @chrono.set_position(@options.width / 2, Math.round(CHRONO_MARGIN * @hud_scale)) # (the screen can change: fullscreen)
 
     @camera   .update_view() # before elements, that adapt to the view (sky margin, culling)
     @camera   .place_layers() # (and the culling)
@@ -262,10 +265,15 @@ class Level
     x: @window_scale.x * ratio / zoom_out
     y: @window_scale.y * ratio / zoom_out
 
+  # Zoom of the camera; the texts on the screen (HUD) grow with it, relative to
+  # the window (see scale_for_size)
   set_scale: (scale) ->
     Constants.default_scale = scale
     @camera.scale.x = scale.x
     @camera.scale.y = scale.y
+
+    @hud_scale = scale.x / @window_scale.x
+    @chrono.set_scale(@hud_scale)
 
   bind_fullscreen_change: ->
     $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange') # unbind if level changed to avoid binding several times

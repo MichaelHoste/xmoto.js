@@ -66,8 +66,9 @@ Render =
   particles: (images, count, options = {}) ->
     new ThreeBackend.Particles(images, count, options)
 
-  # Text on the screen, at a constant size (HUD: renderer.add_hud(text)), set with set_text(text)
-  # options: font (CSS, ex. '20px Times'), color (0xRRGGBB), opacity, max_length,
+  # Text on the screen, at a constant size (HUD: renderer.add_hud(text)), set with
+  # set_text(text), resized with set_scale(scale)
+  # options: font (CSS family, ex. 'Times'), size (pixels), color (0xRRGGBB), opacity, max_length,
   #          anchor_x, anchor_y (0..1 from bottom-left), background (0xRRGGBB, box
   #          behind the text), padding_x, padding_y, min_width (pixels, of the box)
   text: (options) ->
