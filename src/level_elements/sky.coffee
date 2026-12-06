@@ -152,17 +152,14 @@ class Sky
   create_layer: (filenames, zoom, color, blend, frames_count, delay) ->
     images = (@assets.get(name) for name in filenames)
 
-    layer =
-      # Tint (alpha is ignored in original code)
-      graphics:        Render.tiling(images, @options.width, @options.height, { tint: Render.color(color), blend: blend })
-      tile_size:       zoom * @options.width # XMoto maps 1/zoom tiles across the canvas width
-      texture_width:   images[0].width
-      frames_count:    frames_count
-      delay:           delay
-      animation_start: performance.now()
-
-    layer.graphics.set_tile_scale(layer.tile_size / layer.texture_width)
-    layer
+    # Tint (alpha is ignored in original code)
+    graphics:        Render.tiling(images, @options.width, @options.height, { tint: Render.color(color), blend: blend })
+    base_tile_size:  zoom * @options.width # XMoto maps 1/zoom tiles across the window width
+    tile_size:       null # (see update_layer)
+    texture_width:   images[0].width
+    frames_count:    frames_count
+    delay:           delay
+    animation_start: performance.now()
 
   update: ->
     ctx = @level.debug_ctx
@@ -209,8 +206,14 @@ class Sky
     layer.graphics.set_position(-margin, -margin)
     layer.graphics.set_size(@options.width + 2 * margin, @options.height + 2 * margin)
 
+    # On-screen size of one texture tile: bigger with the zoom of the level (full
+    # screen, browser zoom in full screen, see Level.set_scale), like the level
+    tile_px = layer.base_tile_size * @level.window_zoom
+    unless tile_px == layer.tile_size
+      layer.tile_size = tile_px
+      layer.graphics.set_tile_scale(tile_px / layer.texture_width)
+
     target   = @level.camera.target()
-    tile_px  = layer.tile_size                           # on-screen size of one texture tile
     parallax = @offset * tile_px * Sky.FOV_COMPENSATION  # camera parallax factor
     wind     = if wind_period then now / 1000.0 * tile_px / wind_period else 0
 

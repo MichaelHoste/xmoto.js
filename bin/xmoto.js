@@ -1218,6 +1218,7 @@
       constructor(renderer, options) {
         this.renderer = renderer;
         this.options = options;
+        this.window_zoom = 1; // zoom of the level relative to the window (full screen: see set_scale)
         window.level = this; // to get access through console
         this.show_loading();
         // Context
@@ -1317,7 +1318,6 @@
         }
         this.hide_loading();
         this.show_level_name();
-        this.hud_scale = 1; // (see set_scale)
         this.chrono = Render.text(CHRONO);
         this.chrono.set_label('chrono');
         this.renderer.add_hud(this.chrono);
@@ -1332,7 +1332,7 @@
         if (live_player || live_replay) {
           this.update_timer();
         }
-        this.chrono.set_position(this.options.width / 2, Math.round(CHRONO_MARGIN * this.hud_scale)); // (the screen can change: fullscreen)
+        this.chrono.set_position(this.options.width / 2, Math.round(CHRONO_MARGIN * this.window_zoom)); // (the screen can change: fullscreen)
         this.camera.update_view(); // before elements, that adapt to the view (sky margin, culling)
         this.camera.place_layers(); // (and the culling)
         this.lighting.update();
@@ -1496,14 +1496,14 @@
         };
       }
 
-      // Zoom of the camera; the texts on the screen (HUD) grow with it, relative to
-      // the window (see scale_for_size)
+      // Zoom of the camera; the texts on the screen (HUD) and the sky grow with it,
+      // relative to the window (see scale_for_size)
       set_scale(scale) {
         Constants.default_scale = scale;
         this.camera.scale.x = scale.x;
         this.camera.scale.y = scale.y;
-        this.hud_scale = scale.x / this.window_scale.x;
-        return this.chrono.set_scale(this.hud_scale);
+        this.window_zoom = scale.x / this.window_scale.x;
+        return this.chrono.set_scale(this.window_zoom);
       }
 
       // The game fills the full screen: the size of the page in full screen, not
@@ -4598,7 +4598,7 @@
       }
 
       create_layer(filenames, zoom, color, blend, frames_count, delay) {
-        var images, layer, name;
+        var images, name;
         images = (function() {
           var l, len1, results;
           results = [];
@@ -4608,20 +4608,19 @@
           }
           return results;
         }).call(this);
-        layer = {
+        return {
           // Tint (alpha is ignored in original code)
           graphics: Render.tiling(images, this.options.width, this.options.height, {
             tint: Render.color(color),
             blend: blend
           }),
-          tile_size: zoom * this.options.width, // XMoto maps 1/zoom tiles across the canvas width
+          base_tile_size: zoom * this.options.width, // XMoto maps 1/zoom tiles across the window width
+          tile_size: null, // (see update_layer)
           texture_width: images[0].width,
           frames_count: frames_count,
           delay: delay,
           animation_start: performance.now()
         };
-        layer.graphics.set_tile_scale(layer.tile_size / layer.texture_width);
-        return layer;
       }
 
       update() {
@@ -4676,8 +4675,14 @@
         margin = this.level.camera.screen_margin(this.depth);
         layer.graphics.set_position(-margin, -margin);
         layer.graphics.set_size(this.options.width + 2 * margin, this.options.height + 2 * margin);
+        // On-screen size of one texture tile: bigger with the zoom of the level (full
+        // screen, browser zoom in full screen, see Level.set_scale), like the level
+        tile_px = layer.base_tile_size * this.level.window_zoom;
+        if (tile_px !== layer.tile_size) {
+          layer.tile_size = tile_px;
+          layer.graphics.set_tile_scale(tile_px / layer.texture_width);
+        }
         target = this.level.camera.target();
-        tile_px = layer.tile_size; // on-screen size of one texture tile
         parallax = this.offset * tile_px * Sky.FOV_COMPENSATION; // camera parallax factor
         wind = wind_period ? now / 1000.0 * tile_px / wind_period : 0;
         // camera position + parallax + wind (right → left).

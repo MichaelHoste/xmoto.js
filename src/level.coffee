@@ -16,8 +16,9 @@ class Level
   CHRONO_MARGIN = 18 # ...this far from the bottom of the screen (pixels)
 
   constructor: (renderer, options) ->
-    @renderer = renderer
-    @options  = options
+    @renderer    = renderer
+    @options     = options
+    @window_zoom = 1 # zoom of the level relative to the window (full screen: see set_scale)
 
     window.level = @ # to get access through console
 
@@ -122,8 +123,7 @@ class Level
 
     @hide_loading()
     @show_level_name()
-    @hud_scale = 1 # (see set_scale)
-    @chrono    = Render.text(CHRONO)
+    @chrono = Render.text(CHRONO)
     @chrono.set_label('chrono')
     @renderer.add_hud(@chrono)
     @init_timer()
@@ -135,7 +135,7 @@ class Level
     live_replay = !@options.playable && !@ghosts.player.moto.dead
 
     @update_timer() if live_player || live_replay
-    @chrono.set_position(@options.width / 2, Math.round(CHRONO_MARGIN * @hud_scale)) # (the screen can change: fullscreen)
+    @chrono.set_position(@options.width / 2, Math.round(CHRONO_MARGIN * @window_zoom)) # (the screen can change: fullscreen)
 
     @camera   .update_view() # before elements, that adapt to the view (sky margin, culling)
     @camera   .place_layers() # (and the culling)
@@ -265,15 +265,15 @@ class Level
     x: @window_scale.x * ratio / zoom_out
     y: @window_scale.y * ratio / zoom_out
 
-  # Zoom of the camera; the texts on the screen (HUD) grow with it, relative to
-  # the window (see scale_for_size)
+  # Zoom of the camera; the texts on the screen (HUD) and the sky grow with it,
+  # relative to the window (see scale_for_size)
   set_scale: (scale) ->
     Constants.default_scale = scale
     @camera.scale.x = scale.x
     @camera.scale.y = scale.y
 
-    @hud_scale = scale.x / @window_scale.x
-    @chrono.set_scale(@hud_scale)
+    @window_zoom = scale.x / @window_scale.x
+    @chrono.set_scale(@window_zoom)
 
   # The game fills the full screen: the size of the page in full screen, not
   # screen.width/height (on a Mac with a notch, the full screen is shorter than
