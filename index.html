@@ -3581,8 +3581,8 @@
       $(document).ready(function(){
         var params = $.url().param()
         var options = {
-          width:  params.width  || 1000,
-          height: params.height || 600,
+          width:  parseInt(params.width)  || 1000,
+          height: parseInt(params.height) || 600,
           debug:  params.debug == 'true'
         }
 
