@@ -10,7 +10,7 @@ class Theme
 
     $.ajax({
       type:     "GET",
-      url:      "/data/Themes/#{filename}",
+      url:      "data/Themes/#{filename}",
       dataType: "xml",
       success:  @load_theme
       context:  @

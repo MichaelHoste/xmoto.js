@@ -41,9 +41,9 @@ $.xmoto = (level_filename, options = {}) ->
       zoom: Constants.default_scale.x # Zoom of camera
 
       # Paths
-      levels_path:  '/data/Levels'  # Path where are the levels (ex. /data/Levels/l1.lvl)
-      scores_path:  '/scores'       # Path where to POST a score
-      replays_path: '/data/Replays' # Path where all the replay files are stored (ex. /data/Replays/1.replay)
+      levels_path:  'data/Levels'   # Path where are the levels (ex. data/Levels/l1.lvl)
+      scores_path:  'scores'        # Path where to POST a score
+      replays_path: 'data/Replays'  # Path where all the replay files are stored (ex. data/Replays/1.replay)
 
     options = $.extend(defaults, options)
 

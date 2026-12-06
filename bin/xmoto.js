@@ -1021,9 +1021,9 @@
         zoom: Constants.default_scale.x, // Zoom of camera
         
         // Paths
-        levels_path: '/data/Levels', // Path where are the levels (ex. /data/Levels/l1.lvl)
-        scores_path: '/scores', // Path where to POST a score
-        replays_path: '/data/Replays' // Path where all the replay files are stored (ex. /data/Replays/1.replay)
+        levels_path: 'data/Levels', // Path where are the levels (ex. data/Levels/l1.lvl)
+        scores_path: 'scores', // Path where to POST a score
+        replays_path: 'data/Replays' // Path where all the replay files are stored (ex. data/Replays/1.replay)
       };
       options = $.extend(defaults, options);
       Constants.default_scale = {
@@ -4399,7 +4399,7 @@
         item = ref[l];
         items.push({
           id: item,
-          src: `/data/Textures/Textures/${item.toLowerCase()}`
+          src: `data/Textures/Textures/${item.toLowerCase()}`
         });
       }
       ref1 = this.anims;
@@ -4407,7 +4407,7 @@
         item = ref1[m];
         items.push({
           id: item,
-          src: `/data/Textures/Anims/${item.toLowerCase()}`
+          src: `data/Textures/Anims/${item.toLowerCase()}`
         });
       }
       ref2 = this.effects;
@@ -4415,7 +4415,7 @@
         item = ref2[o];
         items.push({
           id: item,
-          src: `/data/Textures/Effects/${item.toLowerCase()}`
+          src: `data/Textures/Effects/${item.toLowerCase()}`
         });
       }
       ref3 = this.moto;
@@ -4423,7 +4423,7 @@
         item = ref3[p];
         items.push({
           id: item,
-          src: `/data/Textures/Riders/${item.toLowerCase()}`
+          src: `data/Textures/Riders/${item.toLowerCase()}`
         });
       }
       items = _.uniqBy(items, 'id');
@@ -4617,7 +4617,7 @@
       this.textures = {}; // in /Textures/ folder
       $.ajax({
         type: "GET",
-        url: `/data/Themes/${filename}`,
+        url: `data/Themes/${filename}`,
         dataType: "xml",
         success: this.load_theme,
         context: this
