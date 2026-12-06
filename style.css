@@ -24,6 +24,31 @@ body {
   color: black;
 }
 
+/* Deployed commit, added by deploy.sh at the end of the page */
+#deploy-info {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.85);
+  border-top: 1px solid #ddd;
+  text-align: center;
+  font-size: 12px;
+  font-family: "Helvetica Neue",Helvetica,Arial,sans-serif;
+  color: #888;
+}
+
+#deploy-info a {
+  color: #08c;
+  text-decoration: none;
+}
+
+#deploy-info a:hover {
+  color: black;
+}
+
 .github-banner {
   position: absolute;
   top: 0;
