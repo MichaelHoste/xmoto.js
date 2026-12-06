@@ -32,39 +32,7 @@ and still playable:
 | 2 | PixiJS 8 | Planck.js 1.5 | [`pixijs-planck`](https://github.com/MichaelHoste/xmoto.js/tree/pixijs-planck) | [v2-pixijs-planck](https://github.com/MichaelHoste/xmoto.js/releases/tag/v2-pixijs-planck) | [js.xmoto.io/planck](https://js.xmoto.io/planck/) |
 | 3 | Three.js r187 | Planck.js 1.5 | [`threejs-planck`](https://github.com/MichaelHoste/xmoto.js/tree/threejs-planck) | [v3-threejs-planck](https://github.com/MichaelHoste/xmoto.js/releases/tag/v3-threejs-planck) | [js.xmoto.io/threejs](https://js.xmoto.io/threejs/) |
 
-**From 1 to 2: Box2DWeb → Planck.js (physics)**
-
- * Box2DWeb (an unmaintained port of Box2D from 2011) is replaced by
-   Planck.js, a maintained JavaScript port of Box2D. Concave blocks are split
-   into convex polygons (poly-decomp), and broken shapes of some levels
-   (duplicate vertices, less than 3 vertices, malformed coordinates) are fixed
-   or ignored with a warning.
- * 217 new levels and the latest textures, effects and themes of the original
-   game.
- * First sounds: a synthesized engine, strawberries, death and end of level,
-   with spatial sound.
- * Fullscreen button (and double-click), and `deploy.sh`.
-
-**From 2 to 3: PixiJS → Three.js (rendering)**
-
- * The game draws through a thin rendering layer (`src/render/`) implemented
-   with Three.js; PixiJS is gone. Static blocks and sprites are merged into
-   fewer draw calls.
- * Depth: parallax layers and the sky at real depths, seen by a perspective
-   camera (drag the mouse on the game to turn around the moto), camera effects
-   (shakes, tilt, field of view with speed), and 2.5D blocks with a thickness
-   the moto rides inside.
- * Light: relief from normal maps, a headlight and a tail light on the moto,
-   fog and a soft blur on the far layers.
- * Particles: dust and dirt thrown by the wheels, specks floating in the air,
-   sparks of metal scraping the ground.
- * Crashes: the rider falls as a ragdoll, and the moto can lose its wheels.
- * Smooth motion at any refresh rate (drawn between physics steps), the
-   fullscreen shows more of the level, braking sounds, and the timer is drawn
-   by Three.js at the bottom of the screen.
- * Visual regression and rendering performance tests.
-
-The details of the rendering are in [Rendering](#rendering) below.
+What changed in each version is described in its release.
 
 ## Demo
 
@@ -135,12 +103,6 @@ To start web server on http://localhost:3001 :
 
 Add `?sound=false` to the URL to play without sound.
 
-The engine (`src/services/engine_sound.coffee`) and the brakes
-(`src/services/brake_sound.coffee`) are synthesized with Web Audio: the wheels
-sliding on the ground when braking make a gritty noise following the skid speed,
-and the suspensions make a low thump when they compress fast (the front diving
-when braking, landings), with a knock at the end of their travel.
-
 Don't forget to restart the coffee command if you create new COFFEE files.
 
 ### Tests
@@ -191,131 +153,23 @@ Use this link to compare screen 1/1 with original X-Moto (same zoom/resolution):
 
 ### Rendering
 
-All drawing goes through a thin rendering layer (`src/render/render.coffee`)
-in Y-up world coordinates, implemented with Three.js in
-`src/render/three_backend.coffee`. XMoto.js was first rendered with PixiJS: the
-Three.js backend reproduces its rendering (the reference screenshots of the
-visual tests were made with it, Three.js matches them within a few pixels).
+All drawing goes through a thin rendering layer in Y-up world coordinates
+(`src/render/render.coffee`), implemented with Three.js
+(`src/render/three_backend.coffee`). Parallax layers and the sky are placed at
+real depths and seen by a perspective camera, and the blocks of the ground get a
+2.5D thickness that the moto and the sprites stand inside. Drag the mouse on the
+game to turn around the moto, or try `?debug=true&camera.yaw=-30`,
+`camera.pitch=25` or `depth=false` (flat). The camera zooms out with speed,
+shakes on hard landings and shows more of the level in fullscreen.
 
-With Three.js, parallax layers and the sky are placed at real depths and seen
-by a perspective camera (`Constants.depth`, see `src/camera.coffee`). At rest
-it looks exactly like the flat rendering; rotating the camera shows the depth
-between layers: hold the mouse button on the game and drag to turn around the
-moto (up to 25° sideways and 15° up/down; the camera comes back when the
-button is released), or use the debug
-parameters:
-
-    http://localhost:3001/?level=943&debug=true&camera.yaw=-30
-    http://localhost:3001/?level=943&debug=true&camera.pitch=25
-    http://localhost:3001/?level=943&debug=true&camera.roll=12&camera.yaw=15
-    http://localhost:3001/?level=943&debug=true&depth=false
-
-On top of that, camera effects (`src/camera_effects.coffee`) shake the camera
-on hard landings and crashes, tilt it a few degrees with the moto velocity and
-widen the field of view with speed. Their strength can be changed (or set to 0)
-with `camera_effects.shake`, `camera_effects.tilt` and `camera_effects.speed_fov`
-in debug mode. They are disabled in the visual tests.
-
-The camera zooms out with the speed (50% at most) and the zoom is reset on
-restart; the mouse wheel zoom only works in debug mode. In fullscreen, the
-camera shows 1.5x more of the level than in the window
-(`Constants.fullscreen_zoom_out`, see `Level.scale_for_size`).
-
-The blocks of the ground (the ones the moto collides with, also `islayer` blocks
-without layer, drawn in front of the moto) are 2.5D (`Constants.extrude`): side walls built with
-`THREE.ExtrudeGeometry` go back from each block (60 px), so turning the camera
-shows their thickness (top of the ground, sides of the platforms). Walls under an edge use the edge texture (not under overlay edges like "darken", see `Render.overlay`), also when the edge belongs to
-another block that follows the side of the block (some levels draw the grass as
-a separate block in a layer moving with the level). Their front
-edge is shaded like a rounded edge (16 px). The walls are
-drawn before every front face. Everything else stays flat, in its 2D draw
-order: far parallax layers at their depth, what's drawn behind the level
-(layers moving exactly with it, `background="true"` blocks) at the back of the
-thickness, behind the moto, and what's drawn in front of it (layers moving with
-it) on the front plane. The moto and
-the sprites stand inside that thickness: the moto (and strawberries, wreckers,
-...) in the middle, background sprites further back, foreground sprites closer
-to the front (`extrude.entities=false` keeps them on the front plane). They are
-seen with the same true perspective as the walls (`Layers.entity_group`), so
-they stand on the top of the ground at their depth from any point of view. Blocks of
-the level hide what stands behind them (ex. the bottom of the wheels seen from
-below): their walls and front faces write the depth buffer, and the moto and
-sprites test it (`ThreeBackend.DEPTH_MODES`, everything else keeps the draw
-order). Edges sticking out of their block (grass hanging under a platform or
-on a steep side) hide them too, with an invisible copy that writes the depth of
-their opaque pixels only (their soft borders don't change). A soft shadow lies under each wheel on the top of the ground, and fades
-out when the wheel leaves it. The level limits
-(the floor at the start of some levels) get the same thickness. Disable it in
-debug mode with `extrude.enabled=false`; it is off in the visual tests.
-
-Physics runs at a fixed 100 steps per second, and moving objects (moto, rider,
-ghosts, dirt, camera target) are drawn between the last two steps
-(`Constants.interpolation`, see `Physics.position`), so the motion is smooth at
-any screen refresh rate (Gaffer's fixed timestep). Physics and replays don't
-change.
-
-The rear wheel throws dust under throttle: a light trail when it grips, a big
-cloud when it spins in place (standing starts, climbs), and
-skidding wheels raise low dust when braking, which rolls past the moto as it
-slows down
-(`src/moto/particles.coffee`, `Constants.dust`): light puffs, a bit colored like the
-ground, lit like the level, all drawn in one draw call (`Render.particles`).
-
-Specks of dust float in the air, drifting with the wind, slowly appearing and
-fading away, colored like the sky (dimmer at night): most of
-them inside the thickness of the ground, which hides them, some further back,
-and a few in front of the level (`Motes` in the same file, `Constants.air`), and the corners of
-the image can be darkened (`ThreeVignette`, `Constants.vignette`, off by default). In the
-depth view, the far layers are softly blurred, like a camera focused on the moto,
-the farthest ones (parallax below 0.15) more than the others (below 0.5), and
-the sky stays sharp (`Layers.blurred_layers`, `Constants.focus`): the scene is
-drawn in its order, in runs of the same blur, each blurred run alone in an
-antialiased image laid over what's already drawn (`ThreeFocus`). All three are off
-in the visual tests (`air`, `vignette` and `focus` options).
-
-Wheels that slip on the ground (spinning in place when accelerating, locked
-when braking) also throw small pieces of ground (`Dirt` in the same file,
-`Constants.dirt`). They are physics bodies: they bounce and settle on the
-blocks but never touch each other, take the color of a pixel of the block
-texture, and disappear after 1.5 to 3 s. They live in their own physics world,
-with a copy of the ground: even bodies that never touch the moto change the
-order of its contacts in a shared world, and runs would no longer be
-reproducible.
-
-The level is lit (`src/level_elements/lighting.coffee`, `Constants.lighting`):
-
- * An ambient light and a "sun" from the upper-left add up, on a flat surface,
-   to exactly the light of the unlit rendering, so levels keep their look.
- * Block, edge and limit textures get relief from normal maps generated at
-   load time (texture brightness used as height).
- * The moto has a headlight, strong in dark levels and subtle in bright ones,
-   and a small red tail light.
- * Far parallax layers fade toward the average color of the sky (fog).
-
-Try `?level=5886` (night) and `?level=943` (day). Each effect has a strength in
-debug mode (`lighting.normal_maps`, `lighting.headlight`, `lighting.taillight`, `lighting.fog`,
-`lighting.ambient`), or `lighting.enabled=false`. Lighting is off in the
-visual tests (`VISUAL_LIGHTING` enables it with overrides).
-
-With Three.js every mesh/sprite is a draw call, so once a level is built, consecutive blocks, edges, limits and
-static sprites (entities) of a layer that share textures are merged into one
-mesh (`ThreeBackend.optimize`). Tints are vertex colors, and hidden members of
-a merged mesh (culled blocks, picked strawberries) are collapsed, so visibility
-stays exact.
-
-Culling: blocks, edges, sprites, limits and the moto are hidden when the camera
-doesn't see them, testing their 3D box (their outline, from the front to the
-back of their thickness, in their own group: parallax layers, depths) against
-the view volume of the camera of the frame (`ThreeRenderer.sees`, prepared by
-`Camera.place_layers`), whatever its angle, field of view or depth. With
-`?debug=true&debug_culling=true`, only the middle 60% of the screen counts as
-seen (greyed), and the tested boxes are drawn in 3D.
-
-Three.js only ships ES modules, so `lib/three-0.187.0.min.js` is a global
-`THREE` build made with esbuild:
-
-    npm pack three@0.187.0 && tar xzf three-0.187.0.tgz
-    npx esbuild package/build/three.module.js --bundle --minify --format=iife --global-name=THREE --outfile=lib/three-0.187.0.min.js
+The level is lit (normal maps generated from the textures, a headlight, fog on
+far layers, soft blur), the wheels throw dust and dirt, specks float in the
+air and the moto throws sparks. Every effect has a strength in `Constants`
+that can be changed in debug mode (ex. `lighting.enabled=false`,
+`extrude.enabled=false`, `dust=0`). Physics runs at a fixed 100 steps per
+second and moving objects are drawn between steps, so the motion is smooth at
+any refresh rate. Static meshes are merged into few draw calls, and what the
+camera doesn't see is culled (`?debug=true&debug_culling=true` shows it).
 
 ### Deployment
 
