@@ -49,6 +49,7 @@ You can copy-paste the generated URL to keep the custom physics.
  * [Big Head](http://js.xmoto.io/?level=1010&debug=true&debug_physics=true&head.radius=0.7)
  * [Moon](http://js.xmoto.io/?level=1010&debug=true&debug_physics=false&gravity=5)
  * [Furious](http://js.xmoto.io/?level=1010&debug=true&debug_physics=false&moto_acceleration=40&biker_force=10&max_moto_speed=110&gravity=25&left_wheel.friction=10&ground.friction=3)
+ * [Original](http://js.xmoto.io/?level=943&debug=true&automatic_scale=false&manual_scale=false&default_scale.x=90&default_scale.y=-90&width=1024&height=768)
 
 ## Usage
 
@@ -147,9 +148,8 @@ See `test/perf.js` for all the options.
 
 #### Comparison with original X-Moto
 
-Use this link to compare screen 1/1 with original X-Moto (same zoom/resolution):
-
-    http://localhost:3001/?level=943&debug=true&automatic_scale=false&manual_scale=false&default_scale.x=90&default_scale.y=-90&width=1024&height=768
+Use the "Original" example of the [Demo](#demo) section to compare screen 1/1
+with original X-Moto (same zoom/resolution).
 
 ### Rendering
 
