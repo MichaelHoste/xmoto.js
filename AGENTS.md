@@ -5,6 +5,12 @@ levels (XML). CoffeeScript, Three.js r187 for rendering, Planck.js 1.5 (Box2D)
 for physics. The code is small: read it. The README covers usage, tests and
 deployment; this file lists what isn't obvious from the code.
 
+## Workflow
+
+Never commit, push or deploy on your own. Leave the changes in the working
+tree: the user reviews them and says, for each feature, when to commit, push
+or deploy.
+
 ## Build and run
 
 - No module system: `src/*.coffee` and `src/*/*.coffee` are joined into
