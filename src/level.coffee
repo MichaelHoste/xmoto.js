@@ -33,7 +33,7 @@ class Level
     @init_devtools()
 
     # Level independant objects
-    @assets    = new Assets()
+    @assets    = new Assets(this)
     @camera    = new Camera(this)
     @physics   = new Physics(this)
     @input     = new Input(this)
@@ -69,7 +69,7 @@ class Level
     @assets.parse_theme( =>
       $.ajax({
         type:     "GET",
-        url:      "#{@options.levels_path}/#{filename}",
+        url:      "#{@options.data_path}/Levels/#{filename}",
         dataType: "xml",
         success:  (xml) -> @load_level(xml, callback)
         context:  @

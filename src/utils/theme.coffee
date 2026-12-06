@@ -1,7 +1,7 @@
 class Theme
 
-  constructor: (filename, callback) ->
-    @filename = filename
+  constructor: (path, callback) ->
+    @path     = path
     @callback = callback
 
     @sprites  = {} # in /Anims/    folder
@@ -11,7 +11,7 @@ class Theme
 
     $.ajax({
       type:     "GET",
-      url:      "/data/Themes/#{filename}",
+      url:      path,
       dataType: "xml",
       success:  @load_theme
       context:  @
