@@ -275,11 +275,13 @@ class Level
     @hud_scale = scale.x / @window_scale.x
     @chrono.set_scale(@hud_scale)
 
+  # The game fills the full screen: the size of the page in full screen, not
+  # screen.width/height (on a Mac with a notch, the full screen is shorter than
+  # the screen: the bottom of the game was below it). Fitted again when it
+  # changes while in full screen (ex. browser zoom).
   bind_fullscreen_change: ->
     $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange') # unbind if level changed to avoid binding several times
                .on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', =>
-      debug_canvas = $('#xmoto-debug')[0]
-
       if document.fullscreenElement
         @hide_fullscreen_button()
 
@@ -288,29 +290,30 @@ class Level
         @window_size      = { width: @options.width, height: @options.height }
         @window_scale     = { x: Constants.default_scale.x, y: Constants.default_scale.y }
 
-        @renderer.resize(screen.width, screen.height)
-
-        @options.width  = screen.width
-        @options.height = screen.height
-
-        if debug_canvas
-          debug_canvas.width   = screen.width
-          debug_canvas.height  = screen.height
-          @debug_ctx.lineWidth = 0.03 # must be redefined
-
-        @set_scale(@scale_for_size(screen.width, screen.height))
+        @fit_fullscreen()
       else
         @show_fullscreen_button()
-
-        @renderer.resize(@original_width, @original_height)
-        @options.width  = @original_width
-        @options.height = @original_height
-
-        if debug_canvas
-          debug_canvas.width   = @original_width
-          debug_canvas.height  = @original_height
-          @debug_ctx.lineWidth = 0.03 # must be redefined
-
+        @resize(@original_width, @original_height)
         @set_scale(@window_scale)
-
     )
+
+    $(window).off('resize.xmoto').on('resize.xmoto', => @fit_fullscreen() if document.fullscreenElement && @window_size)
+
+  fit_fullscreen: ->
+    width  = window.innerWidth
+    height = window.innerHeight
+    return if width == @options.width && height == @options.height
+
+    @resize(width, height)
+    @set_scale(@scale_for_size(width, height))
+
+  resize: (width, height) ->
+    @renderer.resize(width, height)
+    @options.width  = width
+    @options.height = height
+
+    debug_canvas = $('#xmoto-debug')[0]
+    if debug_canvas
+      debug_canvas.width   = width
+      debug_canvas.height  = height
+      @debug_ctx.lineWidth = 0.03 # must be redefined

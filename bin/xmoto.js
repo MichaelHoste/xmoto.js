@@ -1506,10 +1506,12 @@
         return this.chrono.set_scale(this.hud_scale);
       }
 
+      // The game fills the full screen: the size of the page in full screen, not
+      // screen.width/height (on a Mac with a notch, the full screen is shorter than
+      // the screen: the bottom of the game was below it). Fitted again when it
+      // changes while in full screen (ex. browser zoom).
       bind_fullscreen_change() {
-        return $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange').on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', () => { // unbind if level changed to avoid binding several times
-          var debug_canvas;
-          debug_canvas = $('#xmoto-debug')[0];
+        $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange').on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', () => { // unbind if level changed to avoid binding several times
           if (document.fullscreenElement) {
             this.hide_fullscreen_button();
             this.original_width = this.options.width;
@@ -1522,28 +1524,42 @@
               x: Constants.default_scale.x,
               y: Constants.default_scale.y
             };
-            this.renderer.resize(screen.width, screen.height);
-            this.options.width = screen.width;
-            this.options.height = screen.height;
-            if (debug_canvas) {
-              debug_canvas.width = screen.width;
-              debug_canvas.height = screen.height;
-              this.debug_ctx.lineWidth = 0.03; // must be redefined
-            }
-            return this.set_scale(this.scale_for_size(screen.width, screen.height));
+            return this.fit_fullscreen();
           } else {
             this.show_fullscreen_button();
-            this.renderer.resize(this.original_width, this.original_height);
-            this.options.width = this.original_width;
-            this.options.height = this.original_height;
-            if (debug_canvas) {
-              debug_canvas.width = this.original_width;
-              debug_canvas.height = this.original_height;
-              this.debug_ctx.lineWidth = 0.03; // must be redefined
-            }
+            this.resize(this.original_width, this.original_height);
             return this.set_scale(this.window_scale);
           }
         });
+        return $(window).off('resize.xmoto').on('resize.xmoto', () => {
+          if (document.fullscreenElement && this.window_size) {
+            return this.fit_fullscreen();
+          }
+        });
+      }
+
+      fit_fullscreen() {
+        var height, width;
+        width = window.innerWidth;
+        height = window.innerHeight;
+        if (width === this.options.width && height === this.options.height) {
+          return;
+        }
+        this.resize(width, height);
+        return this.set_scale(this.scale_for_size(width, height));
+      }
+
+      resize(width, height) {
+        var debug_canvas;
+        this.renderer.resize(width, height);
+        this.options.width = width;
+        this.options.height = height;
+        debug_canvas = $('#xmoto-debug')[0];
+        if (debug_canvas) {
+          debug_canvas.width = width;
+          debug_canvas.height = height;
+          return this.debug_ctx.lineWidth = 0.03; // must be redefined
+        }
       }
 
     };
