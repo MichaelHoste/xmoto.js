@@ -1572,13 +1572,13 @@
     // Render.text). Bigger in a bigger window, like the level (see set_scale).
     CHRONO = {
       font: 'Times',
-      size: 20, // pixels
-      color: 0xFFFFFF,
+      size: 30, // pixels
+      color: 0xFFFFFF, // (opaque: readable on any background, like subtitles)
       background: 0x000000,
-      opacity: 0.5, // (of the box and the text)
-      padding_x: 10,
-      padding_y: 8,
-      min_width: 82,
+      background_opacity: 1.0,
+      padding_x: 15,
+      padding_y: 12,
+      min_width: 123,
       anchor_x: 0.5, // | the middle of its bottom...
       anchor_y: 0 // /
     };
@@ -7652,7 +7652,7 @@
     // set_text(text), resized with set_scale(scale)
     // options: font (CSS family, ex. 'Times'), size (pixels), color (0xRRGGBB), opacity, max_length,
     //          anchor_x, anchor_y (0..1 from bottom-left), background (0xRRGGBB, box
-    //          behind the text), padding_x, padding_y, min_width (pixels, of the box)
+    //          behind the text), background_opacity, padding_x, padding_y, min_width (pixels, of the box)
     text: function(options) {
       return new ThreeBackend.Text(options);
     },
@@ -9719,10 +9719,10 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
 
   ThreeText = class ThreeText extends ThreeNode {
     // options: font (CSS family, ex. 'Times'), size (pixels), color (0xRRGGBB),
-    //          opacity (0..1, of the whole text and its box), max_length (characters),
+    //          opacity (0..1, of the text), max_length (characters),
     //          anchor_x, anchor_y (0..1 from bottom-left of the box: where set_position places it),
-    //          background (0xRRGGBB or null: box behind the text), padding_x, padding_y,
-    //          min_width (pixels, of the box)
+    //          background (0xRRGGBB or null: box behind the text), background_opacity,
+    //          padding_x, padding_y, min_width (pixels, of the box)
     constructor(options) {
       var attribute, buffer, count, i, indices, l, len1, ref, ref1, u;
       super();
@@ -9735,6 +9735,7 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
         anchor_x: 0,
         anchor_y: 0,
         background: null,
+        background_opacity: 1,
         padding_x: 0,
         padding_y: 0,
         min_width: 0
@@ -9793,7 +9794,7 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
     }
 
     set_text(text) {
-      var attribute, back, bottom, box_h, box_w, c, color, font, glyph, glyph_alpha, l, left, len1, len2, o, opacity, padding, quads, ref, ref1, top, u, width, x;
+      var attribute, back, bottom, box_h, box_w, c, color, font, glyph, l, left, len1, len2, o, padding, quads, ref, ref1, top, u, width, x;
       text = String(text).slice(0, this.options.max_length);
       if (text === this.text) {
         return;
@@ -9811,21 +9812,18 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
       left = Math.round(-o.anchor_x * box_w); // (whole pixels: one texel per pixel, sharp)
       bottom = Math.round(-o.anchor_y * box_h);
       quads = 0;
-      // Colors are premultiplied. With a box, the glyphs are added to it (alpha 0):
-      // like the opacity of a whole HTML element, the box doesn't show through them.
-      color = new THREE.Color(o.color);
-      opacity = o.opacity;
+      // (colors are premultiplied)
       if (o.background != null) {
         back = new THREE.Color(o.background);
-        this.quad(quads++, left, bottom, box_w, box_h, font.white.u, font.white.v, font.white.u, font.white.v, back, opacity, opacity);
+        this.quad(quads++, left, bottom, box_w, box_h, font.white.u, font.white.v, font.white.u, font.white.v, back, o.background_opacity, o.background_opacity);
       }
-      glyph_alpha = o.background != null ? 0 : opacity;
+      color = new THREE.Color(o.color);
       x = Math.round(left + (box_w - width) / 2); // centered in the box
       top = bottom + padding.y + font.line;
       for (l = 0, len1 = text.length; l < len1; l++) {
         c = text[l];
         glyph = (ref = font.glyphs[c]) != null ? ref : font.glyphs['?'];
-        this.quad(quads++, x - 2, top + 2 - glyph.h, glyph.w, glyph.h, glyph.u0, glyph.v1, glyph.u1, glyph.v0, color, opacity, glyph_alpha); // (2: PAD of the font)
+        this.quad(quads++, x - 2, top + 2 - glyph.h, glyph.w, glyph.h, glyph.u0, glyph.v1, glyph.u1, glyph.v0, color, o.opacity, o.opacity); // (2: PAD of the font)
         x += glyph.advance;
       }
       this.width = box_w;

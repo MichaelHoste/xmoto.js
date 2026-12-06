@@ -1374,13 +1374,13 @@ class ThreeFont
 class ThreeText extends ThreeNode
 
   # options: font (CSS family, ex. 'Times'), size (pixels), color (0xRRGGBB),
-  #          opacity (0..1, of the whole text and its box), max_length (characters),
+  #          opacity (0..1, of the text), max_length (characters),
   #          anchor_x, anchor_y (0..1 from bottom-left of the box: where set_position places it),
-  #          background (0xRRGGBB or null: box behind the text), padding_x, padding_y,
-  #          min_width (pixels, of the box)
+  #          background (0xRRGGBB or null: box behind the text), background_opacity,
+  #          padding_x, padding_y, min_width (pixels, of the box)
   constructor: (options) ->
     super()
-    @options = Object.assign({ font: 'sans-serif', size: 16, color: 0xFFFFFF, opacity: 1, max_length: 32, anchor_x: 0, anchor_y: 0, background: null, padding_x: 0, padding_y: 0, min_width: 0 }, options)
+    @options = Object.assign({ font: 'sans-serif', size: 16, color: 0xFFFFFF, opacity: 1, max_length: 32, anchor_x: 0, anchor_y: 0, background: null, background_opacity: 1, padding_x: 0, padding_y: 0, min_width: 0 }, options)
     @scale   = 1
     @font    = @font_at(@scale)
     count    = @options.max_length + 1 # (+ the box)
@@ -1435,20 +1435,17 @@ class ThreeText extends ThreeNode
     bottom = Math.round(-o.anchor_y * box_h)
     quads  = 0
 
-    # Colors are premultiplied. With a box, the glyphs are added to it (alpha 0):
-    # like the opacity of a whole HTML element, the box doesn't show through them.
-    color   = new THREE.Color(o.color)
-    opacity = o.opacity
+    # (colors are premultiplied)
     if o.background?
       back = new THREE.Color(o.background)
-      @quad(quads++, left, bottom, box_w, box_h, font.white.u, font.white.v, font.white.u, font.white.v, back, opacity, opacity)
-    glyph_alpha = if o.background? then 0 else opacity
+      @quad(quads++, left, bottom, box_w, box_h, font.white.u, font.white.v, font.white.u, font.white.v, back, o.background_opacity, o.background_opacity)
+    color = new THREE.Color(o.color)
 
     x   = Math.round(left + (box_w - width) / 2) # centered in the box
     top = bottom + padding.y + font.line
     for c in text
       glyph = font.glyphs[c] ? font.glyphs['?']
-      @quad(quads++, x - 2, top + 2 - glyph.h, glyph.w, glyph.h, glyph.u0, glyph.v1, glyph.u1, glyph.v0, color, opacity, glyph_alpha) # (2: PAD of the font)
+      @quad(quads++, x - 2, top + 2 - glyph.h, glyph.w, glyph.h, glyph.u0, glyph.v1, glyph.u1, glyph.v0, color, o.opacity, o.opacity) # (2: PAD of the font)
       x += glyph.advance
 
     @width  = box_w

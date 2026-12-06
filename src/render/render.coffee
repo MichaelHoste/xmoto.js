@@ -70,7 +70,7 @@ Render =
   # set_text(text), resized with set_scale(scale)
   # options: font (CSS family, ex. 'Times'), size (pixels), color (0xRRGGBB), opacity, max_length,
   #          anchor_x, anchor_y (0..1 from bottom-left), background (0xRRGGBB, box
-  #          behind the text), padding_x, padding_y, min_width (pixels, of the box)
+  #          behind the text), background_opacity, padding_x, padding_y, min_width (pixels, of the box)
   text: (options) ->
     new ThreeBackend.Text(options)
 
