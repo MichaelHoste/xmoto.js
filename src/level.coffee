@@ -278,26 +278,27 @@ class Level
   # The game fills the full screen: the size of the page in full screen, not
   # screen.width/height (on a Mac with a notch, the full screen is shorter than
   # the screen: the bottom of the game was below it). Fitted again when it
-  # changes while in full screen (ex. browser zoom).
+  # changes while in full screen (ex. browser zoom). @fullscreen: only once the
+  # size of the window is saved (the window can be resized before the
+  # 'fullscreenchange' event: the size of the full screen was saved instead).
   bind_fullscreen_change: ->
     $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange') # unbind if level changed to avoid binding several times
                .on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', =>
       if document.fullscreenElement
-        @hide_fullscreen_button()
-
-        @original_width   = @options.width
-        @original_height  = @options.height
-        @window_size      = { width: @options.width, height: @options.height }
-        @window_scale     = { x: Constants.default_scale.x, y: Constants.default_scale.y }
-
+        unless @fullscreen
+          @fullscreen = true
+          @hide_fullscreen_button()
+          @window_size  = { width: @options.width, height: @options.height }
+          @window_scale = { x: Constants.default_scale.x, y: Constants.default_scale.y }
         @fit_fullscreen()
-      else
+      else if @fullscreen
+        @fullscreen = false
         @show_fullscreen_button()
-        @resize(@original_width, @original_height)
+        @resize(@window_size.width, @window_size.height)
         @set_scale(@window_scale)
     )
 
-    $(window).off('resize.xmoto').on('resize.xmoto', => @fit_fullscreen() if document.fullscreenElement && @window_size)
+    $(window).off('resize.xmoto').on('resize.xmoto', => @fit_fullscreen() if @fullscreen && document.fullscreenElement)
 
   fit_fullscreen: ->
     width  = window.innerWidth

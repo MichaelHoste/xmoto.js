@@ -1509,30 +1509,34 @@
       // The game fills the full screen: the size of the page in full screen, not
       // screen.width/height (on a Mac with a notch, the full screen is shorter than
       // the screen: the bottom of the game was below it). Fitted again when it
-      // changes while in full screen (ex. browser zoom).
+      // changes while in full screen (ex. browser zoom). @fullscreen: only once the
+      // size of the window is saved (the window can be resized before the
+      // 'fullscreenchange' event: the size of the full screen was saved instead).
       bind_fullscreen_change() {
         $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange').on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', () => { // unbind if level changed to avoid binding several times
           if (document.fullscreenElement) {
-            this.hide_fullscreen_button();
-            this.original_width = this.options.width;
-            this.original_height = this.options.height;
-            this.window_size = {
-              width: this.options.width,
-              height: this.options.height
-            };
-            this.window_scale = {
-              x: Constants.default_scale.x,
-              y: Constants.default_scale.y
-            };
+            if (!this.fullscreen) {
+              this.fullscreen = true;
+              this.hide_fullscreen_button();
+              this.window_size = {
+                width: this.options.width,
+                height: this.options.height
+              };
+              this.window_scale = {
+                x: Constants.default_scale.x,
+                y: Constants.default_scale.y
+              };
+            }
             return this.fit_fullscreen();
-          } else {
+          } else if (this.fullscreen) {
+            this.fullscreen = false;
             this.show_fullscreen_button();
-            this.resize(this.original_width, this.original_height);
+            this.resize(this.window_size.width, this.window_size.height);
             return this.set_scale(this.window_scale);
           }
         });
         return $(window).off('resize.xmoto').on('resize.xmoto', () => {
-          if (document.fullscreenElement && this.window_size) {
+          if (this.fullscreen && document.fullscreenElement) {
             return this.fit_fullscreen();
           }
         });
