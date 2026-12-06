@@ -782,7 +782,7 @@
       this.init_debug_physics();
       this.init_devtools();
       // Level independant objects
-      this.assets = new Assets();
+      this.assets = new Assets(this);
       this.camera = new Camera(this);
       this.physics = new Physics(this);
       this.input = new Input(this);
@@ -811,7 +811,7 @@
       return this.assets.parse_theme(() => {
         return $.ajax({
           type: "GET",
-          url: `${this.options.levels_path}/${filename}`,
+          url: `${this.options.data_path}/Levels/${filename}`,
           dataType: "xml",
           success: function(xml) {
             return this.load_level(xml, callback);
@@ -1211,9 +1211,8 @@
         zoom: Constants.default_scale.x, // Zoom of camera
         
         // Paths
-        levels_path: '/data/Levels', // Path where are the levels (ex. /data/Levels/l1.lvl)
-        scores_path: '/scores', // Path where to POST a score
-        replays_path: '/data/Replays' // Path where all the replay files are stored (ex. /data/Replays/1.replay)
+        data_path: 'data', // Path of the data folder. Expected subdirectories: Levels, Textures, Themes, Sounds
+        scores_path: 'scores' // Path where to POST a score
       };
       options = $.extend(defaults, options);
       Constants.default_scale = {
@@ -5368,7 +5367,10 @@
   };
 
   Assets = class Assets {
-    constructor() {
+    constructor(level) {
+      this.level = level;
+      this.options = level.options;
+      this.data_path = this.options.data_path;
       this.theme = void 0;
       this.textures = []; // texture list
       this.anims = []; // anim list
@@ -5379,7 +5381,7 @@
     }
 
     parse_theme(callback) {
-      return this.theme = new Theme("modern.xml", callback);
+      return this.theme = new Theme(`${this.data_path}/Themes/modern.xml`, callback);
     }
 
     load(callback) {
@@ -5390,7 +5392,7 @@
         item = ref[l];
         items.push({
           id: item,
-          src: `/data/Textures/Textures/${item}`
+          src: `${this.data_path}/Textures/Textures/${item}`
         });
       }
       ref1 = this.anims;
@@ -5398,7 +5400,7 @@
         item = ref1[m];
         items.push({
           id: item,
-          src: `/data/Textures/Anims/${item}`
+          src: `${this.data_path}/Textures/Anims/${item}`
         });
       }
       ref2 = this.effects;
@@ -5406,7 +5408,7 @@
         item = ref2[o];
         items.push({
           id: item,
-          src: `/data/Textures/Effects/${item}`
+          src: `${this.data_path}/Textures/Effects/${item}`
         });
       }
       ref3 = this.sounds;
@@ -5414,7 +5416,7 @@
         item = ref3[q];
         items.push({
           id: item,
-          src: `/data/Sounds/${item}`
+          src: `${this.data_path}/Sounds/${item}`
         });
       }
       ref4 = this.moto;
@@ -5422,7 +5424,7 @@
         item = ref4[r];
         items.push({
           id: item,
-          src: `/data/Textures/Riders/${item}`
+          src: `${this.data_path}/Textures/Riders/${item}`
         });
       }
       items = _.uniqBy(items, 'id');
@@ -6220,8 +6222,8 @@
   }).call(this);
 
   Theme = class Theme {
-    constructor(filename, callback) {
-      this.filename = filename;
+    constructor(path, callback) {
+      this.path = path;
       this.callback = callback;
       this.sprites = {}; // in /Anims/    folder
       this.edges = {}; // in /Effects/  folder
@@ -6229,7 +6231,7 @@
       this.sounds = {}; // in /Sounds/   folder
       $.ajax({
         type: "GET",
-        url: `/data/Themes/${filename}`,
+        url: path,
         dataType: "xml",
         success: this.load_theme,
         context: this

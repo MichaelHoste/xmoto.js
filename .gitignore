@@ -1,8 +1,6 @@
 .DS_Store
 node_modules
 *~
-deploy.sh
-deploy_staging.sh
 nginx.conf
 AGENTS.md
 skills-lock.json

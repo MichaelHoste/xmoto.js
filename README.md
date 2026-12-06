@@ -40,11 +40,8 @@ You can copy-paste the generated URL to keep the custom physics.
 ## Usage
 
  * Upload "data", "lib" and "bin" folders on a static web server
-   (put 'data' folder on the root directory)
- * Include all the JavaScript files of /lib/ and /bin/xmoto.js
-   on your web page.
- * Call ```$.xmoto('l1.lvl')``` or ```$.xmoto('l1.lvl', options)```
-   where "l1.lvl" is the name of the level and the options are:
+ * Include all the JavaScript files of `/lib/` and `/bin/xmoto.js` on your web page.
+ * Call ```$.xmoto('l1.lvl')``` or ```$.xmoto('l1.lvl', options)``` where "l1.lvl" is the name of the level and the options are:
 
 ```
 {
@@ -53,6 +50,7 @@ You can copy-paste the generated URL to keep the custom physics.
   chrono:    '#chrono'  # chrono selector
   width:     800
   height:    600
+  data_path: 'data'     # path of the data folder, relative to the page
 }
 ```
 
@@ -106,6 +104,21 @@ Load each level on a browser using Playwright and logs the failures.
 Use this link to compare screen 1/1 with original X-Moto (same zoom/resolution):
 
     http://localhost:3001/?level=943&debug=true&automatic_scale=false&manual_scale=false&default_scale.x=90&default_scale.y=-90&width=1024&height=768
+
+### Deployment
+
+`deploy.sh` uploads a commit to a server with rsync (over SSH):
+
+    ./deploy.sh deploy@xmoto.io                                  # HEAD on http://js.xmoto.io
+    ./deploy.sh deploy@xmoto.io --sub planck --branch my-branch  # a branch on http://js.xmoto.io/planck/
+    ./deploy.sh deploy@xmoto.io --sub planck --commit f1baaf9    # a specific commit
+    ./deploy.sh deploy@xmoto.io --sub planck --uncommitted       # HEAD + uncommitted changes, to test before committing
+    ./deploy.sh deploy@xmoto.io --dry-run                        # only show what would change
+
+ * Only the files of the commit are uploaded (untracked and ignored files never are).
+ * `--sub` deploys an independent instance in a subdirectory (all paths in the game are relative). Deploying on the main directory never deletes these subdirectories.
+ * The deployed commit is shown at the bottom of the page, with a link to it on GitHub.
+ * Run `./deploy.sh --help` for all the options.
 
 ### Technical informations
 
