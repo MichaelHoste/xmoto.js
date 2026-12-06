@@ -158,8 +158,7 @@ All drawing goes through a thin rendering layer in Y-up world coordinates
 (`src/render/three_backend.coffee`). Parallax layers and the sky are placed at
 real depths and seen by a perspective camera, and the blocks of the ground get a
 2.5D thickness that the moto and the sprites stand inside. Drag the mouse on the
-game to turn around the moto, or try `?debug=true&camera.yaw=-30`,
-`camera.pitch=25` or `depth=false` (flat). The camera zooms out with speed,
+game to turn around the moto. The camera zooms out with speed,
 shakes on hard landings and shows more of the level in fullscreen.
 
 The level is lit (normal maps generated from the textures, a headlight, fog on
