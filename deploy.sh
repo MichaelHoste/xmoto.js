@@ -6,7 +6,8 @@
 #   <user@host>     SSH destination (ex. deploy@xmoto.io)
 #   --sub <dir>     Deploy into a subdirectory of the app (ex. planck => js.xmoto.io/planck/).
 #                   Without it, deploy to the app directory itself (js.xmoto.io).
-#   --branch <name> Branch to deploy (local branch, or origin/<name> if there is no local one).
+#   --branch <name> Branch to deploy, as pushed on origin (fetched first). If it was never
+#                   pushed, the local branch is deployed.
 #   --commit <ref>  Commit (or tag) to deploy.
 #   --uncommitted   Deploy the current commit (HEAD) + uncommitted changes to tracked files
 #                   (to test something on the server before committing it).
@@ -62,9 +63,17 @@ modes="${branch:+x}${commit:+x}${uncommitted:+x}"
 
 # What to deploy
 if [ -n "$branch" ]; then
-  if   git show-ref --verify --quiet "refs/heads/$branch";         then ref="refs/heads/$branch"
-  elif git show-ref --verify --quiet "refs/remotes/origin/$branch"; then ref="refs/remotes/origin/$branch"
-  else echo "Unknown branch: $branch (try 'git fetch' first?)" >&2; exit 1
+  # The branch as pushed on origin (fetched first), or the local branch if it was never pushed
+  git fetch --quiet origin "$branch" 2>/dev/null || true
+  if git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+    ref="refs/remotes/origin/$branch"
+    if git show-ref --verify --quiet "refs/heads/$branch" && [ "$(git rev-parse "refs/heads/$branch")" != "$(git rev-parse "$ref")" ]; then
+      echo "Note: your local '$branch' differs from origin/$branch, deploying origin/$branch." >&2
+    fi
+  elif git show-ref --verify --quiet "refs/heads/$branch"; then
+    ref="refs/heads/$branch"
+  else
+    echo "Unknown branch: $branch" >&2; exit 1
   fi
 elif [ -n "$commit" ]; then
   ref="$commit"
