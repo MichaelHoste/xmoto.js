@@ -122,6 +122,7 @@ echo "       to $host:$target"
 
 # Export the files of the commit (tracked files only) to a temporary directory
 build=$(mktemp -d)
+chmod 755 "$build" # mktemp creates it as 700, and rsync gives these permissions to a new target directory
 trap 'rm -rf "$build"' EXIT
 git archive "$export_tree" | tar -x -C "$build"
 
@@ -150,6 +151,6 @@ rsync -r --checksum --delete --stats --progress $dry_run \
   "$build/" "$host:$target"
 
 if [ -z "$dry_run" ]; then
-  ssh "$host" "chmod -R +r '$target'"
+  ssh "$host" "chmod -R a+rX '$target'" # readable files, readable and traversable directories
   echo "Deployed $sha to $host:$target"
 fi
