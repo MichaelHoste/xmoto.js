@@ -4,14 +4,13 @@ class Level
   # Render.text). Bigger in a bigger window, like the level (see set_scale).
   CHRONO =
     font:               'Times'
-    size:               30 # pixels
+    size:               24 # pixels
     color:              0xFFFFFF
     opacity:            0.8  # (of the text: readable on any background, like subtitles)
     background:         0x000000
-    background_opacity: 0.75 # (half as transparent as the first counter: 0.5)
-    padding_x:          15
-    padding_y:          12
-    min_width:          123
+    background_opacity: 0.3  # (mostly see-through)
+    padding_x:          8
+    padding_y:          3
     anchor_x:           0.5 # | the middle of its bottom...
     anchor_y:           0   # /
   CHRONO_MARGIN = 18 # ...this far from the bottom of the screen (pixels)
