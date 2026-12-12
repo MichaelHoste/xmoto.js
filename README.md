@@ -1,14 +1,11 @@
 XMoto.js
 ========
 
-[DEMO](http://js.xmoto.io)
 [DEMO of this version](https://js.xmoto.io/planck/)
 
 This project is a HTML5 Port of [XMoto](http://xmoto.tuxfamily.org/) using
-[CoffeeScript](http://coffeescript.org), [PixiJS 8.18.1](http://www.pixijs.com) and [Planck.js 1.5](https://piqnt.com/planck.js/).
 [CoffeeScript](http://coffeescript.org), [PixiJS 8.18.1](https://pixijs.com) and [Planck.js 1.5](https://piqnt.com/planck.js/).
 
-[![Image](http://js.xmoto.io/image.jpg)](http://js.xmoto.io)
 [![Image](image.jpg)](https://js.xmoto.io/planck/)
 
 **This branch (`pixijs-planck`) is version 2: PixiJS and Planck.js**, before the
@@ -44,18 +41,20 @@ What changed in each version is described in its release. `master` is the contin
 
 Master branch is frequently deployed here: http://js.xmoto.io
 
+This branch is deployed here: https://js.xmoto.io/planck/
+
 Click on the "debug mode" button and have fun with the simulation parameters.
 You can copy-paste the generated URL to keep the custom physics.
 
 **Examples:**
 
- * [Tractor](http://js.xmoto.io/?level=1010&debug=true&debug_physics=false&left_wheel.radius=0.55)
- * [Rodeo](http://js.xmoto.io/?level=1010&debug=true&debug_physics=false&ground.restitution=1.5&left_suspension.lower_translation=-0.5&left_suspension.upper_translation=0.5&left_suspension.back_force=6&left_suspension.rigidity=2&right_suspension.lower_translation=-0.5&right_suspension.upper_translation=0.5&right_suspension.back_force=6&right_suspension.rigidity=1)
- * [Physics](http://js.xmoto.io/?level=1010&debug=true&debug_physics=true)
- * [Big Head](http://js.xmoto.io/?level=1010&debug=true&debug_physics=true&head.radius=0.7)
- * [Moon](http://js.xmoto.io/?level=1010&debug=true&debug_physics=false&gravity=5)
- * [Furious](http://js.xmoto.io/?level=1010&debug=true&debug_physics=false&moto_acceleration=40&biker_force=10&max_moto_speed=110&gravity=25&left_wheel.friction=10&ground.friction=3)
- * [Original](http://js.xmoto.io/?level=943&debug=true&automatic_scale=false&manual_scale=false&default_scale.x=90&default_scale.y=-90&width=1024&height=768)
+ * [Tractor](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&left_wheel.radius=0.55)
+ * [Rodeo](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&ground.restitution=1.5&left_suspension.lower_translation=-0.5&left_suspension.upper_translation=0.5&left_suspension.back_force=6&left_suspension.rigidity=2&right_suspension.lower_translation=-0.5&right_suspension.upper_translation=0.5&right_suspension.back_force=6&right_suspension.rigidity=1)
+ * [Physics](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=true)
+ * [Big Head](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=true&head.radius=0.7)
+ * [Moon](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&gravity=5)
+ * [Furious](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&moto_acceleration=40&biker_force=10&max_moto_speed=110&gravity=25&left_wheel.friction=10&ground.friction=3)
+ * [Original](https://js.xmoto.io/planck/?level=943&debug=true&automatic_scale=false&manual_scale=false&default_scale.x=90&default_scale.y=-90&width=1024&height=768)
 
 ## Usage
 
@@ -92,14 +91,14 @@ Inspirations:
  * [Fancade](https://www.fancade.com/) for community, in-game editor
  * [Escape Simulator](https://store.steampowered.com/app/1435790/Escape_Simulator/) for community, in-game editor
 
-## Developpment
+## Development
 
 ### Installation
 
  * ```brew install nodejs yarn``` to install NodeJS and YARN (on MacOS)
  * ```yarn install``` to install development dependencies
 
-### Working environnement
+### Working environment
 
 To compile to JavaScript in real-time:
 
@@ -117,12 +116,40 @@ Don't forget to restart the coffee command if you create new COFFEE files.
 
 Load each level on a browser using Playwright and logs the failures.
 
-    yarn test:levels
+    yarn test:levels                         # all levels (slow)
+    node test/check_levels.js --limit=60     # only the first ones
+    node test/check_levels.js --filter=l101  # only the files containing "l101"
+
+The web server must be running (see above).
 
 #### Comparison with original X-Moto
 
 Use the "Original" example of the [Demo](#demo) section to compare screen 1/1
 with original X-Moto (same zoom/resolution).
+
+### Rendering
+
+Everything is drawn with PixiJS (WebGL), straight from the classes of each part
+of the level (`src/level_elements/`) and of the moto (`src/moto/`). Parallax
+layers are containers moved and scaled at their own speed by the camera
+(`src/camera.coffee`), which zooms out with the speed of the moto. What the
+camera doesn't see is hidden (`?debug=true&debug_culling=true` shows it).
+
+### Physics
+
+Planck.js runs at a fixed 100 steps per second, whatever the refresh rate of
+the screen (`src/physics.coffee`). Blocks are chains following their outline,
+the moto and the rider are convex polygons and circles linked by joints.
+`?debug=true&debug_physics=true` draws the shapes and joints. All the values
+(gravity, grip, bounce, suspensions...) are in `src/constants.coffee`, and can
+be changed in the URL in debug mode
+(ex. `?debug=true&gravity=5&left_wheel.restitution=0.8`).
+
+### Sounds
+
+The engine is synthesized with Web Audio (`src/services/engine_sound.coffee`).
+The other sounds are samples (`data/Sounds`), placed in stereo and fading out
+with their distance to the screen.
 
 ### Deployment
 
@@ -134,12 +161,13 @@ with original X-Moto (same zoom/resolution).
     ./deploy.sh deploy@xmoto.io --sub planck --uncommitted       # HEAD + uncommitted changes, to test before committing
     ./deploy.sh deploy@xmoto.io --dry-run                        # only show what would change
 
+ * **Don't forget `--sub planck`**: without it, this version replaces the one at the root of https://js.xmoto.io.
  * Only the files of the commit are uploaded (untracked and ignored files never are).
  * `--sub` deploys an independent instance in a subdirectory (all paths in the game are relative). Deploying on the main directory never deletes these subdirectories.
  * The deployed commit is shown at the bottom of the page, with a link to it on GitHub.
  * Run `./deploy.sh --help` for all the options.
 
-### Technical informations
+### Technical information
 
  * Implementation of replays is described [here](https://github.com/MichaelHoste/xmoto.js/issues/8)
 
