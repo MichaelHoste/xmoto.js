@@ -1,12 +1,12 @@
 XMoto.js
 ========
 
-[DEMO](http://js.xmoto.io)
-
 This project is a HTML5 Port of [XMoto](http://xmoto.tuxfamily.org/) using
 [CoffeeScript](http://coffeescript.org), [Three.js r187](https://threejs.org) and [Planck.js 1.5](https://piqnt.com/planck.js/).
 
-[![Image](http://js.xmoto.io/image.jpg)](http://js.xmoto.io)
+[![XMoto.js](image.jpg)](https://js.xmoto.io/threejs/)
+
+▶ [Click on the image to play the demo](https://js.xmoto.io/threejs/)
 
 This is the **first** part of a 2-parts project:
  1. [XMoto.js](https://github.com/MichaelHoste/xmoto.js) (this project!):
