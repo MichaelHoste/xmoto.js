@@ -146,7 +146,7 @@ while IFS= read -r dir; do
 done < <(ssh "$host" "cd '$target' 2>/dev/null && find . -mindepth 1 -maxdepth 1 -type d -printf '%P\n'")
 
 rsync -r --checksum --delete --stats --progress $dry_run \
-  --exclude /src --exclude /.gitignore --exclude /deploy.sh \
+  --exclude /src --exclude /.gitignore --exclude /deploy.sh --exclude /demo.webp \
   ${keep[@]+"${keep[@]}"} \
   "$build/" "$host:$target"
 
