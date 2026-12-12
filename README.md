@@ -4,9 +4,9 @@ XMoto.js
 This project is a HTML5 Port of [XMoto](http://xmoto.tuxfamily.org/) using
 [CoffeeScript](http://coffeescript.org), [Three.js r187](https://threejs.org) and [Planck.js 1.5](https://piqnt.com/planck.js/).
 
-[![Looping on level 943](demo.webp)](https://js.xmoto.io/?level=943)
+▶ [Click here to play](https://js.xmoto.io/?level=943)
 
-▶ [Click on the image to play the demo](https://js.xmoto.io/?level=943)
+[![Looping on level 943](demo.webp)](https://js.xmoto.io/?level=943)
 
 This is the **first** part of a 2-parts project:
  1. [XMoto.js](https://github.com/MichaelHoste/xmoto.js) (this project!):
