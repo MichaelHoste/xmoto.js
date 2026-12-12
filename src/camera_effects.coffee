@@ -14,7 +14,8 @@ class CameraEffects
   #    plane keeps its size (dolly zoom): far layers recede, near layers grow.
   #
   # Everything is updated on physics steps (fixed 100 steps/s) with smooth
-  # deterministic noise, so effects don't depend on the frame rate.
+  # deterministic noise, so effects don't depend on the frame rate, and drawn
+  # between the last two steps (see Physics.between).
 
   # Shake (measured: riding/valleys change the velocity by up to ~1 m/s in one step,
   # hard landings and impacts by 2.5 to 5 m/s)
@@ -53,6 +54,7 @@ class CameraEffects
     @body     = null
     @velocity = null
     @was_dead = false
+    @previous = null # values before the last step
 
   enabled: ->
     @level.options.camera_effects != false && Constants.camera_effects.enabled
@@ -60,6 +62,8 @@ class CameraEffects
   # Called on each physics step (dt in seconds)
   step: (dt) ->
     return unless @enabled()
+
+    @previous = { @time, @trauma, @yaw, @pitch, @fov }
 
     @time += dt
 
@@ -108,15 +112,17 @@ class CameraEffects
 
     return view unless @enabled()
 
-    shake = @trauma * @trauma * Constants.camera_effects.shake
-    t     = @time
+    drawn  = (name) => @level.physics.between(@previous?[name], @[name])
+    trauma = drawn('trauma')
+    shake  = trauma * trauma * Constants.camera_effects.shake
+    t      = drawn('time')
 
-    view.fov   += @fov
-    view.yaw   += @yaw   + shake * SHAKE_ANGLE  * @noise(t, 0)
-    view.pitch += @pitch + shake * SHAKE_ANGLE  * @noise(t, 1)
-    view.roll  +=          shake * SHAKE_ROLL   * @noise(t, 2)
-    view.x      =          shake * SHAKE_OFFSET * @noise(t, 3)
-    view.y      =          shake * SHAKE_OFFSET * @noise(t, 4)
+    view.fov   += drawn('fov')
+    view.yaw   += drawn('yaw')   + shake * SHAKE_ANGLE  * @noise(t, 0)
+    view.pitch += drawn('pitch') + shake * SHAKE_ANGLE  * @noise(t, 1)
+    view.roll  +=                  shake * SHAKE_ROLL   * @noise(t, 2)
+    view.x      =                  shake * SHAKE_OFFSET * @noise(t, 3)
+    view.y      =                  shake * SHAKE_OFFSET * @noise(t, 4)
     view
 
   # Smooth deterministic noise in [-1, 1] (one channel per value)

@@ -38,6 +38,7 @@ class Camera
 
     @followed      = null           # body followed by the camera (see follow)
     @switch_offset = { x: 0, y: 0 } # left of the glide from the previously followed body
+    @previous      = null           # scale, translate and switch_offset before the last physics step (see drawn)
 
     @effects = new CameraEffects(this) # shake, tilt, speed field of view (depth view only)
     @view    = null                    # current perspective view (null = flat)
@@ -58,6 +59,7 @@ class Camera
     @translate.y = 0
     @followed      = null
     @switch_offset = { x: 0, y: 0 }
+    @previous      = null
     @effects.reset()
 
   # Followed body: the moto, then the rider once he's dead (the switch is smooth, see follow)
@@ -73,12 +75,19 @@ class Camera
     if @followed && followed != @followed
       from = @level.physics.position(@followed)
       to   = @level.physics.position(followed)
-      @switch_offset.x += from.x - to.x
-      @switch_offset.y += from.y - to.y
+      for offset in [@switch_offset, @previous?.switch_offset] when offset
+        offset.x += from.x - to.x
+        offset.y += from.y - to.y
     @followed = followed
 
+  # Called on each physics step
   move: ->
     @follow()
+    @previous =
+      scale:         { x: @scale.x,         y: @scale.y }
+      translate:     { x: @translate.x,     y: @translate.y }
+      switch_offset: { x: @switch_offset.x, y: @switch_offset.y }
+
     decay = Math.exp(-@level.physics.step_ms / 1000.0 / SWITCH_TIME)
     @switch_offset.x *= decay
     @switch_offset.y *= decay
@@ -97,6 +106,12 @@ class Camera
       @translate.y = @translate.y * 0.99 + velocity.y/3.0 * 0.01
 
     @effects.step(@level.physics.step_ms / 1000.0) if @depth_enabled()
+
+  # 'scale', 'translate' or 'switch_offset' between the last two physics steps,
+  # to draw it: smooth at any refresh rate, like the moto (see Physics.position)
+  drawn: (name) ->
+    x: @level.physics.between(@previous?[name].x, @[name].x)
+    y: @level.physics.between(@previous?[name].y, @[name].y)
 
   # DEPTH (Three.js)
   #
@@ -178,11 +193,12 @@ class Camera
 
     # Pivot on the moto (it can be off-center with the look-ahead): offset of the
     # moto from the screen center, in pixels
-    moto   = @active_object().getPosition()
+    moto   = @level.physics.position(@active_object())
     t      = @target()
+    scale  = @drawn('scale')
     weight = Math.min(1, angle / ORBIT_PIVOT_ANGLE)
-    @view.x += weight * (moto.x - t.x) *  @scale.x
-    @view.y += weight * (moto.y - t.y) * -@scale.y
+    @view.x += weight * (moto.x - t.x) *  scale.x
+    @view.y += weight * (moto.y - t.y) * -scale.y
 
   view_angles: ->
     return 0 unless @view
@@ -235,11 +251,12 @@ class Camera
     @level.renderer.set_view(@view)
 
     unless Constants.debug_physics
-      t = @target()
+      t     = @target()
+      scale = @drawn('scale')
 
       # Screen center, zoom, then camera target at the center
       @level.layers.scale_layer.set_position(@options.width / 2, @options.height / 2)
-      @level.layers.scale_layer.set_scale(@scale.x, -@scale.y)
+      @level.layers.scale_layer.set_scale(scale.x, -scale.y)
       @level.layers.translate_layer.set_position(-t.x, -t.y)
 
       # Containers for parallax scale/translate transforms
@@ -259,8 +276,8 @@ class Camera
         # parallax depth (z). z=1 (parallax=1,1) follows the camera zoom like the
         # main level; z=0 (distant parallax) keeps a constant default scale.
         z = (parallax.x + parallax.y) / 2.0
-        effective_scale_x = z * @scale.x + (1.0 - z) * Constants.default_scale.x
-        effective_scale_y = z * @scale.y + (1.0 - z) * Constants.default_scale.y
+        effective_scale_x = z * scale.x + (1.0 - z) * Constants.default_scale.x
+        effective_scale_y = z * scale.y + (1.0 - z) * Constants.default_scale.y
 
         # Real depth of the layer (and its perspective compensation), from its
         # horizontal parallax: some levels use a much smaller vertical factor to
@@ -290,13 +307,14 @@ class Camera
 
   # must be something with x and y values
   target: ->
-    options  = @level.options
     @follow() # (the followed body can change during a physics step)
-    position = @level.physics.position(@followed) # (smooth, like the moto)
+    position      = @level.physics.position(@followed)
+    switch_offset = @drawn('switch_offset')
+    translate     = @drawn('translate')
 
     adjusted_position =
-      x: position.x + @switch_offset.x + @translate.x
-      y: position.y + @switch_offset.y + @translate.y + 0.25
+      x: position.x + switch_offset.x + translate.x
+      y: position.y + switch_offset.y + translate.y + 0.25
 
   # If there are some issues on other systems than MacOS,
   # check this to find a solution : http://stackoverflow.com/questions/5527601/normalizing-mousewheel-speed-across-browsers

@@ -133,6 +133,11 @@ class Physics
     return current unless previous && Constants.interpolation
     previous.angle + (current - previous.angle) * (@alpha ? 1)
 
+  # Same for any value that changes at each step (ex. the camera), to draw it
+  between: (previous, current) ->
+    return current unless previous? && Constants.interpolation
+    previous + (current - previous) * (@alpha ? 1)
+
   # Draw physics representation in debug context
   draw: ->
     @physics_drawing_service.draw()
