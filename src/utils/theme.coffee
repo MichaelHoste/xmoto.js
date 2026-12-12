@@ -13,6 +13,7 @@ class Theme
       type:     "GET",
       url:      path,
       dataType: "xml",
+      cache:    false # Never keep theme in cache
       success:  @load_theme
       context:  @
     })
