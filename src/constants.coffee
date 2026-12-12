@@ -17,7 +17,7 @@ class Constants
 
   # REPLAYS
 
-  @replay_key_step = 60          # Key step every x steps during replay (to beat non-deterministic behaviour)
+  @replay_key_step = 100         # Key step every x steps during replay to beat non-deterministic behaviour (100 = 1s)
                                  # See https://github.com/MichaelHoste/xmoto.js/issues/8
   @replay_key_step_precision = 4 # Number of decimals when saving key step position
 
@@ -91,6 +91,11 @@ class Constants
     collisions: true
     texture:       'rear1.png'
     ghost_texture: 'rear_ghost.png'
+    texture_anchor: # end on the frame, relative to the center of the body
+      x: -0.11
+      y: -0.30
+    texture_thickness: 0.14
+    texture_overhang:  0.08 # length past the center of the wheel
 
   @right_axle =
     density:     1.5
@@ -108,6 +113,11 @@ class Constants
     collisions: true
     texture:       'front1.png'
     ghost_texture: 'front_ghost.png'
+    texture_anchor:
+      x: 0.52
+      y: 0.025
+    texture_thickness: 0.07
+    texture_overhang:  0.045
 
   # RIDER PARTS
 
@@ -116,8 +126,8 @@ class Constants
     restitution: 0.0
     friction:    1.0
     position:
-      x: -0.27
-      y:  2.26
+      x: -0.17
+      y:  2.32
     radius:     0.18
     collisions: true
 
@@ -126,107 +136,107 @@ class Constants
     restitution: 0.0
     friction:    1.0
     position:
-      x: -0.31
-      y:  1.89
-    angle: -Math.PI/30.0
+      x: -0.23
+      y:  1.93
+    angle: -8.1 * Math.PI/180
     vertices: [
-      { x:  0.10, y: -0.55 }
-      { x:  0.13, y:  0.15 }
-      { x: -0.20, y:  0.22 }
-      { x: -0.18, y: -0.55 }
+      { x:  0.10, y: -0.58 }
+      { x:  0.12, y:  0.16 }
+      { x: -0.19, y:  0.23 }
+      { x: -0.17, y: -0.58 }
     ]
     collisions: true
     texture:       'playertorso.png'
     ghost_texture: 'ghosttorso.png'
     texture_size:
-      x: 0.50
-      y: 1.20
+      x: 0.48
+      y: 1.27
 
   @lower_leg =
     density:     0.4
     restitution: 0.0
     friction:    1.0
     position:
-      x: 0.07
-      y: 0.90
-    angle: -Math.PI/6.0
+      x:  0.16
+      y:  0.94
+    angle: -24.8 * Math.PI/180
     vertices: [
-      { x:  0.20, y: -0.33 }
-      { x:  0.20, y: -0.27 }
-      { x:  0.00, y: -0.20 }
-      { x:  0.02, y:  0.33 }
-      { x: -0.17, y:  0.33 }
-      { x: -0.14, y: -0.33 }
+      { x:  0.22, y: -0.35 }
+      { x:  0.22, y: -0.29 }
+      { x:  0.00, y: -0.21 }
+      { x:  0.02, y:  0.35 }
+      { x: -0.18, y:  0.35 }
+      { x: -0.15, y: -0.35 }
     ]
     collisions: true
     texture:       'playerlowerleg.png'
     ghost_texture: 'ghostlowerleg.png'
     texture_size:
-      x: 0.40
-      y: 0.66
+      x: 0.43
+      y: 0.70
 
   @upper_leg =
     density:     0.4
     restitution: 0.0
     friction:    1.0
     position:
-      x: -0.15
-      y:  1.27
-    angle: -Math.PI/11.0
+      x: -0.07
+      y:  1.30
+    angle: -16.6 * Math.PI/180
     vertices: [
-      { x:  0.4, y: -0.14 }
-      { x:  0.4, y:  0.07 }
-      { x: -0.4, y:  0.14 }
-      { x: -0.4, y: -0.08 }
+      { x:  0.40, y: -0.15 }
+      { x:  0.40, y:  0.08 }
+      { x: -0.40, y:  0.15 }
+      { x: -0.40, y: -0.09 }
     ]
     collisions: true
     texture:       'playerupperleg.png'
     ghost_texture: 'ghostupperleg.png'
     texture_size:
-      x: 0.78
-      y: 0.28
+      x: 0.77
+      y: 0.30
 
   @lower_arm =
     density:     0.4
     restitution: 0.0
     friction:    1.0
     position:
-      x: 0.07
-      y: 1.54
-    angle: -Math.PI/10.0
+      x:  0.08
+      y:  1.52
+    angle: -20.6 * Math.PI/180
     vertices: [
-      { x:  0.28, y: -0.07 }
-      { x:  0.28, y:  0.04 }
-      { x: -0.30, y:  0.07 }
-      { x: -0.30, y: -0.06 }
+      { x:  0.30, y: -0.08 }
+      { x:  0.30, y:  0.04 }
+      { x: -0.32, y:  0.08 }
+      { x: -0.32, y: -0.07 }
     ]
     collisions: true
     texture:       'playerlowerarm.png'
     ghost_texture: 'ghostlowerarm.png'
     texture_size:
-      x: 0.53
-      y: 0.20
+      x: 0.57
+      y: 0.22
 
   @upper_arm =
     density:     0.4
     restitution: 0.0
     friction:    1.0
     position:
-      x: -0.20
-      y:  1.85
-    angle: Math.PI/10.0
+      x: -0.16
+      y:  1.87
+    angle: 11.3 * Math.PI/180
     vertices: [
-      { x:  0.09, y: -0.29 }
-      { x:  0.09, y:  0.22 }
-      { x: -0.11, y:  0.26 }
-      { x: -0.10, y: -0.29 }
+      { x:  0.08, y: -0.34 }
+      { x:  0.08, y:  0.26 }
+      { x: -0.10, y:  0.30 }
+      { x: -0.09, y: -0.34 }
     ]
     collisions: true
     texture:       'playerupperarm.png'
     ghost_texture: 'ghostupperarm.png'
     texture_size:
-      x: 0.24
-      y: 0.56
+      x: 0.22
+      y: 0.65
 
   # MOTO JOINTS
 
@@ -251,34 +261,34 @@ class Constants
   # RIDER JOINTS
 
   @ankle =
-    axe_position:
-      x: -0.18
-      y: -0.2
+    position:
+      x:  0.00
+      y:  0.63
 
   @wrist =
-    axe_position:
-      x:  0.25
-      y: -0.07
+    position:
+      x:  0.30
+      y:  1.45
 
   @knee =
-    axe_position:
-      x:  0.12
-      y:  0.28
+    position:
+      x:  0.30
+      y:  1.20
 
   @elbow =
-    axe_position:
-      x:  0.03
-      y: -0.21
+    position:
+      x: -0.10
+      y:  1.60
 
   @shoulder =
-    axe_position:
-      x: -0.12
-      y:  0.22
+    position:
+      x: -0.20
+      y:  2.10
 
   @hip =
-    axe_position:
-      x: -0.25
-      y:  0.14
+    position:
+      x: -0.30
+      y:  1.40
 
   # GROUND
 

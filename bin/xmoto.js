@@ -240,7 +240,7 @@
 
     
     // REPLAYS
-    Constants.replay_key_step = 60; // Key step every x steps during replay (to beat non-deterministic behaviour)
+    Constants.replay_key_step = 100; // Key step every x steps during replay to beat non-deterministic behaviour (100 = 1s)
 
     // See https://github.com/MichaelHoste/xmoto.js/issues/8
     Constants.replay_key_step_precision = 4; // Number of decimals when saving key step position
@@ -348,7 +348,13 @@
       ],
       collisions: true,
       texture: 'rear1.png',
-      ghost_texture: 'rear_ghost.png'
+      ghost_texture: 'rear_ghost.png',
+      texture_anchor: { // end on the frame, relative to the center of the body
+        x: -0.11,
+        y: -0.30
+      },
+      texture_thickness: 0.14,
+      texture_overhang: 0.08 // length past the center of the wheel
     };
 
     Constants.right_axle = {
@@ -379,7 +385,13 @@
       ],
       collisions: true,
       texture: 'front1.png',
-      ghost_texture: 'front_ghost.png'
+      ghost_texture: 'front_ghost.png',
+      texture_anchor: {
+        x: 0.52,
+        y: 0.025
+      },
+      texture_thickness: 0.07,
+      texture_overhang: 0.045
     };
 
     // RIDER PARTS
@@ -388,8 +400,8 @@
       restitution: 0.0,
       friction: 1.0,
       position: {
-        x: -0.27,
-        y: 2.26
+        x: -0.17,
+        y: 2.32
       },
       radius: 0.18,
       collisions: true
@@ -400,34 +412,34 @@
       restitution: 0.0,
       friction: 1.0,
       position: {
-        x: -0.31,
-        y: 1.89
+        x: -0.23,
+        y: 1.93
       },
-      angle: -Math.PI / 30.0,
+      angle: -8.1 * Math.PI / 180,
       vertices: [
         {
           x: 0.10,
-          y: -0.55
+          y: -0.58
         },
         {
-          x: 0.13,
-          y: 0.15
+          x: 0.12,
+          y: 0.16
         },
         {
-          x: -0.20,
-          y: 0.22
+          x: -0.19,
+          y: 0.23
         },
         {
-          x: -0.18,
-          y: -0.55
+          x: -0.17,
+          y: -0.58
         }
       ],
       collisions: true,
       texture: 'playertorso.png',
       ghost_texture: 'ghosttorso.png',
       texture_size: {
-        x: 0.50,
-        y: 1.20
+        x: 0.48,
+        y: 1.27
       }
     };
 
@@ -436,42 +448,42 @@
       restitution: 0.0,
       friction: 1.0,
       position: {
-        x: 0.07,
-        y: 0.90
+        x: 0.16,
+        y: 0.94
       },
-      angle: -Math.PI / 6.0,
+      angle: -24.8 * Math.PI / 180,
       vertices: [
         {
-          x: 0.20,
-          y: -0.33
+          x: 0.22,
+          y: -0.35
         },
         {
-          x: 0.20,
-          y: -0.27
+          x: 0.22,
+          y: -0.29
         },
         {
           x: 0.00,
-          y: -0.20
+          y: -0.21
         },
         {
           x: 0.02,
-          y: 0.33
+          y: 0.35
         },
         {
-          x: -0.17,
-          y: 0.33
+          x: -0.18,
+          y: 0.35
         },
         {
-          x: -0.14,
-          y: -0.33
+          x: -0.15,
+          y: -0.35
         }
       ],
       collisions: true,
       texture: 'playerlowerleg.png',
       ghost_texture: 'ghostlowerleg.png',
       texture_size: {
-        x: 0.40,
-        y: 0.66
+        x: 0.43,
+        y: 0.70
       }
     };
 
@@ -480,34 +492,34 @@
       restitution: 0.0,
       friction: 1.0,
       position: {
-        x: -0.15,
-        y: 1.27
+        x: -0.07,
+        y: 1.30
       },
-      angle: -Math.PI / 11.0,
+      angle: -16.6 * Math.PI / 180,
       vertices: [
         {
-          x: 0.4,
-          y: -0.14
+          x: 0.40,
+          y: -0.15
         },
         {
-          x: 0.4,
-          y: 0.07
+          x: 0.40,
+          y: 0.08
         },
         {
-          x: -0.4,
-          y: 0.14
+          x: -0.40,
+          y: 0.15
         },
         {
-          x: -0.4,
-          y: -0.08
+          x: -0.40,
+          y: -0.09
         }
       ],
       collisions: true,
       texture: 'playerupperleg.png',
       ghost_texture: 'ghostupperleg.png',
       texture_size: {
-        x: 0.78,
-        y: 0.28
+        x: 0.77,
+        y: 0.30
       }
     };
 
@@ -516,34 +528,34 @@
       restitution: 0.0,
       friction: 1.0,
       position: {
-        x: 0.07,
-        y: 1.54
+        x: 0.08,
+        y: 1.52
       },
-      angle: -Math.PI / 10.0,
+      angle: -20.6 * Math.PI / 180,
       vertices: [
         {
-          x: 0.28,
-          y: -0.07
+          x: 0.30,
+          y: -0.08
         },
         {
-          x: 0.28,
+          x: 0.30,
           y: 0.04
         },
         {
-          x: -0.30,
-          y: 0.07
+          x: -0.32,
+          y: 0.08
         },
         {
-          x: -0.30,
-          y: -0.06
+          x: -0.32,
+          y: -0.07
         }
       ],
       collisions: true,
       texture: 'playerlowerarm.png',
       ghost_texture: 'ghostlowerarm.png',
       texture_size: {
-        x: 0.53,
-        y: 0.20
+        x: 0.57,
+        y: 0.22
       }
     };
 
@@ -552,34 +564,34 @@
       restitution: 0.0,
       friction: 1.0,
       position: {
-        x: -0.20,
-        y: 1.85
+        x: -0.16,
+        y: 1.87
       },
-      angle: Math.PI / 10.0,
+      angle: 11.3 * Math.PI / 180,
       vertices: [
         {
-          x: 0.09,
-          y: -0.29
+          x: 0.08,
+          y: -0.34
         },
         {
-          x: 0.09,
-          y: 0.22
-        },
-        {
-          x: -0.11,
+          x: 0.08,
           y: 0.26
         },
         {
           x: -0.10,
-          y: -0.29
+          y: 0.30
+        },
+        {
+          x: -0.09,
+          y: -0.34
         }
       ],
       collisions: true,
       texture: 'playerupperarm.png',
       ghost_texture: 'ghostupperarm.png',
       texture_size: {
-        x: 0.24,
-        y: 0.56
+        x: 0.22,
+        y: 0.65
       }
     };
 
@@ -608,44 +620,44 @@
 
     // RIDER JOINTS
     Constants.ankle = {
-      axe_position: {
-        x: -0.18,
-        y: -0.2
+      position: {
+        x: 0.00,
+        y: 0.63
       }
     };
 
     Constants.wrist = {
-      axe_position: {
-        x: 0.25,
-        y: -0.07
+      position: {
+        x: 0.30,
+        y: 1.45
       }
     };
 
     Constants.knee = {
-      axe_position: {
-        x: 0.12,
-        y: 0.28
+      position: {
+        x: 0.30,
+        y: 1.20
       }
     };
 
     Constants.elbow = {
-      axe_position: {
-        x: 0.03,
-        y: -0.21
+      position: {
+        x: -0.10,
+        y: 1.60
       }
     };
 
     Constants.shoulder = {
-      axe_position: {
-        x: -0.12,
-        y: 0.22
+      position: {
+        x: -0.20,
+        y: 2.10
       }
     };
 
     Constants.hip = {
-      axe_position: {
-        x: -0.25,
-        y: 0.14
+      position: {
+        x: -0.30,
+        y: 1.40
       }
     };
 
@@ -3896,8 +3908,8 @@
 
     init_graphics() {
       var asset_name, axle_name, l, len1, len2, len3, m, o, part, ref, ref1, ref2, wheel_name;
-      ref = ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle'];
-      // Create and add sprites to the scene
+      ref = ['left_wheel', 'right_wheel', 'left_axle', 'right_axle', 'body'];
+      // Create and add sprites to the scene (from back to front)
       for (l = 0, len1 = ref.length; l < len1; l++) {
         part = ref[l];
         if (this.ghost) {
@@ -4150,8 +4162,8 @@
         visible = this.visible();
         this.update_wheel(this.left_wheel, Constants.left_wheel, visible);
         this.update_wheel(this.right_wheel, Constants.right_wheel, visible);
-        this.update_left_axle(this.left_axle, Constants.left_axle, visible);
-        this.update_right_axle(this.right_axle, Constants.right_axle, visible);
+        this.update_axle(this.left_axle, Constants.left_axle, visible);
+        this.update_axle(this.right_axle, Constants.right_axle, visible);
         this.update_body(this.body, Constants.body, visible);
         return this.rider.update(visible);
       }
@@ -4188,63 +4200,32 @@
       }
     }
 
-    update_left_axle(part, part_constants, visible) {
-      var axle_position, axle_thickness, texture, wheel_position;
-      axle_thickness = 0.09;
-      wheel_position = this.left_wheel.getPosition();
-      wheel_position = {
-        x: wheel_position.x - this.mirror * axle_thickness / 2.0,
-        y: wheel_position.y - 0.025
-      };
-      // Position relative to center of body
-      axle_position = {
-        x: -0.17 * this.mirror,
-        y: -0.30
-      };
-      texture = this.ghost ? part_constants.ghost_texture : part_constants.texture;
-      return this.update_axle_common(wheel_position, axle_position, axle_thickness, texture, 'left', visible);
-    }
-
-    update_right_axle(part, part_constants, visible) {
-      var axle_position, axle_thickness, texture, wheel_position;
-      axle_thickness = 0.07;
-      wheel_position = this.right_wheel.getPosition();
-      wheel_position = {
-        x: wheel_position.x + this.mirror * axle_thickness / 2.0 - this.mirror * 0.03,
-        y: wheel_position.y - 0.045
-      };
-      // Position relative to center of body
-      axle_position = {
-        x: 0.52 * this.mirror,
-        y: 0.025
-      };
-      texture = this.ghost ? part_constants.ghost_texture : part_constants.texture;
-      return this.update_axle_common(wheel_position, axle_position, axle_thickness, texture, 'right', visible);
-    }
-
-    update_axle_common(wheel_position, axle_position, axle_thickness, texture, side, visible) {
-      var angle, axle_adjusted_position, axle_sprite, body_angle, body_position, distance;
-      axle_sprite = this[`${side}_axle_sprite`];
-      axle_sprite.visible = visible;
+    // The sprite of an axle (swing arm or fork) is stretched from the wheel to the frame
+    update_axle(part, part_constants, visible) {
+      var anchor, frame, length, overhang, side, sprite, wheel;
+      side = part === this.left_axle ? 'left' : 'right';
+      sprite = this[`${side}_axle_sprite`];
+      sprite.visible = visible;
       if (visible) {
-        body_position = this.body.getPosition();
-        body_angle = this.body.getAngle();
-        // Adjusted position depending of rotation of body
-        axle_adjusted_position = Math2D.rotate_point(axle_position, body_angle, body_position);
-        // Distance
-        distance = Math2D.distance_between_points(wheel_position, axle_adjusted_position);
-        // Angle
-        angle = Math2D.angle_between_points(axle_adjusted_position, wheel_position) + this.mirror * Math.PI / 2;
-        axle_sprite.width = distance;
-        axle_sprite.height = axle_thickness;
-        axle_sprite.x = wheel_position.x;
-        axle_sprite.y = -wheel_position.y;
-        axle_sprite.rotation = -angle;
-        return axle_sprite.scale.x = this.mirror * Math.abs(axle_sprite.scale.x);
+        anchor = part_constants.texture_anchor;
+        overhang = part_constants.texture_overhang;
+        wheel = this[`${side}_wheel`].getPosition();
+        frame = Math2D.rotate_point({
+          x: this.mirror * anchor.x,
+          y: anchor.y
+        }, this.body.getAngle(), this.body.getPosition());
+        length = Math2D.distance_between_points(wheel, frame);
+        sprite.width = length + overhang;
+        sprite.height = part_constants.texture_thickness;
+        sprite.x = wheel.x + (wheel.x - frame.x) * overhang / length;
+        sprite.y = -(wheel.y + (wheel.y - frame.y) * overhang / length);
+        sprite.rotation = -(Math2D.angle_between_points(frame, wheel) - this.mirror * Math.PI / 2);
+        return sprite.scale.x = -this.mirror * Math.abs(sprite.scale.x); // (textures are upside down)
       }
     }
 
-    // estimation of aabb of moto + rider (based on wheels and head)
+    
+      // estimation of aabb of moto + rider (based on wheels and head)
     compute_aabb() {
       var aabb, lower1, lower2, lower3, upper1, upper2, upper3;
       // lower position of wheels or head (in case or looping)
@@ -4638,11 +4619,10 @@
     }
 
     create_joint(joint_constants, part1, part2, invert_joint = false) {
-      var axe, joint, opts, position;
-      position = part1.getWorldCenter();
+      var axe, joint, opts;
       axe = {
-        x: position.x + this.mirror * joint_constants.axe_position.x,
-        y: position.y + joint_constants.axe_position.y
+        x: this.player_start.x + this.mirror * joint_constants.position.x,
+        y: this.player_start.y + joint_constants.position.y
       };
       opts = {
         enableLimit: true,

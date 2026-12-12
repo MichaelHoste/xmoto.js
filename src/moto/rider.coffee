@@ -137,11 +137,9 @@ class Rider
     @world.createJoint(joint)
 
   create_joint: (joint_constants, part1, part2, invert_joint=false) ->
-    position = part1.getWorldCenter()
-
     axe =
-      x: position.x + @mirror * joint_constants.axe_position.x
-      y: position.y +           joint_constants.axe_position.y
+      x: @player_start.x + @mirror * joint_constants.position.x
+      y: @player_start.y +           joint_constants.position.y
 
     opts =
       enableLimit: true

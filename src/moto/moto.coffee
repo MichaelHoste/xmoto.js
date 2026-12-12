@@ -61,8 +61,8 @@ class Moto
     @rider.init_physics()
 
   init_graphics: ->
-    # Create and add sprites to the scene
-    for part in ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle']
+    # Create and add sprites to the scene (from back to front)
+    for part in ['left_wheel', 'right_wheel', 'left_axle', 'right_axle', 'body']
       if @ghost
         asset_name = Constants[part].ghost_texture
       else
@@ -282,11 +282,11 @@ class Moto
     if !Constants.debug_physics
       visible = @visible()
 
-      @update_wheel(     @left_wheel,  Constants.left_wheel,  visible)
-      @update_wheel(     @right_wheel, Constants.right_wheel, visible)
-      @update_left_axle( @left_axle,   Constants.left_axle,   visible)
-      @update_right_axle(@right_axle,  Constants.right_axle,  visible)
-      @update_body(      @body,        Constants.body,        visible)
+      @update_wheel(@left_wheel,  Constants.left_wheel,  visible)
+      @update_wheel(@right_wheel, Constants.right_wheel, visible)
+      @update_axle( @left_axle,   Constants.left_axle,   visible)
+      @update_axle( @right_axle,  Constants.right_axle,  visible)
+      @update_body( @body,        Constants.body,        visible)
 
       @rider.update(visible)
 
@@ -319,61 +319,26 @@ class Moto
       @body_sprite.rotation = -angle
       @body_sprite.scale.x  = @mirror * Math.abs(@body_sprite.scale.x)
 
-  update_left_axle: (part, part_constants, visible) ->
-    axle_thickness = 0.09
-
-    wheel_position = @left_wheel.getPosition()
-    wheel_position =
-      x: wheel_position.x - @mirror * axle_thickness/2.0
-      y: wheel_position.y - 0.025
-
-    # Position relative to center of body
-    axle_position =
-      x: -0.17 * @mirror
-      y: -0.30
-
-    texture = if @ghost then part_constants.ghost_texture else part_constants.texture
-    @update_axle_common(wheel_position, axle_position, axle_thickness, texture, 'left', visible)
-
-  update_right_axle: (part, part_constants, visible) ->
-    axle_thickness = 0.07
-
-    wheel_position = @right_wheel.getPosition()
-    wheel_position =
-      x: wheel_position.x + @mirror * axle_thickness/2.0 - @mirror * 0.03
-      y: wheel_position.y - 0.045
-
-    # Position relative to center of body
-    axle_position =
-      x: 0.52 * @mirror
-      y: 0.025
-
-    texture = if @ghost then part_constants.ghost_texture else part_constants.texture
-    @update_axle_common(wheel_position, axle_position, axle_thickness, texture, 'right', visible)
-
-  update_axle_common: (wheel_position, axle_position, axle_thickness, texture, side, visible) ->
-    axle_sprite = @["#{side}_axle_sprite"]
-    axle_sprite.visible = visible
+  # The sprite of an axle (swing arm or fork) is stretched from the wheel to the frame
+  update_axle: (part, part_constants, visible) ->
+    side   = if part == @left_axle then 'left' else 'right'
+    sprite = @["#{side}_axle_sprite"]
+    sprite.visible = visible
 
     if visible
-      body_position = @body.getPosition()
-      body_angle    = @body.getAngle()
+      anchor   = part_constants.texture_anchor
+      overhang = part_constants.texture_overhang
 
-      # Adjusted position depending of rotation of body
-      axle_adjusted_position = Math2D.rotate_point(axle_position, body_angle, body_position)
+      wheel  = @["#{side}_wheel"].getPosition()
+      frame  = Math2D.rotate_point({ x: @mirror * anchor.x, y: anchor.y }, @body.getAngle(), @body.getPosition())
+      length = Math2D.distance_between_points(wheel, frame)
 
-      # Distance
-      distance = Math2D.distance_between_points(wheel_position, axle_adjusted_position)
-
-      # Angle
-      angle = Math2D.angle_between_points(axle_adjusted_position, wheel_position) + @mirror * Math.PI/2
-
-      axle_sprite.width    = distance
-      axle_sprite.height   = axle_thickness
-      axle_sprite.x        =  wheel_position.x
-      axle_sprite.y        = -wheel_position.y
-      axle_sprite.rotation = -angle
-      axle_sprite.scale.x  = @mirror * Math.abs(axle_sprite.scale.x)
+      sprite.width    = length + overhang
+      sprite.height   = part_constants.texture_thickness
+      sprite.x        =   wheel.x + (wheel.x - frame.x) * overhang / length
+      sprite.y        = -(wheel.y + (wheel.y - frame.y) * overhang / length)
+      sprite.rotation = -(Math2D.angle_between_points(frame, wheel) - @mirror * Math.PI/2)
+      sprite.scale.x  = -@mirror * Math.abs(sprite.scale.x) # (textures are upside down)
 
   # estimation of aabb of moto + rider (based on wheels and head)
   compute_aabb: ->
