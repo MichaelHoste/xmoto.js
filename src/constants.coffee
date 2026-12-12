@@ -53,9 +53,9 @@ class Constants
 
   @left_wheel =
     radius:      0.35
-    density:     1.8
+    density:     1.5
     restitution: 0.3
-    friction:    1.4
+    friction:    1.0
     position:
       x: -0.70
       y:  0.48
@@ -65,9 +65,9 @@ class Constants
 
   @right_wheel =
     radius:      0.35
-    density:     1.8
+    density:     1.5
     restitution: 0.3
-    friction:    1.4
+    friction:    1.0
     position:
       x: 0.70
       y: 0.48
@@ -123,7 +123,7 @@ class Constants
 
   @head =
     density:     0.4
-    restitution: 0.0
+    restitution: 0.9
     friction:    1.0
     position:
       x: -0.17
@@ -133,7 +133,7 @@ class Constants
 
   @torso =
     density:     0.4
-    restitution: 0.0
+    restitution: 0.9
     friction:    1.0
     position:
       x: -0.23
@@ -177,7 +177,7 @@ class Constants
 
   @upper_leg =
     density:     0.4
-    restitution: 0.0
+    restitution: 0.9
     friction:    1.0
     position:
       x: -0.07
@@ -198,7 +198,7 @@ class Constants
 
   @lower_arm =
     density:     0.4
-    restitution: 0.0
+    restitution: 0.9
     friction:    1.0
     position:
       x:  0.08
@@ -219,7 +219,7 @@ class Constants
 
   @upper_arm =
     density:     0.4
-    restitution: 0.0
+    restitution: 0.9
     friction:    1.0
     position:
       x: -0.16

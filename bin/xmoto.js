@@ -294,9 +294,9 @@
 
     Constants.left_wheel = {
       radius: 0.35,
-      density: 1.8,
+      density: 1.5,
       restitution: 0.3,
-      friction: 1.4,
+      friction: 1.0,
       position: {
         x: -0.70,
         y: 0.48
@@ -308,9 +308,9 @@
 
     Constants.right_wheel = {
       radius: 0.35,
-      density: 1.8,
+      density: 1.5,
       restitution: 0.3,
-      friction: 1.4,
+      friction: 1.0,
       position: {
         x: 0.70,
         y: 0.48
@@ -397,7 +397,7 @@
     // RIDER PARTS
     Constants.head = {
       density: 0.4,
-      restitution: 0.0,
+      restitution: 0.9,
       friction: 1.0,
       position: {
         x: -0.17,
@@ -409,7 +409,7 @@
 
     Constants.torso = {
       density: 0.4,
-      restitution: 0.0,
+      restitution: 0.9,
       friction: 1.0,
       position: {
         x: -0.23,
@@ -489,7 +489,7 @@
 
     Constants.upper_leg = {
       density: 0.4,
-      restitution: 0.0,
+      restitution: 0.9,
       friction: 1.0,
       position: {
         x: -0.07,
@@ -525,7 +525,7 @@
 
     Constants.lower_arm = {
       density: 0.4,
-      restitution: 0.0,
+      restitution: 0.9,
       friction: 1.0,
       position: {
         x: 0.08,
@@ -561,7 +561,7 @@
 
     Constants.upper_arm = {
       density: 0.4,
-      restitution: 0.0,
+      restitution: 0.9,
       friction: 1.0,
       position: {
         x: -0.16,
@@ -4092,10 +4092,10 @@
         moto: this
       };
       return this.level.physics.create_circle(part_constants.radius, position, 0, 'dynamic', user_data, {
-        density: Constants.body.density,
-        restitution: Constants.body.restitution,
-        friction: Constants.body.friction,
-        is_sensor: !Constants.body.collisions,
+        density: part_constants.density,
+        restitution: part_constants.restitution,
+        friction: part_constants.friction,
+        is_sensor: !part_constants.collisions,
         filter_group_index: -1 // parts of moto/rider don't collide with themselves
       });
     }
