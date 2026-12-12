@@ -1,12 +1,12 @@
 XMoto.js
 ========
 
-[DEMO of this version](https://js.xmoto.io/planck/)
-
 This project is a HTML5 Port of [XMoto](http://xmoto.tuxfamily.org/) using
 [CoffeeScript](http://coffeescript.org), [PixiJS 8.18.1](https://pixijs.com) and [Planck.js 1.5](https://piqnt.com/planck.js/).
 
-[![Image](image.jpg)](https://js.xmoto.io/planck/)
+[![XMoto.js](image.jpg)](https://js.xmoto.io/planck/)
+
+▶ [Click on the image to play the demo](https://js.xmoto.io/planck/)
 
 **This branch (`pixijs-planck`) is version 2: PixiJS and Planck.js**, before the
 switch to Three.js. See [Versions](#versions) for the others.
