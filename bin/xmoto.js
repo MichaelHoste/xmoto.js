@@ -1911,7 +1911,7 @@
         player_ghost = this.level.ghosts.player;
         // save replay if better (local + server)
         if (replay.success) {
-          time = (replay.steps / 60.0).toFixed(2).replace('.', ':');
+          time = (replay.steps / STEPS_PER_SEC).toFixed(2).replace('.', ':');
           if (!player_ghost || player_ghost.replay.steps > replay.steps) {
             this.save_replay_and_init_ghosts(replay);
             console.log(`WIN : you improved your personal score : ${time} (${replay.steps} steps)`);
@@ -4954,7 +4954,7 @@
         x: key_step[part].linear_velocity.x,
         y: key_step[part].linear_velocity.y
       });
-      return entity[part].getAngularVelocity(key_step[part].angular_velocity);
+      return entity[part].setAngularVelocity(key_step[part].angular_velocity);
     }
 
   };
@@ -11880,6 +11880,7 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
         type: "GET",
         url: path,
         dataType: "xml",
+        cache: false, // Never keep theme in cache
         success: this.load_theme,
         context: this
       });

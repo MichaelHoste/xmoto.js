@@ -54,7 +54,7 @@ class Physics
 
     # save replay if better (local + server)
     if replay.success
-      time = (replay.steps / 60.0).toFixed(2).replace('.', ':')
+      time = (replay.steps / STEPS_PER_SEC).toFixed(2).replace('.', ':')
       if !player_ghost || player_ghost.replay.steps > replay.steps
         @save_replay_and_init_ghosts(replay)
         console.log("WIN : you improved your personal score : #{time} (#{replay.steps} steps)")

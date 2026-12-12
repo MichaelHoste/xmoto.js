@@ -50,4 +50,4 @@ class Ghost
       x: key_step[part].linear_velocity.x
       y: key_step[part].linear_velocity.y
     )
-    entity[part].getAngularVelocity(key_step[part].angular_velocity)
+    entity[part].setAngularVelocity(key_step[part].angular_velocity)

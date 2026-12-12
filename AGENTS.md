@@ -60,7 +60,7 @@ or deploy.
   `resetRestitution()` on its existing contacts.
 - Planck doesn't turn `undefined` into 0 (Box2DWeb did): `applyTorque(undefined)`
   breaks the body. Watch conditionals without `else` that feed physics calls.
-- Replays (inputs + a physics snapshot every 60 steps) need deterministic
+- Replays (inputs + a physics snapshot every 100 steps) need deterministic
   physics. Never add bodies to the main world that the moto doesn't need: even
   bodies that never touch it change the order of contacts. This is why `Dirt`
   has its own world.
