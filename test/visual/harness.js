@@ -99,7 +99,7 @@ async function loadLevel(page, level, { width = WIDTH, height = HEIGHT, timeout 
     loading.style.display = 'block'; // the game hides it once the level is initialized
 
     try {
-      $.xmoto(level, { width, height, playable: true, camera_effects, optimize, lighting, extrude, air: false, vignette: false, focus: false }); // (random, animated / same references)
+      $.xmoto(level, { width, height, playable: true, data_path: '../data', camera_effects, optimize, lighting, extrude, air: false, vignette: false, focus: false }); // (random, animated / same references)
     } catch (e) {
       errors.push('throw: ' + (e.message || e));
     }
