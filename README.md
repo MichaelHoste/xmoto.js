@@ -116,15 +116,18 @@ Load each level on a browser using Playwright and logs the failures.
 
 Takes 3 screenshots of 20 reference levels (`test/visual/levels.json`, picked
 to cover parallax layers, animated/drifted skies, animated blocks, edges,
-additive sprites, mirrored/rotated entities, ...) and compares them with the
-saved ones in `test/visual/screenshots/`. Time and frames are controlled by the
-test, and WebGL runs on SwiftShader (CPU), so screenshots are identical from one
-run to the next.
+additive sprites, mirrored/rotated entities, ...) and compares them with what
+the last commit draws. Time and frames are controlled by the test, and WebGL
+runs on SwiftShader (CPU), so screenshots are identical from one run to the next.
 
-    yarn test:visual          # compare (diffs in test/visual/report/index.html)
-    yarn test:visual:update   # save new reference screenshots
+    yarn test:visual                # current files vs last commit (diffs in test/visual/report/index.html)
+    yarn test:visual --base=HEAD~3  # vs any commit, branch or tag
+    yarn test:visual -g l943        # only some levels
 
-Only update the references when a visual change is intended.
+The reference screenshots are not in git (too heavy): they are taken with the
+code of the commit the first time, then kept in `test/visual/references/`. So
+run the tests before committing: a visual change that's intended needs nothing
+else, it's the new reference once committed.
 
 #### Rendering performance
 

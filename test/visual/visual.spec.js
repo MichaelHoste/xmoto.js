@@ -1,4 +1,4 @@
-// Takes 3 screenshots per reference level and compares them to the saved ones:
+// Takes 3 screenshots per reference level and compares them to the references (see run.js):
 //   1-start  — first frame, camera on the moto (t = 0)
 //   2-later  — after 2s of simulated time (physics, animated textures, sky wind)
 //   3-end    — same time, camera on the end-of-level flower (other parallax offsets)

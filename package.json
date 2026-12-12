@@ -3,8 +3,7 @@
   "private": true,
   "scripts": {
     "test:levels": "node test/check_levels.js",
-    "test:visual": "playwright test -c test/visual",
-    "test:visual:update": "playwright test -c test/visual --update-snapshots",
+    "test:visual": "node test/visual/run.js",
     "test:perf": "node test/perf.js"
   },
   "devDependencies": {

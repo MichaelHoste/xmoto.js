@@ -1,4 +1,5 @@
-// Visual-regression tests: `yarn test:visual` (see test/visual/README.md)
+// Visual-regression tests: `yarn test:visual` (see run.js, which sets VISUAL_ROOT
+// and VISUAL_REFERENCES)
 const { defineConfig } = require('@playwright/test');
 const { ROOT, CHROMIUM_ARGS } = require('./harness');
 
@@ -6,13 +7,15 @@ const { ROOT, CHROMIUM_ARGS } = require('./harness');
 // even when a dev server from another checkout/worktree is running.
 const PORT = process.env.VISUAL_PORT || 3101;
 
+// Files to test (the current ones, or the ones of a commit to take the references)
+const SERVER_ROOT = process.env.VISUAL_ROOT || ROOT;
+
 module.exports = defineConfig({
   testDir:   __dirname,
   testMatch: 'visual.spec.js',
   outputDir: 'results', // diffs of failing tests
 
-  // No platform suffix: SwiftShader renders the same on every machine
-  snapshotPathTemplate: '{testDir}/screenshots/{arg}{ext}',
+  snapshotPathTemplate: `${process.env.VISUAL_REFERENCES || '{testDir}/references'}/{arg}{ext}`,
 
   fullyParallel: true,
   workers:       process.env.VISUAL_WORKERS ? Number(process.env.VISUAL_WORKERS) : 4,
@@ -35,7 +38,7 @@ module.exports = defineConfig({
 
   webServer: {
     command:             'node server.js',
-    cwd:                 ROOT,
+    cwd:                 SERVER_ROOT,
     env:                 { PORT: String(PORT) },
     url:                 `http://localhost:${PORT}/test/level_loader.html`,
     reuseExistingServer: false,

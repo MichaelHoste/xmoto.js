@@ -82,9 +82,10 @@ not good enough; don't use them. `?sound=false` mutes the game.
 - `node test/check_levels.js --limit=60` (`XMOTO_URL` for another port)
   quickly checks that levels still load. `yarn test:levels` loads all ~3,400
   levels; it's slow, so run it only for parsing/loading changes.
-- `yarn test:visual` compares screenshots (the clock, frames and
-  `Math.random` are fixed). Update the references (`yarn test:visual:update`)
-  only for an intended visual change.
+- `yarn test:visual` compares screenshots of the current files with the last
+  commit, or `--base=<commit>` (the clock, frames and `Math.random` are fixed).
+  Run it before committing: the references are taken from the commit, never
+  stored in git. Check that the differences are only the intended ones.
 
 ## Versions
 
