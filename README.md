@@ -2,11 +2,17 @@ XMoto.js
 ========
 
 [DEMO](http://js.xmoto.io)
+[DEMO of this version](https://js.xmoto.io/planck/)
 
 This project is a HTML5 Port of [XMoto](http://xmoto.tuxfamily.org/) using
 [CoffeeScript](http://coffeescript.org), [PixiJS 8.18.1](http://www.pixijs.com) and [Planck.js 1.5](https://piqnt.com/planck.js/).
+[CoffeeScript](http://coffeescript.org), [PixiJS 8.18.1](https://pixijs.com) and [Planck.js 1.5](https://piqnt.com/planck.js/).
 
 [![Image](http://js.xmoto.io/image.jpg)](http://js.xmoto.io)
+[![Image](image.jpg)](https://js.xmoto.io/planck/)
+
+**This branch (`pixijs-planck`) is version 2: PixiJS and Planck.js**, before the
+switch to Three.js. See [Versions](#versions) for the others.
 
 This is the **first** part of a 2-parts project:
  1. [XMoto.js](https://github.com/MichaelHoste/xmoto.js) (this project!):
@@ -20,6 +26,19 @@ projects will co-evolve and interact in some parts.
 
 More about the project development on http://xmoto.io
 (not up-to-date but good intro).
+
+## Versions
+
+XMoto.js went through 3 versions. Each one is tagged, kept on its own branch
+and still playable:
+
+| Version | Rendering | Physics | Branch | Release | Play |
+|---|---|---|---|---|---|
+| 1 | PixiJS 8 | Box2DWeb | [`pixijs-box2dweb`](https://github.com/MichaelHoste/xmoto.js/tree/pixijs-box2dweb) | [v1-pixijs-box2dweb](https://github.com/MichaelHoste/xmoto.js/releases/tag/v1-pixijs-box2dweb) | [js.xmoto.io/box2d](https://js.xmoto.io/box2d/) |
+| 2 (this branch) | PixiJS 8 | Planck.js 1.5 | [`pixijs-planck`](https://github.com/MichaelHoste/xmoto.js/tree/pixijs-planck) | [v2-pixijs-planck](https://github.com/MichaelHoste/xmoto.js/releases/tag/v2-pixijs-planck) | [js.xmoto.io/planck](https://js.xmoto.io/planck/) |
+| 3 | Three.js r187 | Planck.js 1.5 | [`threejs-planck`](https://github.com/MichaelHoste/xmoto.js/tree/threejs-planck) | [v3-threejs-planck](https://github.com/MichaelHoste/xmoto.js/releases/tag/v3-threejs-planck) | [js.xmoto.io/threejs](https://js.xmoto.io/threejs/) |
+
+What changed in each version is described in its release. `master` is the continuation of the first stable `threejs-planck`.
 
 ## Demo
 
