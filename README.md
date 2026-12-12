@@ -1,12 +1,12 @@
 XMoto.js
 ========
 
-[DEMO](http://js.xmoto.io)
+[DEMO](https://js.xmoto.io)
 
 This project is a HTML5 Port of [XMoto](http://xmoto.tuxfamily.org/) using
 [CoffeeScript](http://coffeescript.org), [Three.js r187](https://threejs.org) and [Planck.js 1.5](https://piqnt.com/planck.js/).
 
-[![Image](http://js.xmoto.io/image.jpg)](http://js.xmoto.io)
+[![Image](image.jpg)](https://js.xmoto.io)
 
 This is the **first** part of a 2-parts project:
  1. [XMoto.js](https://github.com/MichaelHoste/xmoto.js) (this project!):
@@ -32,24 +32,24 @@ and still playable:
 | 2 | PixiJS 8 | Planck.js 1.5 | [`pixijs-planck`](https://github.com/MichaelHoste/xmoto.js/tree/pixijs-planck) | [v2-pixijs-planck](https://github.com/MichaelHoste/xmoto.js/releases/tag/v2-pixijs-planck) | [js.xmoto.io/planck](https://js.xmoto.io/planck/) |
 | 3 | Three.js r187 | Planck.js 1.5 | [`threejs-planck`](https://github.com/MichaelHoste/xmoto.js/tree/threejs-planck) | [v3-threejs-planck](https://github.com/MichaelHoste/xmoto.js/releases/tag/v3-threejs-planck) | [js.xmoto.io/threejs](https://js.xmoto.io/threejs/) |
 
-What changed in each version is described in its release.
+What changed in each version is described in its release. `master` is the continuation of the first stable `threejs-planck`.
 
 ## Demo
 
-Master branch is frequently deployed here: http://js.xmoto.io
+Master branch is frequently deployed here: https://js.xmoto.io
 
 Click on the "debug mode" button and have fun with the simulation parameters.
 You can copy-paste the generated URL to keep the custom physics.
 
 **Examples:**
 
- * [Tractor](http://js.xmoto.io/?level=1010&debug=true&debug_physics=false&left_wheel.radius=0.55)
- * [Rodeo](http://js.xmoto.io/?level=1010&debug=true&debug_physics=false&ground.restitution=1.5&left_suspension.lower_translation=-0.5&left_suspension.upper_translation=0.5&left_suspension.back_force=6&left_suspension.rigidity=2&right_suspension.lower_translation=-0.5&right_suspension.upper_translation=0.5&right_suspension.back_force=6&right_suspension.rigidity=1)
- * [Physics](http://js.xmoto.io/?level=1010&debug=true&debug_physics=true)
- * [Big Head](http://js.xmoto.io/?level=1010&debug=true&debug_physics=true&head.radius=0.7)
- * [Moon](http://js.xmoto.io/?level=1010&debug=true&debug_physics=false&gravity=5)
- * [Furious](http://js.xmoto.io/?level=1010&debug=true&debug_physics=false&moto_acceleration=40&biker_force=10&max_moto_speed=110&gravity=25&left_wheel.friction=10&ground.friction=3)
- * [Original](http://js.xmoto.io/?level=943&debug=true&automatic_scale=false&manual_scale=false&default_scale.x=90&default_scale.y=-90&width=1024&height=768)
+ * [Tractor](https://js.xmoto.io/?level=1010&debug=true&debug_physics=false&left_wheel.radius=0.55)
+ * [Rodeo](https://js.xmoto.io/?level=1010&debug=true&debug_physics=false&ground.restitution=1.5&left_suspension.lower_translation=-0.5&left_suspension.upper_translation=0.5&left_suspension.back_force=6&left_suspension.rigidity=2&right_suspension.lower_translation=-0.5&right_suspension.upper_translation=0.5&right_suspension.back_force=6&right_suspension.rigidity=1)
+ * [Physics](https://js.xmoto.io/?level=1010&debug=true&debug_physics=true)
+ * [Big Head](https://js.xmoto.io/?level=1010&debug=true&debug_physics=true&head.radius=0.7)
+ * [Moon](https://js.xmoto.io/?level=1010&debug=true&debug_physics=false&gravity=5)
+ * [Furious](https://js.xmoto.io/?level=1010&debug=true&debug_physics=false&moto_acceleration=40&biker_force=10&max_moto_speed=110&gravity=25&left_wheel.friction=10&ground.friction=3)
+ * [Original](https://js.xmoto.io/?level=943&debug=true&automatic_scale=false&manual_scale=false&default_scale.x=90&default_scale.y=-90&width=1024&height=768)
 
 ## Usage
 
@@ -85,14 +85,14 @@ Inspirations:
  * [Fancade](https://www.fancade.com/) for community, in-game editor
  * [Escape Simulator](https://store.steampowered.com/app/1435790/Escape_Simulator/) for community, in-game editor
 
-## Developpment
+## Development
 
 ### Installation
 
  * ```brew install nodejs yarn``` to install NodeJS and YARN (on MacOS)
  * ```yarn install``` to install development dependencies
 
-### Working environnement
+### Working environment
 
 To compile to JavaScript in real-time:
 
@@ -101,8 +101,6 @@ To compile to JavaScript in real-time:
 To start web server on http://localhost:3001 :
 
     node server.js
-
-Add `?sound=false` to the URL to play without sound.
 
 Don't forget to restart the coffee command if you create new COFFEE files.
 
@@ -174,8 +172,8 @@ camera doesn't see is culled (`?debug=true&debug_culling=true` shows it).
 
 `deploy.sh` uploads a commit to a server with rsync (over SSH):
 
-    ./deploy.sh deploy@xmoto.io                                  # HEAD on http://js.xmoto.io
-    ./deploy.sh deploy@xmoto.io --sub planck --branch my-branch  # a branch on http://js.xmoto.io/planck/
+    ./deploy.sh deploy@xmoto.io                                  # HEAD on https://js.xmoto.io
+    ./deploy.sh deploy@xmoto.io --sub planck --branch my-branch  # a branch on https://js.xmoto.io/planck/
     ./deploy.sh deploy@xmoto.io --sub planck --commit f1baaf9    # a specific commit
     ./deploy.sh deploy@xmoto.io --sub planck --uncommitted       # HEAD + uncommitted changes, to test before committing
     ./deploy.sh deploy@xmoto.io --dry-run                        # only show what would change
@@ -185,7 +183,7 @@ camera doesn't see is culled (`?debug=true&debug_culling=true` shows it).
  * The deployed commit is shown at the bottom of the page, with a link to it on GitHub.
  * Run `./deploy.sh --help` for all the options.
 
-### Technical informations
+### Technical information
 
  * Implementation of replays is described [here](https://github.com/MichaelHoste/xmoto.js/issues/8)
 
