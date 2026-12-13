@@ -1095,7 +1095,7 @@
             entity = strawberry.getBody().getUserData().entity;
             if (entity.display) {
               entity.display = false;
-              return Sounds.play('PickUpStrawberry', moto.sound_options());
+              return this.level.sounds.play_theme_sound('PickUpStrawberry', moto.sound_options());
             }
           // End of level
           } else if (Listeners.does_contact_moto_rider(a, b, 'end_of_level') && !this.level.need_to_restart) {
@@ -1139,7 +1139,7 @@
     }
 
     trigger_ends_and_restart(moto) {
-      Sounds.play('EndOfLevel', moto.sound_options());
+      this.level.sounds.play_theme_sound('EndOfLevel', moto.sound_options());
       if (moto.ghost) {
         return moto.dead = true;
       } else {
@@ -1161,7 +1161,7 @@
         //@level.moto.body.GetFixtureList().SetSensor(false)
         //@level.moto.left_axle.GetFixtureList().SetSensor(false)
         //@level.moto.right_axle.GetFixtureList().SetSensor(false)
-        Sounds.play('Headcrash', moto.sound_options());
+        this.level.sounds.play_theme_sound('Headcrash', moto.sound_options());
         shoulder_joint = moto.rider.shoulder_joint;
         knee_joint = moto.rider.knee_joint;
         elbow_joint = moto.rider.elbow_joint;
@@ -3545,11 +3545,11 @@
         this.level = level;
         this.assets = level.assets;
         this.engine = new EngineSound(level);
-        this.list = []; // list of loaded sounds
+        this.list = {}; // sounds of the level, from the theme (event name => theme sound)
       }
 
       parse(xml) {
-        var l, len1, results, sound_name, sound_names, theme_sound;
+        var l, len1, results, sound_name, sound_names;
         // Sounds available to all levels
         sound_names = ['EndOfLevel', 'Headcrash'];
         // Only when strawberries (or equivalent) in the level
@@ -3563,24 +3563,33 @@
         results = [];
         for (l = 0, len1 = sound_names.length; l < len1; l++) {
           sound_name = sound_names[l];
-          // theme_replacements in level XML
-          if (this.level.replacements.sprites[name]) {
-            sound_name = this.level.replacements.sprites[name];
-          }
-          // get infos (file) from theme
-          theme_sound = this.assets.theme.sound_params(sound_name);
-          results.push(this.list.push(theme_sound));
+          results.push(this.list[sound_name] = this.theme_sound(sound_name));
         }
         return results;
       }
 
+      // Get infos (file) from theme. The level can replace a sound by another one
+      // of the theme (theme_replacements in level XML)
+      theme_sound(name) {
+        var new_name, sound;
+        new_name = this.level.replacements.sounds[name];
+        if (new_name) {
+          sound = this.assets.theme.sound_params(new_name);
+          if (sound) {
+            return sound;
+          }
+          console.error(`XMoto error: sound \"${new_name}\" was not found in the theme, falling back to ${name}.`);
+        }
+        return this.assets.theme.sound_params(name);
+      }
+
       load_assets() {
-        var l, len1, ref, results, sound;
+        var name, ref, results, sound;
         this.assets.sounds.push('WilhelmScream.ogg'); // custom one for eject
         ref = this.list;
         results = [];
-        for (l = 0, len1 = ref.length; l < len1; l++) {
-          sound = ref[l];
+        for (name in ref) {
+          sound = ref[name];
           results.push(this.assets.sounds.push(sound.file));
         }
         return results;
@@ -3645,6 +3654,13 @@
         fade_fraction = distance_past_screen / fade_zone_width;
         fade_fraction = this.clamp(fade_fraction, 0, 1); // force in [0...1]
         return this.db_to_linear(fade_fraction * DB_FADE_RANGE);
+      }
+
+      // Play a sound of the theme, or the one that replaces it in this level (ex. 'PickUpStrawberry')
+      play_theme_sound(name, options) {
+        var file;
+        file = this.list[name].file;
+        return Sounds.play(file.replace(/\.[^.]+$/, ''), options); // PixiJS names the sounds by file, without extension
       }
 
       static play(name, options) {
