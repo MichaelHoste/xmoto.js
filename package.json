@@ -9,7 +9,7 @@
   "devDependencies": {
     "@playwright/test": "1.61.1",
     "coffeescript": "^2.7",
-    "express": "^4.17.1",
+    "express": "^4.17.3",
     "playwright": "^1.48"
   }
 }
