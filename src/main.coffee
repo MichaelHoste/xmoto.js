@@ -119,18 +119,18 @@ $.xmoto = (level_filename, options = {}) ->
 
       level.init(renderer)
 
-      update = =>
+      update = (time) =>
         stats_fps.begin() if Constants.debug
         stats_ms.begin()  if Constants.debug
 
-        level.update()
+        level.update(time)
         renderer.render(level.stage) if !Constants.debug_physics
         window.game_loop = requestAnimationFrame(update)
 
         stats_fps.end() if Constants.debug
         stats_ms.end()  if Constants.debug
 
-      update()
+      window.game_loop = requestAnimationFrame(update)
     )
 
   initialize()

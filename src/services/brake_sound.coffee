@@ -86,7 +86,7 @@ class BrakeSound
 
     # Suspension crush
     return if moto.dead
-    time = performance.now() / 1000 # (game time, see CRUSH_COOLDOWN)
+    time = @level.time / 1000 # (game time, see CRUSH_COOLDOWN)
     for joint, i in [moto.left_prismatic_joint, moto.right_prismatic_joint]
       speed = joint.getJointSpeed()
       if speed > CRUSH_MIN && time - @last_crush[i] > CRUSH_COOLDOWN

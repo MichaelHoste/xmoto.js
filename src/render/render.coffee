@@ -173,11 +173,11 @@ Render =
   devtools: (stage, renderer) ->
     ThreeBackend.devtools?(stage, renderer)
 
-  # Frame to display for a looping animation (times in ms, delay in seconds).
+  # Frame to display for a looping animation (time in ms, delay in seconds).
   # Some theme animations have no delay (ex. MetallicaWrecker): they stay on the first frame.
-  frame_index: (now, start, delay, frames_count) ->
+  frame_index: (time, delay, frames_count) ->
     return 0 unless delay > 0
-    Math.floor((now - start) / 1000.0 / delay) % frames_count
+    Math.floor(time / 1000.0 / delay) % frames_count
 
   # { r, g, b } (0..255) => 0xRRGGBB
   color: (color) ->

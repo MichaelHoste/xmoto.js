@@ -174,7 +174,7 @@
           pitch: 0,
           dragging: false,
           last: null,
-          time: null
+          last_time: 0
         };
         canvas = this.level.renderer.canvas;
         canvas.style.cursor = 'grab';
@@ -214,10 +214,9 @@
       // pivots on it as soon as the orbit starts), and smoothly comes back once
       // the mouse button is released.
       apply_orbit() {
-        var angle, dt, factor, moto, now, scale, t, weight;
-        now = performance.now();
-        dt = this.orbit.time != null ? Math.min(0.1, (now - this.orbit.time) / 1000) : 0;
-        this.orbit.time = now;
+        var angle, dt, factor, moto, scale, t, weight;
+        dt = Math.min(0.1, (this.level.time - this.orbit.last_time) / 1000);
+        this.orbit.last_time = this.level.time;
         if (!this.orbit.dragging) {
           factor = Math.exp(-dt / ORBIT_RETURN_TIME);
           this.orbit.yaw *= factor;
@@ -1165,25 +1164,43 @@
 
   Input = class Input {
     constructor(level) {
+      this.release_keys = this.release_keys.bind(this);
+      this.keydown = this.keydown.bind(this);
+      this.keyup = this.keyup.bind(this);
       this.level = level;
       this.assets = level.assets;
-      this.up = false;
-      this.down = false;
-      this.left = false;
-      this.right = false;
-      this.space = false;
     }
 
     init() {
       this.disable_scroll();
-      return this.init_keyboard();
+      $(window).on('blur', this.release_keys); // leaving the window (or changing tab)
+      $(document).on('keydown', this.keydown);
+      return $(document).on('keyup', this.keyup);
+    }
+
+    destroy() {
+      $(window).off('blur', this.release_keys);
+      $(document).off('keydown', this.keydown);
+      return $(document).off('keyup', this.keyup);
+    }
+
+    release_keys() {
+      this.up = false;
+      this.down = false;
+      this.left = false;
+      this.right = false;
+      return this.space = false;
     }
 
     disable_scroll() {
       var keydown, keys, preventDefault;
-      // Disable up, down, left, right to scroll
-      // left: 37, up: 38, right: 39, down: 40, spacebar: 32, pageup: 33, pagedown: 34, end: 35, home: 36
-      keys = [37, 38, 39, 40, 32];
+      keys = [
+        37,
+        38,
+        39,
+        40,
+        32 // left, up, right, down, spacebar
+      ];
       preventDefault = function(e) {
         e = e || window.event;
         if (e.preventDefault) {
@@ -1205,65 +1222,63 @@
       return document.onkeydown = keydown;
     }
 
-    init_keyboard() {
-      $(document).off('keydown');
-      $(document).on('keydown', (event) => {
-        var canvas_selector, image, url;
-        switch (event.which || event.keyCode) {
-          case 38:
-            return this.up = true;
-          case 40:
-            return this.down = true;
-          case 37:
-            return this.left = true;
-          case 39:
-            return this.right = true;
-          case 32:
-            return this.space = true;
-          case 13: // enter
-            return this.level.need_to_restart = true;
-          case 70: // f
-            if (!$(':input').is(':focus')) {
-              if (!event.ctrlKey && !event.metaKey && !event.altKey) {
-                this.level.toggle_fullscreen();
-                return event.preventDefault();
-              }
+    keydown(event) {
+      var canvas_selector, image, url;
+      switch (event.which || event.keyCode) {
+        case 38:
+          return this.up = true;
+        case 40:
+          return this.down = true;
+        case 37:
+          return this.left = true;
+        case 39:
+          return this.right = true;
+        case 32:
+          return this.space = true;
+        case 13: // enter
+          return this.level.need_to_restart = true;
+        case 70: // f
+          if (!$(':input').is(':focus')) {
+            if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+              this.level.toggle_fullscreen();
+              return event.preventDefault();
             }
-            break;
-          case 69: // e
-            if (!$(':input').is(':focus')) {
-              if (!event.ctrlKey && !event.metaKey && !event.altKey) {
-                return this.level.moto.rider.eject();
-              }
+          }
+          break;
+        case 69: // e
+          if (!$(':input').is(':focus')) {
+            if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+              return this.level.moto.rider.eject();
             }
-            break;
-          case 67: // c
-            url = document.URL;
-            url = url.substr(url.length - 1) !== '/' ? `${url}/capture` : `${url}capture`;
-            canvas_selector = `${this.level.options.container} > canvas:first`;
-            image = $(canvas_selector)[0].toDataURL();
-            return $.post(url, {
-              steps: this.level.physics.steps,
-              image: image
-            }).done(function() {
-              return alert("Capture uploaded");
-            }).fail(function() {
-              return alert("Capture failed");
-            });
-        }
-      });
-      return $(document).on('keyup', (event) => {
-        switch (event.which || event.keyCode) {
-          case 38:
-            return this.up = false;
-          case 40:
-            return this.down = false;
-          case 37:
-            return this.left = false;
-          case 39:
-            return this.right = false;
-        }
-      });
+          }
+          break;
+        case 67: // c
+          url = document.URL;
+          url = url.substr(url.length - 1) !== '/' ? `${url}/capture` : `${url}capture`;
+          canvas_selector = `${this.level.options.container} > canvas:first`;
+          image = $(canvas_selector)[0].toDataURL();
+          return $.post(url, {
+            steps: this.level.physics.steps,
+            image: image
+          }).done(function() {
+            return alert("Capture uploaded");
+          }).fail(function() {
+            return alert("Capture failed");
+          });
+      }
+    }
+
+    keyup(event) {
+      switch (event.which || event.keyCode) {
+        case 38:
+          return this.up = false;
+        case 40:
+          return this.down = false;
+        case 37:
+          return this.left = false;
+        case 39:
+          return this.right = false;
+      }
     }
 
   };
@@ -1276,6 +1291,7 @@
         this.renderer = renderer;
         this.options = options;
         this.window_zoom = 1; // zoom of the level relative to the window (full screen: see set_scale)
+        this.time = 0; // ms since the first frame of the level, clock for the game
         window.level = this; // to get access through console
         this.show_loading();
         // Context
@@ -1381,8 +1397,13 @@
         return this.init_timer();
       }
 
-      update() {
+      // frame_time: given by requestAnimationFrame
+      update(frame_time) {
         var live_player, live_replay;
+        if (this.first_frame_time == null) {
+          this.first_frame_time = frame_time;
+        }
+        this.time = frame_time - this.first_frame_time;
         this.physics.update();
         live_player = this.options.playable && !this.moto.dead;
         live_replay = !this.options.playable && !this.ghosts.player.moto.dead;
@@ -1429,12 +1450,12 @@
       }
 
       init_timer() {
-        return this.start_time = performance.now(); // in ms
+        return this.start_time = this.time; // in ms
       }
 
       update_timer() {
         var cents, elapsed, minutes, new_time, seconds, text;
-        new_time = performance.now() - this.start_time;
+        new_time = this.time - this.start_time;
         elapsed = Math.floor(new_time / 10);
         minutes = Math.floor(elapsed / 6000);
         seconds = Math.floor(elapsed / 100) % 60;
@@ -1476,7 +1497,8 @@
       // Level replaced by another one (the renderer is released by $.xmoto)
       destroy() {
         this.destroyed = true;
-        return this.sounds.destroy();
+        this.sounds.destroy();
+        return this.input.destroy();
       }
 
       restart() {
@@ -1899,14 +1921,14 @@
           return;
         }
         level.init(renderer);
-        update = () => {
+        update = (time) => {
           if (Constants.debug) {
             stats_fps.begin();
           }
           if (Constants.debug) {
             stats_ms.begin();
           }
-          level.update();
+          level.update(time);
           if (!Constants.debug_physics) {
             renderer.render(level.stage);
           }
@@ -1918,7 +1940,7 @@
             return stats_ms.end();
           }
         };
-        return update();
+        return window.game_loop = requestAnimationFrame(update);
       });
     };
     return initialize();
@@ -1945,7 +1967,7 @@
       }
 
       init() {
-        this.last_step_ms = performance.now();
+        this.last_step_ms = this.level.time;
         this.steps = 0;
         return this.step_ms = 1000 / STEPS_PER_SEC; // Time in ms of a single step
       }
@@ -1983,7 +2005,7 @@
 
       update() {
         var delta_ms;
-        while (performance.now() - this.last_step_ms > this.step_ms) {
+        while (this.level.time - this.last_step_ms > this.step_ms) {
           this.steps += 1;
           this.last_step_ms += this.step_ms;
           this.level.moto.move();
@@ -2003,7 +2025,7 @@
         }
         // For Gaffer's fixed timestep: leftover time not yet consumed by a full
         // physics step (0.0 <= alpha < 1.0), see position/angle
-        delta_ms = performance.now() - this.last_step_ms;
+        delta_ms = this.level.time - this.last_step_ms;
         return this.alpha = Math.max(0, Math.min(1, delta_ms / this.step_ms));
       }
 
@@ -2518,17 +2540,12 @@
       }
 
       init_graphics() {
-        var block, l, len1, now, ref, results;
-        now = performance.now();
+        var block, l, len1, ref, results;
         ref = this.blocks;
         results = [];
         for (l = 0, len1 = ref.length; l < len1; l++) {
           block = ref[l];
           block.aabb = this.compute_aabb(block);
-          if (block.frames_count) {
-            block.current_frame = 0;
-            block.animation_start = now;
-          }
           block.graphics = this.build_mesh(block);
           block.graphics.set_label(block.id);
           results.push(this.level.layers.layer_for_block(block).add(block.graphics));
@@ -2834,9 +2851,8 @@
       }
 
       update() {
-        var block, i1, l, len1, len2, len3, now, ref, ref1, ref2, ref3, ref4, u, walls;
+        var block, i1, l, len1, len2, len3, ref, ref1, ref2, ref3, ref4, u, walls;
         if (!Constants.debug_physics) {
-          now = performance.now();
           ref = this.blocks;
           for (l = 0, len1 = ref.length; l < len1; l++) {
             block = ref[l];
@@ -2848,7 +2864,7 @@
             }
             block.edges.update();
             if (block.frames_count && block.graphics.is_visible()) {
-              this.update_animation(block, now);
+              this.update_animation(block);
               ref4 = (ref3 = block.walls) != null ? ref3 : [];
               for (i1 = 0, len3 = ref4.length; i1 < len3; i1++) {
                 walls = ref4[i1];
@@ -2864,8 +2880,8 @@
         }
       }
 
-      update_animation(block, now) {
-        return block.graphics.set_frame(Render.frame_index(now, block.animation_start, block.delay, block.frames_count));
+      update_animation(block) {
+        return block.graphics.set_frame(Render.frame_index(this.level.time, block.delay, block.frames_count));
       }
 
       draw_debug_culling() {
@@ -3581,7 +3597,6 @@
             }
             return results;
           }).call(this);
-          entity.animation_start = performance.now();
         } else if (entity.file) {
           images = [this.assets.get(entity.file)];
         }
@@ -3614,9 +3629,8 @@
       }
 
       update() {
-        var delay, entity, l, len1, now, ref, visible;
+        var delay, entity, l, len1, ref, visible;
         if (!Constants.debug_physics) {
-          now = performance.now();
           ref = this.list;
           for (l = 0, len1 = ref.length; l < len1; l++) {
             entity = ref[l];
@@ -3625,7 +3639,7 @@
               entity.graphics.set_visible(visible);
               if (visible && entity.frames_count) {
                 delay = entity.delay / ANIMATION_SPEED_FACTOR;
-                entity.graphics.set_frame(Render.frame_index(now, entity.animation_start, delay, entity.frames_count));
+                entity.graphics.set_frame(Render.frame_index(this.level.time, delay, entity.frames_count));
               }
             }
           }
@@ -4272,9 +4286,6 @@
         }
         return results;
       }).call(this);
-      if (this.frames_count) {
-        this.animation_start = performance.now();
-      }
       ref = this.walls;
       results = [];
       for (l = 0, len1 = ref.length; l < len1; l++) {
@@ -4364,8 +4375,7 @@
     }
 
     update() {
-      var l, len1, len2, now, ref, ref1, ref2, sides, u, wall;
-      now = performance.now();
+      var l, len1, len2, ref, ref1, ref2, sides, u, wall;
       if (!Constants.debug_physics) {
         ref = this.walls;
         for (l = 0, len1 = ref.length; l < len1; l++) {
@@ -4376,7 +4386,7 @@
             sides = ref2[u];
             sides.set_visible(wall.graphic.is_visible());
           }
-          this.update_animation(wall, now);
+          this.update_animation(wall);
         }
       }
       if (Constants.debug_culling) {
@@ -4384,10 +4394,10 @@
       }
     }
 
-    update_animation(wall, now) {
+    update_animation(wall) {
       var l, len1, ref, ref1, results, sides;
       if (wall.graphic.is_visible() && this.frames_count) {
-        wall.graphic.set_frame(Render.frame_index(now, this.animation_start, this.delay, this.frames_count));
+        wall.graphic.set_frame(Render.frame_index(this.level.time, this.delay, this.frames_count));
         ref1 = (ref = wall.sides) != null ? ref : [];
         results = [];
         for (l = 0, len1 = ref1.length; l < len1; l++) {
@@ -4683,15 +4693,13 @@
           tile_size: null, // (see update_layer)
           texture_width: images[0].width,
           frames_count: frames_count,
-          delay: delay,
-          animation_start: performance.now()
+          delay: delay
         };
       }
 
       update() {
-        var ctx, now;
+        var ctx;
         ctx = this.level.debug_ctx;
-        now = performance.now();
         if (Constants.debug_physics) {
           ctx.beginPath();
           ctx.moveTo(this.options.width, this.options.height);
@@ -4703,9 +4711,9 @@
           return ctx.fill();
         } else {
           this.update_depth();
-          this.update_sky(now);
+          this.update_sky();
           if (this.drifted) {
-            return this.update_drifting_sky(now);
+            return this.update_drifting_sky();
           }
         }
       }
@@ -4720,20 +4728,20 @@
         return this.center_group.set_position(-this.options.width / 2, -this.options.height / 2);
       }
 
-      update_sky(now) {
+      update_sky() {
         var wind_period;
         // Only skies that are drifted get the constant "wind". Classic skies just track the camera.
         wind_period = this.drifted ? Sky.SKY_WIND : void 0;
-        return this.update_layer(this.sky, now, wind_period);
+        return this.update_layer(this.sky, wind_period);
       }
 
-      update_drifting_sky(now) {
+      update_drifting_sky() {
         // Drifted skies always have the wind
-        return this.update_layer(this.drift, now, Sky.DRIFT_WIND);
+        return this.update_layer(this.drift, Sky.DRIFT_WIND);
       }
 
       // wind_period: seconds to scroll one texture tile (undefined = no wind)
-      update_layer(layer, now, wind_period) {
+      update_layer(layer, wind_period) {
         var margin, parallax, target, tile_px, wind;
         // Screen + margin on each side, so that a rotated camera never sees the borders
         // (screen size changes when going in/out fullscreen)
@@ -4749,12 +4757,12 @@
         }
         target = this.level.camera.target();
         parallax = this.offset * tile_px * Sky.FOV_COMPENSATION; // camera parallax factor
-        wind = wind_period ? now / 1000.0 * tile_px / wind_period : 0;
+        wind = wind_period ? this.level.time / 1000.0 * tile_px / wind_period : 0;
         // camera position + parallax + wind (right → left).
         // Tiles start at the top-left corner, moved by the margin: shift them back.
         layer.graphics.set_tile_offset(-target.x * parallax - wind + margin, -target.y * parallax - margin);
         if (layer.frames_count) {
-          return layer.graphics.set_frame(Render.frame_index(now, layer.animation_start, layer.delay, layer.frames_count));
+          return layer.graphics.set_frame(Render.frame_index(this.level.time, layer.delay, layer.frames_count));
         }
       }
 
@@ -5980,7 +5988,7 @@
           0 // particles to throw per braking wheel (fractional)
         ];
         this.colors = new Map(); // block => dust color
-        this.time = null;
+        this.last_time = 0; // level.time of the last frame
       }
 
       init() {
@@ -6016,13 +6024,12 @@
       }
 
       update() {
-        var dt, now;
+        var dt;
         if (!this.graphics) {
           return;
         }
-        now = performance.now();
-        dt = this.time != null ? Math.min(0.05, (now - this.time) / 1000) : 0;
-        this.time = now;
+        dt = Math.min(0.05, (this.level.time - this.last_time) / 1000);
+        this.last_time = this.level.time;
         this.emit(dt);
         this.move(dt);
         return this.graphics.set_particles(this.list);
@@ -6281,7 +6288,7 @@
           0,
           0 // sparks to throw per part (fractional)
         ];
-        this.time = null;
+        this.last_time = 0; // level.time of the last frame
       }
 
       init() {
@@ -6331,13 +6338,12 @@
       }
 
       update() {
-        var dt, i, l, len1, moto, now, part, ref;
+        var dt, i, l, len1, moto, part, ref;
         if (!this.graphics) {
           return;
         }
-        now = performance.now();
-        dt = this.time != null ? Math.min(0.05, (now - this.time) / 1000) : 0;
-        this.time = now;
+        dt = Math.min(0.05, (this.level.time - this.last_time) / 1000);
+        this.last_time = this.level.time;
         moto = this.level.moto;
         ref = [moto.body, moto.left_axle, moto.right_axle];
         // (metal parts)
@@ -6956,7 +6962,7 @@
       constructor(level) {
         this.level = level;
         this.groups = [];
-        this.time = null;
+        this.last_time = 0; // level.time of the last frame
       }
 
       init() {
@@ -7071,14 +7077,13 @@
       }
 
       update() {
-        var cycle, dt, group, l, len1, len2, now, p, progress, ref, ref1, results, shown, t, u, view;
+        var cycle, dt, group, l, len1, len2, p, progress, ref, ref1, results, shown, t, u, view;
         if (!this.groups.length) {
           return;
         }
-        now = performance.now();
-        dt = this.time != null ? Math.min(0.05, (now - this.time) / 1000) : 0;
-        this.time = now;
-        t = now / 1000;
+        dt = Math.min(0.05, (this.level.time - this.last_time) / 1000);
+        this.last_time = this.level.time;
+        t = this.level.time / 1000;
         view = this.view();
         ref = this.groups;
         results = [];
@@ -7826,13 +7831,13 @@
     devtools: function(stage, renderer) {
       return typeof ThreeBackend.devtools === "function" ? ThreeBackend.devtools(stage, renderer) : void 0;
     },
-    // Frame to display for a looping animation (times in ms, delay in seconds).
+    // Frame to display for a looping animation (time in ms, delay in seconds).
     // Some theme animations have no delay (ex. MetallicaWrecker): they stay on the first frame.
-    frame_index: function(now, start, delay, frames_count) {
+    frame_index: function(time, delay, frames_count) {
       if (!(delay > 0)) {
         return 0;
       }
-      return Math.floor((now - start) / 1000.0 / delay) % frames_count;
+      return Math.floor(time / 1000.0 / delay) % frames_count;
     },
     // { r, g, b } (0..255) => 0xRRGGBB
     color: function(color) {
@@ -10121,7 +10126,7 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
         if (moto.dead) {
           return;
         }
-        time = performance.now() / 1000; // (game time, see CRUSH_COOLDOWN)
+        time = this.level.time / 1000; // (game time, see CRUSH_COOLDOWN)
         ref1 = [moto.left_prismatic_joint, moto.right_prismatic_joint];
         results = [];
         for (i = u = 0, len2 = ref1.length; u < len2; i = ++u) {

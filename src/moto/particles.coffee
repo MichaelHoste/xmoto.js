@@ -29,12 +29,12 @@ class Particles
   GROUND    = 0.2         # share of the ground color in the dust
 
   constructor: (level) ->
-    @level  = level
-    @list   = []
-    @spawn  = 0         # particles to throw (fractional)
-    @skids  = [0, 0]    # particles to throw per braking wheel (fractional)
-    @colors = new Map() # block => dust color
-    @time   = null
+    @level     = level
+    @list      = []
+    @spawn     = 0         # particles to throw (fractional)
+    @skids     = [0, 0]    # particles to throw per braking wheel (fractional)
+    @colors    = new Map() # block => dust color
+    @last_time = 0         # level.time of the last frame
 
   init: ->
     return unless Constants.dust > 0 && @level.options.playable
@@ -63,9 +63,8 @@ class Particles
   update: ->
     return unless @graphics
 
-    now   = performance.now()
-    dt    = if @time? then Math.min(0.05, (now - @time) / 1000) else 0
-    @time = now
+    dt         = Math.min(0.05, (@level.time - @last_time) / 1000)
+    @last_time = @level.time
 
     @emit(dt)
     @move(dt)
@@ -216,10 +215,10 @@ class Sparks
   COLD      = { r: 0.9, g: 0.2,  b: 0.05 } # / ...at the end
 
   constructor: (level) ->
-    @level  = level
-    @list   = []
-    @spawns = [0, 0, 0] # sparks to throw per part (fractional)
-    @time   = null
+    @level     = level
+    @list      = []
+    @spawns    = [0, 0, 0] # sparks to throw per part (fractional)
+    @last_time = 0         # level.time of the last frame
 
   init: ->
     return unless Constants.sparks > 0 && @level.options.playable
@@ -258,9 +257,8 @@ class Sparks
   update: ->
     return unless @graphics
 
-    now   = performance.now()
-    dt    = if @time? then Math.min(0.05, (now - @time) / 1000) else 0
-    @time = now
+    dt         = Math.min(0.05, (@level.time - @last_time) / 1000)
+    @last_time = @level.time
 
     moto = @level.moto
     @scrape(part, i, dt) for part, i in [moto.body, moto.left_axle, moto.right_axle] # (metal parts)
@@ -607,9 +605,9 @@ class Motes
   SKY     = 0.5           # share of the hue of the sky in their color (the rest is white)
 
   constructor: (level) ->
-    @level  = level
-    @groups = []
-    @time   = null
+    @level     = level
+    @groups    = []
+    @last_time = 0 # level.time of the last frame
 
   init: ->
     return unless Constants.air > 0 && @level.options.air != false
@@ -681,11 +679,10 @@ class Motes
   update: ->
     return unless @groups.length
 
-    now   = performance.now()
-    dt    = if @time? then Math.min(0.05, (now - @time) / 1000) else 0
-    @time = now
-    t     = now / 1000
-    view  = @view()
+    dt         = Math.min(0.05, (@level.time - @last_time) / 1000)
+    @last_time = @level.time
+    t          = @level.time / 1000
+    view       = @view()
 
     for group in @groups
       @spawn(group) unless group.list.length

@@ -117,14 +117,8 @@ class Blocks
         })
 
   init_graphics: ->
-    now = performance.now()
-
     for block in @blocks
       block.aabb = @compute_aabb(block)
-
-      if block.frames_count
-        block.current_frame   = 0
-        block.animation_start = now
 
       block.graphics = @build_mesh(block)
       block.graphics.set_label(block.id)
@@ -298,22 +292,20 @@ class Blocks
 
   update: ->
     if !Constants.debug_physics
-      now = performance.now()
-
       for block in @blocks
         block.graphics.set_visible(@visible(block))
         walls.set_visible(block.graphics.is_visible()) for walls in block.walls ? []
         block.edges.update()
 
         if block.frames_count && block.graphics.is_visible()
-          @update_animation(block, now)
+          @update_animation(block)
           walls.set_frame(block.graphics.frame) for walls in block.walls ? [] when walls.textures.length > 1
 
     if Constants.debug_culling
       @draw_debug_culling()
 
-  update_animation: (block, now) ->
-    block.graphics.set_frame(Render.frame_index(now, block.animation_start, block.delay, block.frames_count))
+  update_animation: (block) ->
+    block.graphics.set_frame(Render.frame_index(@level.time, block.delay, block.frames_count))
 
   draw_debug_culling: ->
     culling_debugs = Object.values(@culling_debug_graphics)

@@ -159,11 +159,9 @@ class Sky
     texture_width:   images[0].width
     frames_count:    frames_count
     delay:           delay
-    animation_start: performance.now()
 
   update: ->
     ctx = @level.debug_ctx
-    now = performance.now()
 
     if Constants.debug_physics
       ctx.beginPath()
@@ -177,8 +175,8 @@ class Sky
       ctx.fill()
     else
       @update_depth()
-      @update_sky(now)
-      @update_drifting_sky(now) if @drifted
+      @update_sky()
+      @update_drifting_sky() if @drifted
 
   # Deepest layer of the level (no-op in flat rendering)
   update_depth: ->
@@ -189,17 +187,17 @@ class Sky
     @depth_group.set_depth(depth.z)
     @center_group.set_position(-@options.width / 2, -@options.height / 2)
 
-  update_sky: (now) ->
+  update_sky: ->
     # Only skies that are drifted get the constant "wind". Classic skies just track the camera.
     wind_period = if @drifted then Sky.SKY_WIND else undefined
-    @update_layer(@sky, now, wind_period)
+    @update_layer(@sky, wind_period)
 
-  update_drifting_sky: (now) ->
+  update_drifting_sky: ->
     # Drifted skies always have the wind
-    @update_layer(@drift, now, Sky.DRIFT_WIND)
+    @update_layer(@drift, Sky.DRIFT_WIND)
 
   # wind_period: seconds to scroll one texture tile (undefined = no wind)
-  update_layer: (layer, now, wind_period) ->
+  update_layer: (layer, wind_period) ->
     # Screen + margin on each side, so that a rotated camera never sees the borders
     # (screen size changes when going in/out fullscreen)
     margin = @level.camera.screen_margin(@depth)
@@ -215,14 +213,14 @@ class Sky
 
     target   = @level.camera.target()
     parallax = @offset * tile_px * Sky.FOV_COMPENSATION  # camera parallax factor
-    wind     = if wind_period then now / 1000.0 * tile_px / wind_period else 0
+    wind     = if wind_period then @level.time / 1000.0 * tile_px / wind_period else 0
 
     # camera position + parallax + wind (right → left).
     # Tiles start at the top-left corner, moved by the margin: shift them back.
     layer.graphics.set_tile_offset(-target.x * parallax - wind + margin, -target.y * parallax - margin)
 
     if layer.frames_count
-      layer.graphics.set_frame(Render.frame_index(now, layer.animation_start, layer.delay, layer.frames_count))
+      layer.graphics.set_frame(Render.frame_index(@level.time, layer.delay, layer.frames_count))
 
   texture_names: (texture_params) ->
     for frame_i in [0..texture_params.frames_count - 1]

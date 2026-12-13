@@ -162,7 +162,6 @@ class Entities
   init_sprite: (entity, container) ->
     if entity.frames_count
       images = (@assets.get(@frame_name(entity, i)) for i in [0..entity.frames_count - 1])
-      entity.animation_start = performance.now()
     else if entity.file
       images = [@assets.get(entity.file)]
 
@@ -191,8 +190,6 @@ class Entities
 
   update: ->
     if !Constants.debug_physics
-      now = performance.now()
-
       for entity in @list
         if entity.graphics
           visible = @visible(entity)
@@ -200,7 +197,7 @@ class Entities
 
           if visible && entity.frames_count
             delay = entity.delay / ANIMATION_SPEED_FACTOR
-            entity.graphics.set_frame(Render.frame_index(now, entity.animation_start, delay, entity.frames_count))
+            entity.graphics.set_frame(Render.frame_index(@level.time, delay, entity.frames_count))
 
     if Constants.debug_culling
       @draw_debug_culling()

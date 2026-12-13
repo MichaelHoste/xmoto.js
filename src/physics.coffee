@@ -44,7 +44,7 @@ class Physics
     @physics_drawing_service = new PhysicsDrawingService(@level.debug_ctx, @world)
 
   init: ->
-    @last_step_ms = performance.now()
+    @last_step_ms = @level.time
     @steps        = 0
     @step_ms      = 1000 / STEPS_PER_SEC # Time in ms of a single step
 
@@ -77,7 +77,7 @@ class Physics
       @level.ghosts.player.init()
 
   update: ->
-    while performance.now() - @last_step_ms > @step_ms
+    while @level.time - @last_step_ms > @step_ms
       @steps        += 1
       @last_step_ms += @step_ms
 
@@ -99,7 +99,7 @@ class Physics
 
     # For Gaffer's fixed timestep: leftover time not yet consumed by a full
     # physics step (0.0 <= alpha < 1.0), see position/angle
-    delta_ms = performance.now() - @last_step_ms
+    delta_ms = @level.time - @last_step_ms
     @alpha   = Math.max(0, Math.min(1, delta_ms / @step_ms))
 
   # Smooth drawing between physics steps (100 steps/s, any screen refresh

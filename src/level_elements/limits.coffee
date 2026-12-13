@@ -89,9 +89,6 @@ class Limits
   init_graphics: ->
     images = (@assets.get(name) for name in @texture_names)
 
-    if @frames_count
-      @animation_start = performance.now()
-
     for wall in @walls
       # Four corners: TL, TR, BR, BL.
       corners = [
@@ -151,20 +148,18 @@ class Limits
       @level.layers.translate_layer.add(@culling_debug)
 
   update: ->
-    now = performance.now()
-
     if !Constants.debug_physics
       for wall in @walls
         wall.graphic.set_visible(@visible(wall))
         sides.set_visible(wall.graphic.is_visible()) for sides in wall.sides ? []
-        @update_animation(wall, now)
+        @update_animation(wall)
 
     if Constants.debug_culling
       @draw_debug_culling()
 
-  update_animation: (wall, now) ->
+  update_animation: (wall) ->
     if wall.graphic.is_visible() && @frames_count
-      wall.graphic.set_frame(Render.frame_index(now, @animation_start, @delay, @frames_count))
+      wall.graphic.set_frame(Render.frame_index(@level.time, @delay, @frames_count))
       sides.set_frame(wall.graphic.frame) for sides in wall.sides ? []
 
   draw_debug_culling: ->

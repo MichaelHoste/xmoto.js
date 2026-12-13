@@ -144,7 +144,7 @@ class Camera
   # MOUSE ORBIT
 
   init_orbit: ->
-    @orbit  = { yaw: 0, pitch: 0, dragging: false, last: null, time: null }
+    @orbit  = { yaw: 0, pitch: 0, dragging: false, last: null, last_time: 0 }
     canvas  = @level.renderer.canvas
     canvas.style.cursor = 'grab'
 
@@ -175,9 +175,8 @@ class Camera
   # pivots on it as soon as the orbit starts), and smoothly comes back once
   # the mouse button is released.
   apply_orbit: ->
-    now   = performance.now()
-    dt    = if @orbit.time? then Math.min(0.1, (now - @orbit.time) / 1000) else 0
-    @orbit.time = now
+    dt               = Math.min(0.1, (@level.time - @orbit.last_time) / 1000)
+    @orbit.last_time = @level.time
 
     unless @orbit.dragging
       factor        = Math.exp(-dt / ORBIT_RETURN_TIME)
