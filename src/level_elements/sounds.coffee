@@ -10,7 +10,7 @@ class Sounds
 
     @engine = new EngineSound(level)
     @brakes = new BrakeSound(level)
-    @list   = [] # list of loaded sounds
+    @list   = {} # sounds of the level, from the theme (event name => theme sound)
 
   parse: (xml) ->
     # Sounds available to all levels
@@ -25,19 +25,24 @@ class Sounds
       sound_names.push('Checkpoint')
 
     for sound_name in sound_names
-      # theme_replacements in level XML
-      if @level.replacements.sprites[name]
-        sound_name = @level.replacements.sprites[name]
+      @list[sound_name] = @theme_sound(sound_name)
 
-      # get infos (file) from theme
-      theme_sound = @assets.theme.sound_params(sound_name)
+  # Get infos (file) from theme. The level can replace a sound by another one
+  # of the theme (theme_replacements in level XML)
+  theme_sound: (name) ->
+    new_name = @level.replacements.sounds[name]
 
-      @list.push(theme_sound)
+    if new_name
+      sound = @assets.theme.sound_params(new_name)
+      return sound if sound
+      console.error("XMoto error: sound \"#{new_name}\" was not found in the theme, falling back to #{name}.")
+
+    @assets.theme.sound_params(name)
 
   load_assets: ->
     @assets.sounds.push('WilhelmScream.ogg') # custom one for eject
 
-    for sound in @list
+    for name, sound of @list
       @assets.sounds.push(sound.file)
 
   init: ->
@@ -97,6 +102,11 @@ class Sounds
     fade_fraction = @clamp(fade_fraction, 0, 1) # force in [0...1]
 
     @db_to_linear(fade_fraction * DB_FADE_RANGE)
+
+  # Play a sound of the theme, or the one that replaces it in this level (ex. 'PickUpStrawberry')
+  play_theme_sound: (name, options) ->
+    file = @list[name].file
+    Sounds.play(file.replace(/\.[^.]+$/, ''), options) # sounds are named by file, without extension (cf. Assets.load_sound)
 
   @play: (name, options) ->
     no_volume = options.volume? && options.volume == 0

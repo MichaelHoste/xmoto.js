@@ -28,7 +28,7 @@ class Listeners
           entity = strawberry.getBody().getUserData().entity
           if entity.display
             entity.display = false
-            Sounds.play('PickUpStrawberry', moto.sound_options())
+            @level.sounds.play_theme_sound('PickUpStrawberry', moto.sound_options())
 
         # End of level
         else if Listeners.does_contact_moto_rider(a, b, 'end_of_level') and not @level.need_to_restart
@@ -89,7 +89,7 @@ class Listeners
     velocity: { x: velocity.x, y: velocity.y }
 
   trigger_ends_and_restart: (moto) ->
-    Sounds.play('EndOfLevel', moto.sound_options())
+    @level.sounds.play_theme_sound('EndOfLevel', moto.sound_options())
 
     if moto.ghost
       moto.dead = true
@@ -111,6 +111,6 @@ class Listeners
       #@level.moto.left_axle.GetFixtureList().SetSensor(false)
       #@level.moto.right_axle.GetFixtureList().SetSensor(false)
 
-      Sounds.play('Headcrash', moto.sound_options())
+      @level.sounds.play_theme_sound('Headcrash', moto.sound_options())
 
       moto.crash(impact)
