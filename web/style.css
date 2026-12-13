@@ -149,6 +149,7 @@ body {
 
 #level-name {
   opacity: 0.0;
+  pointer-events: none; /* the mouse goes through it, to the game */
 }
 
 #level-name.fade-out {
@@ -161,7 +162,6 @@ body {
   }
   100% {
     opacity: 0;
-    visibility: hidden; /* prevents it from blocking clicks after fading */
   }
 }
 
