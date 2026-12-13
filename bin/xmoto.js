@@ -1698,7 +1698,7 @@
             entity = strawberry.getBody().getUserData().entity;
             if (entity.display) {
               entity.display = false;
-              return this.level.sounds.play_theme_sound('PickUpStrawberry', moto.sound_options());
+              return this.level.sounds.play('PickUpStrawberry', entity.position);
             }
           // End of level
           } else if (Listeners.does_contact_moto_rider(a, b, 'end_of_level') && !this.level.need_to_restart) {
@@ -1708,7 +1708,8 @@
               } else {
                 moto = a.name === 'moto' ? a.moto : b.moto;
               }
-              return this.trigger_ends_and_restart(moto);
+              entity = a.name === 'end_of_level' ? a.entity : b.entity;
+              return this.trigger_ends_and_restart(moto, entity);
             }
           // Fall of rider
           } else if (Constants.hooking === false && Listeners.does_contact(a, b, 'rider', 'ground') && a.part !== 'lower_leg' && b.part !== 'lower_leg') {
@@ -1771,8 +1772,8 @@
       };
     }
 
-    trigger_ends_and_restart(moto) {
-      this.level.sounds.play_theme_sound('EndOfLevel', moto.sound_options());
+    trigger_ends_and_restart(moto, entity) {
+      this.level.sounds.play('EndOfLevel', entity.position);
       if (moto.ghost) {
         return moto.dead = true;
       } else {
@@ -1793,7 +1794,7 @@
         //@level.moto.body.GetFixtureList().SetSensor(false)
         //@level.moto.left_axle.GetFixtureList().SetSensor(false)
         //@level.moto.right_axle.GetFixtureList().SetSensor(false)
-        this.level.sounds.play_theme_sound('Headcrash', moto.sound_options());
+        this.level.sounds.play('Headcrash', moto.rider.torso.getPosition());
         return moto.crash(impact);
       }
     }
@@ -4810,7 +4811,7 @@
   }).call(this);
 
   Sounds = (function() {
-    var DB_FADE_RANGE, DB_TO_LINEAR, MAX_AUDIBLE_PAN;
+    var DB_FADE_RANGE, DB_TO_LINEAR, SILENT_AT;
 
     class Sounds {
       constructor(level) {
@@ -4818,52 +4819,54 @@
         this.assets = level.assets;
         this.engine = new EngineSound(level);
         this.brakes = new BrakeSound(level);
-        this.list = {}; // sounds of the level, from the theme (event name => theme sound)
+        this.files = {}; // sounds of the level (name => file)
       }
 
       parse(xml) {
-        var l, len1, results, sound_name, sound_names;
+        var l, len1, name, names, results;
+        this.files['WilhelmScream'] = 'WilhelmScream.ogg'; // custom one for eject (not in the theme)
+        
         // Sounds available to all levels
-        sound_names = ['EndOfLevel', 'Headcrash'];
+        names = ['EndOfLevel', 'Headcrash'];
         // Only when strawberries (or equivalent) in the level
         if ($(xml).find('entity[typeid="Strawberry"]').length) {
-          sound_names.push('PickUpStrawberry');
+          names.push('PickUpStrawberry');
         }
         // Only when checkpoint in the level
         if ($(xml).find('entity[typeid="Checkpoint"]').length) {
-          sound_names.push('Checkpoint');
+          names.push('Checkpoint');
         }
         results = [];
-        for (l = 0, len1 = sound_names.length; l < len1; l++) {
-          sound_name = sound_names[l];
-          results.push(this.list[sound_name] = this.theme_sound(sound_name));
+        for (l = 0, len1 = names.length; l < len1; l++) {
+          name = names[l];
+          results.push(this.files[name] = this.theme_file(name));
         }
         return results;
       }
 
-      // Get infos (file) from theme. The level can replace a sound by another one
+      // File of a sound in the theme. The level can replace a sound by another one
       // of the theme (theme_replacements in level XML)
-      theme_sound(name) {
-        var new_name, sound;
+      theme_file(name) {
+        var new_name, theme;
+        theme = this.assets.theme;
         new_name = this.level.replacements.sounds[name];
-        if (new_name) {
-          sound = this.assets.theme.sound_params(new_name);
-          if (sound) {
-            return sound;
-          }
+        if (!new_name) {
+          return theme.sound_params(name).file;
+        } else if (theme.sound_params(new_name)) {
+          return theme.sound_params(new_name).file;
+        } else {
           console.error(`XMoto error: sound \"${new_name}\" was not found in the theme, falling back to ${name}.`);
+          return theme.sound_params(name).file;
         }
-        return this.assets.theme.sound_params(name);
       }
 
       load_assets() {
-        var name, ref, results, sound;
-        this.assets.sounds.push('WilhelmScream.ogg'); // custom one for eject
-        ref = this.list;
+        var file, name, ref, results;
+        ref = this.files;
         results = [];
         for (name in ref) {
-          sound = ref[name];
-          results.push(this.assets.sounds.push(sound.file));
+          file = ref[name];
+          results.push(this.assets.sounds.push(file));
         }
         return results;
       }
@@ -4895,66 +4898,46 @@
         return this.engine.update(rpm_norm, throttle);
       }
 
-      // Relative "pan" value for the position relative to the screen
+      // Play a sound where it happens in the level: play('PickUpStrawberry', entity.position)
+      play(name, position) {
+        var x;
+        x = this.screen_x(position);
+        return SoundPlayer.play(this.files[name], {
+          pan: Math.max(-1, Math.min(1, x)), // 100% left on the left border of the screen and beyond, same on the right
+          volume: this.volume(x)
+        });
+      }
+
+      // Horizontal position relative to the screen
       //         -----------
       //         |         |
       //         |         |
       //         -----------
-      //  <1    -1 ....... 1    >=1
-      audio_pan(position) {
-        var camera, center, half_w;
+      //  <-1   -1 .. 0 .. 1    >1
+      screen_x(position) {
+        var camera;
         camera = this.level.camera;
-        center = camera.target().x;
-        half_w = this.level.options.width / 2;
-        return (position.x - center) * camera.scale.x / half_w;
+        return (position.x - camera.target().x) * camera.scale.x / (this.level.options.width / 2);
       }
 
-      clamp(value, min, max) {
-        return Math.max(min, Math.min(max, value));
-      }
-
-      db_to_linear(db) {
-        return Math.pow(10, -db / DB_TO_LINEAR);
-      }
-
-      pan(position) {
-        var pan;
-        pan = this.audio_pan(position);
-        return this.clamp(pan, -1, 1); // force in [-1...1] => 100% left on left screen border and above
-      }
-
-      //                   => 100% right on right screen border and above
-      volume(position) {
-        var distance_past_screen, fade_fraction, fade_zone_width, pan;
-        pan = this.audio_pan(position);
-        distance_past_screen = Math.max(0, Math.abs(pan) - 1); // Sounds on the screen (|pan| <= 1) get no attenuation.
-        fade_zone_width = MAX_AUDIBLE_PAN - 1; // Attenuation distance outside the screen
-        if (distance_past_screen >= fade_zone_width) { // too far, not audible
+      // Full volume on the screen, then fades with the distance from its border
+      volume(x) {
+        var fade;
+        fade = (Math.abs(x) - 1) / (SILENT_AT - 1); // 0 = border of the screen, 1 = too far
+        if (fade <= 0) {
+          return 1;
+        }
+        if (fade >= 1) {
           return 0;
         }
-        fade_fraction = distance_past_screen / fade_zone_width;
-        fade_fraction = this.clamp(fade_fraction, 0, 1); // force in [0...1]
-        return this.db_to_linear(fade_fraction * DB_FADE_RANGE);
-      }
-
-      // Play a sound of the theme, or the one that replaces it in this level (ex. 'PickUpStrawberry')
-      play_theme_sound(name, options) {
-        var file;
-        file = this.list[name].file;
-        return Sounds.play(file.replace(/\.[^.]+$/, ''), options); // sounds are named by file, without extension (cf. Assets.load_sound)
-      }
-
-      static play(name, options) {
-        var no_volume;
-        no_volume = (options.volume != null) && options.volume === 0;
-        if (!no_volume) {
-          return SoundPlayer.play(name, options);
-        }
+        return Math.pow(10, -fade * DB_FADE_RANGE / DB_TO_LINEAR);
       }
 
     };
 
-    MAX_AUDIBLE_PAN = 6; // After 6 "half-screen" (screen pan goes from -1 to 1), sound is no more audible
+    // Sounds of the level: which file to play for each event, and how it sounds
+    // from where it happens on the screen (the files are played by SoundPlayer).
+    SILENT_AT = 6; // distance from the center of the screen where sounds are no more audible (1 = border of the screen)
 
     DB_FADE_RANGE = 60; // dB attenuation from full volume (0dB) down to silence (60dB = 0.001x volume)
 
@@ -5660,15 +5643,6 @@
         if (!this.dead) {
           return MotoFlipService.run(this);
         }
-      }
-
-      sound_options() {
-        var position;
-        position = this.rider.torso.getPosition();
-        return {
-          pan: this.level.sounds.pan(position),
-          volume: this.level.sounds.volume(position)
-        };
       }
 
       create_body() {
@@ -7466,7 +7440,7 @@
             y: 0
           });
           adjusted_force_vector.x *= this.mirror;
-          Sounds.play('WilhelmScream', this.moto.sound_options());
+          this.level.sounds.play('WilhelmScream', this.torso.getPosition());
           return this.torso.applyForce(adjusted_force_vector, this.torso.getWorldCenter());
         }
       }
@@ -10991,9 +10965,9 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
 
       // Load and decode a sound file. A missing/broken sound is logged but doesn't
       // prevent the level from loading.
-      static load(name, url) {
-        if (this.buffers[name]) {
-          return Promise.resolve(this.buffers[name]);
+      static load(file, url) {
+        if (this.buffers[file]) {
+          return Promise.resolve(this.buffers[file]);
         }
         return fetch(url).then(function(response) {
           if (!response.ok) {
@@ -11003,7 +10977,7 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
         }).then((data) => {
           return this.context().decodeAudioData(data);
         }).then((buffer) => {
-          return this.buffers[name] = buffer;
+          return this.buffers[file] = buffer;
         }).catch(function(error) {
           return console.error(`XMoto error: sound \"${url}\" could not be loaded (${error.message || error}).`);
         });
@@ -11012,10 +10986,10 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
       // options:
       //   volume: 0..1  (default 1)
       //   pan:   -1..1  (-1 = left, 1 = right, default 0)
-      static play(name, options = {}) {
+      static play(file, options = {}) {
         var buffer, ctx, gain, panner, ref, ref1, source;
-        buffer = this.buffers[name];
-        if (!(buffer && !this.muted)) {
+        buffer = this.buffers[file];
+        if (!buffer || this.muted || options.volume === 0) {
           return;
         }
         ctx = this.context();
@@ -11037,7 +11011,7 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
     // procedural engine (EngineSound).
 
     // Sound graph for each play:  buffer source -> gain (volume) -> stereo panner -> speakers
-    SoundPlayer.buffers = {}; // name => AudioBuffer (kept between levels)
+    SoundPlayer.buffers = {}; // file => AudioBuffer (kept between levels)
 
     SoundPlayer.muted = false;
 
@@ -11127,14 +11101,11 @@ void main() { gl_FragColor = texture2D(map, vUv); }`;
         });
       }
 
-      // Sounds are played by name without extension: Sounds.play('WilhelmScream')
       load_sound(item) {
-        var name;
-        name = item.id.replace(/\.[^.]+$/, '');
         this.resources[item.id] = {
           url: item.src
         };
-        return SoundPlayer.load(name, item.src);
+        return SoundPlayer.load(item.id, item.src);
       }
 
       load_image(item) {

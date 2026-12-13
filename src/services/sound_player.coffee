@@ -5,7 +5,7 @@ class SoundPlayer
   #
   # Sound graph for each play:  buffer source -> gain (volume) -> stereo panner -> speakers
 
-  @buffers: {} # name => AudioBuffer (kept between levels)
+  @buffers: {} # file => AudioBuffer (kept between levels)
   @muted:   false
 
   # Mute/unmute everything (sound effects and engine): the shared context is
@@ -34,8 +34,8 @@ class SoundPlayer
 
   # Load and decode a sound file. A missing/broken sound is logged but doesn't
   # prevent the level from loading.
-  @load: (name, url) ->
-    return Promise.resolve(@buffers[name]) if @buffers[name]
+  @load: (file, url) ->
+    return Promise.resolve(@buffers[file]) if @buffers[file]
 
     fetch(url)
       .then((response) ->
@@ -43,15 +43,15 @@ class SoundPlayer
         response.arrayBuffer()
       )
       .then((data)   => @context().decodeAudioData(data))
-      .then((buffer) => @buffers[name] = buffer)
+      .then((buffer) => @buffers[file] = buffer)
       .catch((error) -> console.error("XMoto error: sound \"#{url}\" could not be loaded (#{error.message || error})."))
 
   # options:
   #   volume: 0..1  (default 1)
   #   pan:   -1..1  (-1 = left, 1 = right, default 0)
-  @play: (name, options = {}) ->
-    buffer = @buffers[name]
-    return unless buffer && !@muted
+  @play: (file, options = {}) ->
+    buffer = @buffers[file]
+    return if !buffer || @muted || options.volume == 0
 
     ctx = @context()
 

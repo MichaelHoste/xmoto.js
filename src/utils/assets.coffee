@@ -58,12 +58,10 @@ class Assets
 
     Promise.all(promises).then( -> callback())
 
-  # Sounds are played by name without extension: Sounds.play('WilhelmScream')
   load_sound: (item) ->
-    name = item.id.replace(/\.[^.]+$/, '')
     @resources[item.id] = { url: item.src }
 
-    SoundPlayer.load(name, item.src)
+    SoundPlayer.load(item.id, item.src)
 
   load_image: (item) ->
     Assets.images[item.src] ?= do ->
