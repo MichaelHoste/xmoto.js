@@ -216,7 +216,6 @@ Please visit his personal website for other cool projects: https://jamesfator.co
 
 ## TODO
 
-* Adjust the camera a bit (player more on the borders of the camera, less zoom)
 * Improve moto sound (less high-piteched?)
 * Adjust Y position for stereo/volume? Needed?
 * Add grip (blocks)
@@ -228,21 +227,18 @@ Please visit his personal website for other cool projects: https://jamesfator.co
   * http://wiki.xmoto.tuxfamily.org/index.php?title=Notes_on_Checkpoints
 * Shouldn't `assets.get_url(texture_name)` be `assets.get_url(texture_file)`?
 * Attach texture_params directly to blocks, entities etc? Instead of adding the params one by one?
-  => performance.now(), Date.now() or Ticker? (see PR)
   * http://wiki.xmoto.tuxfamily.org/index.php?title=Others_tips_to_make_levels
 * Create selector of levels by name
 * Should we trigger a small acceleration bump/sound/particles each time up is triggerd?
 * Make the game playable on mobile (4 buttons or device rotation or volume buttons?)
 * Good inspiration to draft Blocks in editor: https://schteppe.github.io/poly-decomp.js or https://poly-decomp-es.vercel.app/
 * This game has nice wheels physics (+sound) https://robertw.itch.io/meltdown-escape 
-* Adjust the height of the driver (less bumpy!? Height of sprite? Compare values?)
-* Create alternative box2D physics using DIV elements on screen to make the moto moves on websites.
 * Add specs for Physics methods (deduplicate etc.)
 * QR Code with mobile access:
- - for timing?
- - for complete card?
- - for inviting people?
- - for controlling with phone?
- - for other functionality?
+  * for timing?
+  * for complete card?
+  * for inviting people?
+  * for controlling with phone?
+  * for other functionality?
 
-[and other stuffs](https://github.com/MichaelHoste/xmoto.js/issues)
+[and some issues](https://github.com/MichaelHoste/xmoto.js/issues)
