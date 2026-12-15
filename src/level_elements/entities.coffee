@@ -3,10 +3,6 @@ AABB   = planck.AABB
 
 class Entities
 
-  # Animated entities play at 0.96x the theme speed (same speed as the previous
-  # PIXI.AnimatedSprite with animationSpeed = (1 / delay) / 100 * 1.6 at 60 ticks/s)
-  ANIMATION_SPEED_FACTOR = 0.96
-
   constructor: (level) ->
     @level        = level
     @assets       = level.assets
@@ -196,8 +192,7 @@ class Entities
           entity.graphics.set_visible(visible)
 
           if visible && entity.frames_count
-            delay = entity.delay / ANIMATION_SPEED_FACTOR
-            entity.graphics.set_frame(Render.frame_index(@level.time, delay, entity.frames_count))
+            entity.graphics.set_frame(Render.frame_index(@level.time, entity.delay, entity.frames_count))
 
     if Constants.debug_culling
       @draw_debug_culling()
