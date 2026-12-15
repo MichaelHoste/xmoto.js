@@ -114,8 +114,6 @@ class Blocks
         })
 
   init_graphics: ->
-    now = performance.now()
-
     for block in @blocks
       block.aabb = @compute_aabb(block)
 
@@ -128,7 +126,6 @@ class Blocks
       if block.frames_count
         block.textures        = (PIXI.Texture.from(@assets.get_url(name)) for name in block.texture_names)
         block.current_frame   = 0
-        block.animation_start = now
         texture.source.addressMode = 'repeat' for texture in block.textures
       else
         block.texture = PIXI.Texture.from(@assets.get_url(block.texture_name))
@@ -197,21 +194,19 @@ class Blocks
 
   update: ->
     if !Constants.debug_physics
-      now = performance.now()
-
       for block in @blocks
         block.graphics.visible = @visible(block)
         block.edges.update()
 
         if block.frames_count && block.graphics.visible
-          @update_animation(block, now)
+          @update_animation(block)
 
     if Constants.debug_culling
       @draw_debug_culling()
 
-  update_animation: (block, now) ->
-    elapsed = (now - block.animation_start) / 1000.0
-    frame   = Math.floor(elapsed / block.delay) % block.frames_count
+  update_animation: (block) ->
+    elapsed = @level.time / 1000.0
+    frame   = if block.delay > 0 then Math.floor(elapsed / block.delay) % block.frames_count else 0 # (some theme animations have no delay, ex. MetallicaWrecker: first frame)
 
     if frame != block.current_frame
       block.current_frame    = frame

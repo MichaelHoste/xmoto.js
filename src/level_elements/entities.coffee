@@ -3,7 +3,9 @@ AABB   = planck.AABB
 
 class Entities
 
-  ANIMATION_SPEED_FACTOR = 1.6 # To make it smoother than original
+  # Animated entities play at 0.96x the theme speed (same speed as the previous
+  # PIXI.AnimatedSprite with animationSpeed = (1 / delay) / 100 * 1.6 at 60 ticks/s)
+  ANIMATION_SPEED_FACTOR = 0.96
 
   constructor: (level) ->
     @level        = level
@@ -163,9 +165,7 @@ class Entities
       for i in [0..entity.frames_count - 1]
         textures.push(PIXI.Texture.from(@assets.get_url(@frame_name(entity, i))))
 
-      sprite = new PIXI.AnimatedSprite(textures)
-      sprite.animationSpeed = (1.0 / entity.delay) / 100 * ANIMATION_SPEED_FACTOR
-      sprite.play()
+      sprite = new PIXI.AnimatedSprite({ textures: textures, autoUpdate: false }) # frames from level.time (see update_animation)
     else if entity.file
       sprite = PIXI.Sprite.from(@assets.get_url(entity.file))
 
@@ -195,9 +195,16 @@ class Entities
       for entity in @list
         if entity.graphics
           entity.graphics.visible = @visible(entity)
+          @update_animation(entity) if entity.graphics.visible && entity.frames_count
 
     if Constants.debug_culling
       @draw_debug_culling()
+
+  update_animation: (entity) ->
+    delay = entity.delay / ANIMATION_SPEED_FACTOR
+    frame = if delay > 0 then Math.floor(@level.time / 1000.0 / delay) % entity.frames_count else 0 # (some theme animations have no delay, ex. MetallicaWrecker: first frame)
+
+    entity.graphics.currentFrame = frame if frame != entity.graphics.currentFrame
 
   draw_debug_culling: ->
     @culling_debug.clear()

@@ -3,6 +3,7 @@ class Level
   constructor: (renderer, options) ->
     @renderer = renderer
     @options  = options
+    @time     = 0 # ms since the first frame of the level, clock for the game
 
     window.level = @ # to get access through console
 
@@ -96,7 +97,11 @@ class Level
     @show_level_name()
     @init_timer()
 
-  update: ->
+  # frame_time: given by requestAnimationFrame
+  update: (frame_time) ->
+    @first_frame_time ?= frame_time
+    @time = frame_time - @first_frame_time
+
     @physics.update()
 
     live_player = @options.playable  && !@moto.dead
@@ -131,10 +136,10 @@ class Level
     selector.addClass('fade-out')
 
   init_timer: ->
-    @start_time = performance.now() # in ms
+    @start_time = @time # in ms
 
   update_timer: ->
-    new_time = performance.now() - @start_time
+    new_time = @time - @start_time
     elapsed  = Math.floor(new_time / 10)
     minutes  = Math.floor(elapsed / 6000)
     seconds  = Math.floor(elapsed / 100) % 60

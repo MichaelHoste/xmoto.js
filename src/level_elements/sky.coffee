@@ -116,7 +116,6 @@ class Sky
       @sprite.frames_count    = @sky_frames_count
       @sprite.delay           = @sky_delay
       @sprite.current_frame   = 0
-      @sprite.animation_start = performance.now()
 
     @sprite.label = "sky"
 
@@ -143,7 +142,6 @@ class Sky
       @drift_sprite.frames_count    = @drifted_sky_frames_count
       @drift_sprite.delay           = @drifted_sky_delay
       @drift_sprite.current_frame   = 0
-      @drift_sprite.animation_start = performance.now()
 
     @drift_sprite.label = "sky drift"
 
@@ -165,7 +163,6 @@ class Sky
 
   update: ->
     ctx = @level.debug_ctx
-    now = performance.now()
 
     if Constants.debug_physics
       ctx.beginPath()
@@ -178,10 +175,10 @@ class Sky
       ctx.fillStyle = "#222228"
       ctx.fill()
     else
-      @update_sky(now)
-      @update_drifting_sky(now) if @drifted
+      @update_sky()
+      @update_drifting_sky() if @drifted
 
-  update_sky: (now) ->
+  update_sky: ->
     # Only when going in/out fullscreen (avoid some internal computations)
     @sprite.width  = @options.width  if @sprite.width  != @options.width
     @sprite.height = @options.height if @sprite.height != @options.height
@@ -192,16 +189,16 @@ class Sky
 
     # Only skies that are drifted get the constant "wind". Classic skies just track the camera.
     if @drifted
-      wind = now / 1000.0 * tile_px / Sky.SKY_WIND
+      wind = @level.time / 1000.0 * tile_px / Sky.SKY_WIND
     else
       wind = 0
 
     @sprite.tilePosition.x = -target.x * parallax - wind # camera position + parallax + wind (right → left)
     @sprite.tilePosition.y =  target.y * parallax        # camera position + parallax
 
-    @update_animation(@sprite, now) if @sprite.frames_count
+    @update_animation(@sprite) if @sprite.frames_count
 
-  update_drifting_sky: (now) ->
+  update_drifting_sky: ->
     # Only when going in/out fullscreen (avoid some internal computations)
     @drift_sprite.width  = @options.width  if @drift_sprite.width  != @options.width
     @drift_sprite.height = @options.height if @drift_sprite.height != @options.height
@@ -211,18 +208,18 @@ class Sky
     parallax = @offset * tile_px * Sky.FOV_COMPENSATION                # camera parallax factor
 
     # Drifted skies always have the wind
-    wind = now / 1000.0 * tile_px / Sky.DRIFT_WIND
+    wind = @level.time / 1000.0 * tile_px / Sky.DRIFT_WIND
 
     @drift_sprite.tilePosition.x = -target.x * parallax - wind # camera position + parallax + wind (right → left)
     @drift_sprite.tilePosition.y =  target.y * parallax        # camera position + parallax
 
-    @update_animation(@drift_sprite, now) if @drift_sprite.frames_count
+    @update_animation(@drift_sprite) if @drift_sprite.frames_count
 
   # Swap an animated sky layer to its current time-based frame
   # The animation state lives on custom attributes of sprite, like Blocks (not perfect! Refactor?)
-  update_animation: (sprite, now) ->
-    elapsed = (now - sprite.animation_start) / 1000.0
-    frame   = Math.floor(elapsed / sprite.delay) % sprite.frames_count
+  update_animation: (sprite) ->
+    elapsed = @level.time / 1000.0
+    frame   = if sprite.delay > 0 then Math.floor(elapsed / sprite.delay) % sprite.frames_count else 0 # (some theme animations have no delay, ex. MetallicaWrecker: first frame)
 
     if frame != sprite.current_frame
       sprite.current_frame = frame

@@ -91,8 +91,7 @@ class Limits
     texture.source.addressMode = 'repeat' for texture in @textures
 
     if @frames_count
-      @current_frame   = 0
-      @animation_start = performance.now()
+      @current_frame = 0
 
     for wall in @walls
       # Four corners in PIXI coords (y inverted): TL, TR, BR, BL.
@@ -135,20 +134,18 @@ class Limits
       @level.layers.translate_layer.addChild(@culling_debug)
 
   update: ->
-    now = performance.now()
-
     if !Constants.debug_physics
       for wall in @walls
         wall.graphic.visible = @visible(wall)
-        @update_animation(wall, now)
+        @update_animation(wall)
 
     if Constants.debug_culling
       @draw_debug_culling()
 
-  update_animation: (wall, now) ->
+  update_animation: (wall) ->
     if wall.graphic.visible && @frames_count
-      elapsed = (now - @animation_start) / 1000.0
-      frame   = Math.floor(elapsed / @delay) % @frames_count
+      elapsed = @level.time / 1000.0
+      frame   = if @delay > 0 then Math.floor(elapsed / @delay) % @frames_count else 0 # (some theme animations have no delay, ex. MetallicaWrecker: first frame)
 
       if frame != @current_frame
         @current_frame       = frame

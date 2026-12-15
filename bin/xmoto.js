@@ -676,25 +676,43 @@
 
   Input = class Input {
     constructor(level) {
+      this.release_keys = this.release_keys.bind(this);
+      this.keydown = this.keydown.bind(this);
+      this.keyup = this.keyup.bind(this);
       this.level = level;
       this.assets = level.assets;
-      this.up = false;
-      this.down = false;
-      this.left = false;
-      this.right = false;
-      this.space = false;
     }
 
     init() {
       this.disable_scroll();
-      return this.init_keyboard();
+      $(window).on('blur', this.release_keys); // leaving the window (or changing tab)
+      $(document).on('keydown', this.keydown);
+      return $(document).on('keyup', this.keyup);
+    }
+
+    destroy() {
+      $(window).off('blur', this.release_keys);
+      $(document).off('keydown', this.keydown);
+      return $(document).off('keyup', this.keyup);
+    }
+
+    release_keys() {
+      this.up = false;
+      this.down = false;
+      this.left = false;
+      this.right = false;
+      return this.space = false;
     }
 
     disable_scroll() {
       var keydown, keys, preventDefault;
-      // Disable up, down, left, right to scroll
-      // left: 37, up: 38, right: 39, down: 40, spacebar: 32, pageup: 33, pagedown: 34, end: 35, home: 36
-      keys = [37, 38, 39, 40, 32];
+      keys = [
+        37,
+        38,
+        39,
+        40,
+        32 // left, up, right, down, spacebar
+      ];
       preventDefault = function(e) {
         e = e || window.event;
         if (e.preventDefault) {
@@ -716,65 +734,63 @@
       return document.onkeydown = keydown;
     }
 
-    init_keyboard() {
-      $(document).off('keydown');
-      $(document).on('keydown', (event) => {
-        var canvas_selector, image, url;
-        switch (event.which || event.keyCode) {
-          case 38:
-            return this.up = true;
-          case 40:
-            return this.down = true;
-          case 37:
-            return this.left = true;
-          case 39:
-            return this.right = true;
-          case 32:
-            return this.space = true;
-          case 13: // enter
-            return this.level.need_to_restart = true;
-          case 70: // f
-            if (!$(':input').is(':focus')) {
-              if (!event.ctrlKey && !event.metaKey && !event.altKey) {
-                this.level.toggle_fullscreen();
-                return event.preventDefault();
-              }
+    keydown(event) {
+      var canvas_selector, image, url;
+      switch (event.which || event.keyCode) {
+        case 38:
+          return this.up = true;
+        case 40:
+          return this.down = true;
+        case 37:
+          return this.left = true;
+        case 39:
+          return this.right = true;
+        case 32:
+          return this.space = true;
+        case 13: // enter
+          return this.level.need_to_restart = true;
+        case 70: // f
+          if (!$(':input').is(':focus')) {
+            if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+              this.level.toggle_fullscreen();
+              return event.preventDefault();
             }
-            break;
-          case 69: // e
-            if (!$(':input').is(':focus')) {
-              if (!event.ctrlKey && !event.metaKey && !event.altKey) {
-                return this.level.moto.rider.eject();
-              }
+          }
+          break;
+        case 69: // e
+          if (!$(':input').is(':focus')) {
+            if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+              return this.level.moto.rider.eject();
             }
-            break;
-          case 67: // c
-            url = document.URL;
-            url = url.substr(url.length - 1) !== '/' ? `${url}/capture` : `${url}capture`;
-            canvas_selector = `${this.level.options.container} > canvas:first`;
-            image = $(canvas_selector)[0].toDataURL();
-            return $.post(url, {
-              steps: this.level.physics.steps,
-              image: image
-            }).done(function() {
-              return alert("Capture uploaded");
-            }).fail(function() {
-              return alert("Capture failed");
-            });
-        }
-      });
-      return $(document).on('keyup', (event) => {
-        switch (event.which || event.keyCode) {
-          case 38:
-            return this.up = false;
-          case 40:
-            return this.down = false;
-          case 37:
-            return this.left = false;
-          case 39:
-            return this.right = false;
-        }
-      });
+          }
+          break;
+        case 67: // c
+          url = document.URL;
+          url = url.substr(url.length - 1) !== '/' ? `${url}/capture` : `${url}capture`;
+          canvas_selector = `${this.level.options.container} > canvas:first`;
+          image = $(canvas_selector)[0].toDataURL();
+          return $.post(url, {
+            steps: this.level.physics.steps,
+            image: image
+          }).done(function() {
+            return alert("Capture uploaded");
+          }).fail(function() {
+            return alert("Capture failed");
+          });
+      }
+    }
+
+    keyup(event) {
+      switch (event.which || event.keyCode) {
+        case 38:
+          return this.up = false;
+        case 40:
+          return this.down = false;
+        case 37:
+          return this.left = false;
+        case 39:
+          return this.right = false;
+      }
     }
 
   };
@@ -783,6 +799,7 @@
     constructor(renderer, options) {
       this.renderer = renderer;
       this.options = options;
+      this.time = 0; // ms since the first frame of the level, clock for the game
       window.level = this; // to get access through console
       this.show_loading();
       // Context
@@ -871,8 +888,13 @@
       return this.init_timer();
     }
 
-    update() {
+    // frame_time: given by requestAnimationFrame
+    update(frame_time) {
       var live_player, live_replay;
+      if (this.first_frame_time == null) {
+        this.first_frame_time = frame_time;
+      }
+      this.time = frame_time - this.first_frame_time;
       this.physics.update();
       live_player = this.options.playable && !this.moto.dead;
       live_replay = !this.options.playable && !this.ghosts.player.moto.dead;
@@ -912,12 +934,12 @@
     }
 
     init_timer() {
-      return this.start_time = performance.now(); // in ms
+      return this.start_time = this.time; // in ms
     }
 
     update_timer() {
       var cents, elapsed, minutes, new_time, seconds, text;
-      new_time = performance.now() - this.start_time;
+      new_time = this.time - this.start_time;
       elapsed = Math.floor(new_time / 10);
       minutes = Math.floor(elapsed / 6000);
       seconds = Math.floor(elapsed / 100) % 60;
@@ -1272,14 +1294,14 @@
       return level.load_from_file(level_filename, () => {
         var update;
         level.init(renderer);
-        update = () => {
+        update = (time) => {
           if (Constants.debug) {
             stats_fps.begin();
           }
           if (Constants.debug) {
             stats_ms.begin();
           }
-          level.update();
+          level.update(time);
           if (!Constants.debug_physics) {
             renderer.render(level.stage, {
               clear: false
@@ -1293,7 +1315,7 @@
             return stats_ms.end();
           }
         };
-        return update();
+        return window.game_loop = requestAnimationFrame(update);
       });
     };
     return initialize();
@@ -1320,7 +1342,7 @@
       }
 
       init() {
-        this.last_step_ms = performance.now();
+        this.last_step_ms = this.level.time;
         this.steps = 0;
         return this.step_ms = 1000 / STEPS_PER_SEC; // Time in ms of a single step
       }
@@ -1358,7 +1380,7 @@
 
       update() {
         var delta_ms;
-        while (performance.now() - this.last_step_ms > this.step_ms) {
+        while (this.level.time - this.last_step_ms > this.step_ms) {
           this.steps += 1;
           this.last_step_ms += this.step_ms;
           this.level.moto.move();
@@ -1373,15 +1395,15 @@
             this.level.need_to_restart = false;
           }
         }
-        // For Gaffer's fixed timestep
-        delta_ms = performance.now() - this.last_step_ms; // \ Leftover time not yet consumed by a full physics step (alpha is between 0.0 and 1.0)
-        return this.alpha = delta_ms / this.step_ms; // | Could be used in moto.update() and rider.update() to adjust the position/angle of sprite
+        // For Gaffer's fixed timestep: leftover time not yet consumed by a full physics step (0.0 <= alpha <= 1.0).
+        // Could be used in moto.update() and rider.update() to adjust the position/angle of sprite
+        // based on previous and current physics data (without updating the physics object!)
+        // It would allow the game to go through 120fps with only 60 physics steps
+        delta_ms = this.level.time - this.last_step_ms;
+        return this.alpha = Math.max(0, Math.min(1, delta_ms / this.step_ms));
       }
 
-      // | based on previous and current physics data (without updating the physics object!)
-      // / It would allow the game to go through 120fps with only 60 physics steps
-
-        // Draw physics representation in debug context
+      // Draw physics representation in debug context
       draw() {
         return this.physics_drawing_service.draw();
       }
@@ -1833,8 +1855,7 @@
     }
 
     init_graphics() {
-      var block, l, len1, len2, m, name, now, ref, ref1, results, texture;
-      now = performance.now();
+      var block, l, len1, len2, m, name, ref, ref1, results, texture;
       ref = this.blocks;
       results = [];
       for (l = 0, len1 = ref.length; l < len1; l++) {
@@ -1857,7 +1878,6 @@
             return results1;
           }).call(this);
           block.current_frame = 0;
-          block.animation_start = now;
           ref1 = block.textures;
           for (m = 0, len2 = ref1.length; m < len2; m++) {
             texture = ref1[m];
@@ -1935,16 +1955,15 @@
     }
 
     update() {
-      var block, l, len1, now, ref;
+      var block, l, len1, ref;
       if (!Constants.debug_physics) {
-        now = performance.now();
         ref = this.blocks;
         for (l = 0, len1 = ref.length; l < len1; l++) {
           block = ref[l];
           block.graphics.visible = this.visible(block);
           block.edges.update();
           if (block.frames_count && block.graphics.visible) {
-            this.update_animation(block, now);
+            this.update_animation(block);
           }
         }
       }
@@ -1953,10 +1972,10 @@
       }
     }
 
-    update_animation(block, now) {
+    update_animation(block) {
       var elapsed, frame;
-      elapsed = (now - block.animation_start) / 1000.0;
-      frame = Math.floor(elapsed / block.delay) % block.frames_count;
+      elapsed = this.level.time / 1000.0;
+      frame = block.delay > 0 ? Math.floor(elapsed / block.delay) % block.frames_count : 0; // (some theme animations have no delay, ex. MetallicaWrecker: first frame)
       if (frame !== block.current_frame) {
         block.current_frame = frame;
         return block.graphics.texture = block.textures[frame];
@@ -2575,9 +2594,10 @@
           for (i = l = 0, ref = entity.frames_count - 1; (0 <= ref ? l <= ref : l >= ref); i = 0 <= ref ? ++l : --l) {
             textures.push(PIXI.Texture.from(this.assets.get_url(this.frame_name(entity, i))));
           }
-          sprite = new PIXI.AnimatedSprite(textures);
-          sprite.animationSpeed = (1.0 / entity.delay) / 100 * ANIMATION_SPEED_FACTOR;
-          sprite.play();
+          sprite = new PIXI.AnimatedSprite({
+            textures: textures,
+            autoUpdate: false // frames from level.time (see update_animation)
+          });
         } else if (entity.file) {
           sprite = PIXI.Sprite.from(this.assets.get_url(entity.file));
         }
@@ -2615,11 +2635,23 @@
             entity = ref[l];
             if (entity.graphics) {
               entity.graphics.visible = this.visible(entity);
+              if (entity.graphics.visible && entity.frames_count) {
+                this.update_animation(entity);
+              }
             }
           }
         }
         if (Constants.debug_culling) {
           return this.draw_debug_culling();
+        }
+      }
+
+      update_animation(entity) {
+        var delay, frame;
+        delay = entity.delay / ANIMATION_SPEED_FACTOR;
+        frame = delay > 0 ? Math.floor(this.level.time / 1000.0 / delay) % entity.frames_count : 0; // (some theme animations have no delay, ex. MetallicaWrecker: first frame)
+        if (frame !== entity.graphics.currentFrame) {
+          return entity.graphics.currentFrame = frame;
         }
       }
 
@@ -2708,7 +2740,9 @@
 
     };
 
-    ANIMATION_SPEED_FACTOR = 1.6; // To make it smoother than original
+    // Animated entities play at 0.96x the theme speed (same speed as the previous
+    // PIXI.AnimatedSprite with animationSpeed = (1 / delay) / 100 * 1.6 at 60 ticks/s)
+    ANIMATION_SPEED_FACTOR = 0.96;
 
     return Entities;
 
@@ -3038,7 +3072,6 @@
       }
       if (this.frames_count) {
         this.current_frame = 0;
-        this.animation_start = performance.now();
       }
       ref1 = this.walls;
       results = [];
@@ -3097,14 +3130,13 @@
     }
 
     update() {
-      var l, len1, now, ref, wall;
-      now = performance.now();
+      var l, len1, ref, wall;
       if (!Constants.debug_physics) {
         ref = this.walls;
         for (l = 0, len1 = ref.length; l < len1; l++) {
           wall = ref[l];
           wall.graphic.visible = this.visible(wall);
-          this.update_animation(wall, now);
+          this.update_animation(wall);
         }
       }
       if (Constants.debug_culling) {
@@ -3112,11 +3144,11 @@
       }
     }
 
-    update_animation(wall, now) {
+    update_animation(wall) {
       var elapsed, frame;
       if (wall.graphic.visible && this.frames_count) {
-        elapsed = (now - this.animation_start) / 1000.0;
-        frame = Math.floor(elapsed / this.delay) % this.frames_count;
+        elapsed = this.level.time / 1000.0;
+        frame = this.delay > 0 ? Math.floor(elapsed / this.delay) % this.frames_count : 0; // (some theme animations have no delay, ex. MetallicaWrecker: first frame)
         if (frame !== this.current_frame) {
           this.current_frame = frame;
           return wall.graphic.texture = this.textures[frame];
@@ -3359,7 +3391,6 @@
           this.sprite.frames_count = this.sky_frames_count;
           this.sprite.delay = this.sky_delay;
           this.sprite.current_frame = 0;
-          this.sprite.animation_start = performance.now();
         }
         this.sprite.label = "sky";
         this.sprite.position.x = 0;
@@ -3397,7 +3428,6 @@
           this.drift_sprite.frames_count = this.drifted_sky_frames_count;
           this.drift_sprite.delay = this.drifted_sky_delay;
           this.drift_sprite.current_frame = 0;
-          this.drift_sprite.animation_start = performance.now();
         }
         this.drift_sprite.label = "sky drift";
         this.drift_sprite.position.x = 0;
@@ -3414,9 +3444,8 @@
       }
 
       update() {
-        var ctx, now;
+        var ctx;
         ctx = this.level.debug_ctx;
-        now = performance.now();
         if (Constants.debug_physics) {
           ctx.beginPath();
           ctx.moveTo(this.options.width, this.options.height);
@@ -3427,14 +3456,14 @@
           ctx.fillStyle = "#222228";
           return ctx.fill();
         } else {
-          this.update_sky(now);
+          this.update_sky();
           if (this.drifted) {
-            return this.update_drifting_sky(now);
+            return this.update_drifting_sky();
           }
         }
       }
 
-      update_sky(now) {
+      update_sky() {
         var parallax, target, tile_px, wind;
         if (this.sprite.width !== this.options.width) {
           // Only when going in/out fullscreen (avoid some internal computations)
@@ -3449,18 +3478,18 @@
         
         // Only skies that are drifted get the constant "wind". Classic skies just track the camera.
         if (this.drifted) {
-          wind = now / 1000.0 * tile_px / Sky.SKY_WIND;
+          wind = this.level.time / 1000.0 * tile_px / Sky.SKY_WIND;
         } else {
           wind = 0;
         }
         this.sprite.tilePosition.x = -target.x * parallax - wind; // camera position + parallax + wind (right → left)
         this.sprite.tilePosition.y = target.y * parallax; // camera position + parallax
         if (this.sprite.frames_count) {
-          return this.update_animation(this.sprite, now);
+          return this.update_animation(this.sprite);
         }
       }
 
-      update_drifting_sky(now) {
+      update_drifting_sky() {
         var parallax, target, tile_px, wind;
         if (this.drift_sprite.width !== this.options.width) {
           // Only when going in/out fullscreen (avoid some internal computations)
@@ -3474,20 +3503,20 @@
         parallax = this.offset * tile_px * Sky.FOV_COMPENSATION; // camera parallax factor
         
         // Drifted skies always have the wind
-        wind = now / 1000.0 * tile_px / Sky.DRIFT_WIND;
+        wind = this.level.time / 1000.0 * tile_px / Sky.DRIFT_WIND;
         this.drift_sprite.tilePosition.x = -target.x * parallax - wind; // camera position + parallax + wind (right → left)
         this.drift_sprite.tilePosition.y = target.y * parallax; // camera position + parallax
         if (this.drift_sprite.frames_count) {
-          return this.update_animation(this.drift_sprite, now);
+          return this.update_animation(this.drift_sprite);
         }
       }
 
       // Swap an animated sky layer to its current time-based frame
       // The animation state lives on custom attributes of sprite, like Blocks (not perfect! Refactor?)
-      update_animation(sprite, now) {
+      update_animation(sprite) {
         var elapsed, frame;
-        elapsed = (now - sprite.animation_start) / 1000.0;
-        frame = Math.floor(elapsed / sprite.delay) % sprite.frames_count;
+        elapsed = this.level.time / 1000.0;
+        frame = sprite.delay > 0 ? Math.floor(elapsed / sprite.delay) % sprite.frames_count : 0; // (some theme animations have no delay, ex. MetallicaWrecker: first frame)
         if (frame !== sprite.current_frame) {
           sprite.current_frame = frame;
           return sprite.texture = sprite.textures[frame];
