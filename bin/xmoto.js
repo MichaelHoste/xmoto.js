@@ -2371,382 +2371,370 @@
 
   AABB = planck.AABB;
 
-  Entities = (function() {
-    var ANIMATION_SPEED_FACTOR;
+  Entities = class Entities {
+    constructor(level) {
+      this.level = level;
+      this.assets = level.assets;
+      this.world = level.physics.world;
+      this.list = [];
+      this.player_start = {
+        x: 0,
+        y: 0
+      };
+      this.strawberries = [];
+      this.wreckers = [];
+    }
 
-    class Entities {
-      constructor(level) {
-        this.level = level;
-        this.assets = level.assets;
-        this.world = level.physics.world;
-        this.list = [];
-        this.player_start = {
-          x: 0,
-          y: 0
-        };
-        this.strawberries = [];
-        this.wreckers = [];
-      }
-
-      parse(xml) {
-        var entity, l, len1, len2, m, name, texture_name, theme_center_x, theme_center_y, theme_height, theme_sprite, theme_width, value, xml_entities, xml_entity, xml_param, xml_params;
-        xml_entities = $(xml).find('entity');
+    parse(xml) {
+      var entity, l, len1, len2, m, name, texture_name, theme_center_x, theme_center_y, theme_height, theme_sprite, theme_width, value, xml_entities, xml_entity, xml_param, xml_params;
+      xml_entities = $(xml).find('entity');
 // parse entity xml
-        for (l = 0, len1 = xml_entities.length; l < len1; l++) {
-          xml_entity = xml_entities[l];
-          entity = {
-            id: $(xml_entity).attr('id'),
-            typeid: $(xml_entity).attr('typeid'),
-            size: {
-              r: parseFloat($(xml_entity).find('size').attr('r')),
-              z: parseInt($(xml_entity).find('size').attr('z')) || void 0,
-              width: (function() {
-                var attr;
-                attr = $(xml_entity).find('size').attr('width');
-                if (attr != null) {
-                  return parseFloat(attr);
-                } else {
-                  return void 0; // integer or undefined if no attribute (will come from theme)
-                }
-              })(),
-              height: (function() {
-                var attr;
-                attr = $(xml_entity).find('size').attr('height');
-                if (attr != null) {
-                  return parseFloat(attr);
-                } else {
-                  return void 0; // integer or undefined if no attribute (will come from theme)
-                }
-              })()
-            },
-            position: {
-              x: parseFloat($(xml_entity).find('position').attr('x')),
-              y: parseFloat($(xml_entity).find('position').attr('y')),
-              angle: parseFloat($(xml_entity).find('position').attr('angle')) || 0,
-              reversed: $(xml_entity).find('position').attr('reversed') === 'true'
-            },
-            center: {
-              x: void 0, // can only come from theme
-              y: void 0 // can only come from theme
-            },
-            params: {}
-          };
-          // parse params tags
-          xml_params = $(xml_entity).find('param');
-          for (m = 0, len2 = xml_params.length; m < len2; m++) {
-            xml_param = xml_params[m];
-            name = $(xml_param).attr('name');
-            value = $(xml_param).attr('value');
-            entity.params[name] = value;
-          }
-          // find correct z (z can be in <size z="?"> or in <param name="z" value="?">)
-          entity['z'] = entity.size.z || parseInt(entity.params.z) || 0;
-          // Get default values for sprite from theme
-          texture_name = this.entity_texture_name(entity);
-          if (texture_name) {
-            theme_sprite = this.assets.theme.sprite_params(texture_name);
-            if (theme_sprite) {
-              entity.file = theme_sprite.file;
-              entity.file_base = theme_sprite.file_base;
-              entity.file_extension = theme_sprite.file_extension;
-              entity.delay = theme_sprite.delay;
-              entity.frames_count = theme_sprite.frames_count;
-              entity.blendmode = theme_sprite.blendmode;
-              entity.display = true; // if an entity has a texture, it needs to be displayed
-              
-              // Default theme values if not defined in XML
-              theme_width = theme_sprite.size.width || 1.0;
-              theme_height = theme_sprite.size.height || 1.0;
-              theme_center_x = theme_sprite.center.x || 0.5;
-              theme_center_y = theme_sprite.center.y || 0.5;
-              // - When the level overrides width/height, we keep the sprite centered on the
-              //   sprite's original centerX/centerY by shifting the center by half the size delta.
-              // - If level doesn't overrides width/height, we simply use theme values
-              if (entity.size.width) {
-                entity.center.x = theme_center_x + (entity.size.width - theme_width) / 2;
+      for (l = 0, len1 = xml_entities.length; l < len1; l++) {
+        xml_entity = xml_entities[l];
+        entity = {
+          id: $(xml_entity).attr('id'),
+          typeid: $(xml_entity).attr('typeid'),
+          size: {
+            r: parseFloat($(xml_entity).find('size').attr('r')),
+            z: parseInt($(xml_entity).find('size').attr('z')) || void 0,
+            width: (function() {
+              var attr;
+              attr = $(xml_entity).find('size').attr('width');
+              if (attr != null) {
+                return parseFloat(attr);
               } else {
-                entity.size.width = theme_width;
-                entity.center.x = theme_center_x;
+                return void 0; // integer or undefined if no attribute (will come from theme)
               }
-              if (entity.size.height) {
-                entity.center.y = theme_center_y + (entity.size.height - theme_height) / 2;
+            })(),
+            height: (function() {
+              var attr;
+              attr = $(xml_entity).find('size').attr('height');
+              if (attr != null) {
+                return parseFloat(attr);
               } else {
-                entity.size.height = theme_height;
-                entity.center.y = theme_center_y;
+                return void 0; // integer or undefined if no attribute (will come from theme)
               }
-              entity.aabb = this.compute_aabb(entity);
-            } else {
-              console.error(`XMoto error: texture file \"${texture_name}\" was not found in the theme and is ignored.`);
-            }
-          }
-          this.list.push(entity);
-        }
-        // order by z-index ASC
-        this.list.sort(function(a, b) {
-          if (a.z > b.z) {
-            return 1;
-          }
-          if (a.z < b.z) {
-            return -1;
-          }
-          return 0;
-        });
-        return this;
-      }
-
-      load_assets() {
-        var entity, i, l, len1, ref, results;
-        ref = this.list;
-        results = [];
-        for (l = 0, len1 = ref.length; l < len1; l++) {
-          entity = ref[l];
-          if (entity.display) {
-            if (entity.frames_count === 0) {
-              results.push(this.assets.anims.push(entity.file));
-            } else {
-              results.push((function() {
-                var m, ref1, results1;
-                results1 = [];
-                for (i = m = 0, ref1 = entity.frames_count - 1; (0 <= ref1 ? m <= ref1 : m >= ref1); i = 0 <= ref1 ? ++m : --m) {
-                  results1.push(this.assets.anims.push(this.frame_name(entity, i)));
-                }
-                return results1;
-              }).call(this));
-            }
-          } else {
-            results.push(void 0);
-          }
-        }
-        return results;
-      }
-
-      init() {
-        this.init_physics();
-        this.init_graphics();
-        return this.init_culling_debug();
-      }
-
-      init_physics() {
-        var entity, l, len1, ref, results;
-        ref = this.list;
-        results = [];
-        for (l = 0, len1 = ref.length; l < len1; l++) {
-          entity = ref[l];
-          // End of level
-          if (entity.typeid === 'EndOfLevel') {
-            this.init_entity_physics(entity, 'end_of_level');
-            results.push(this.end_of_level = entity);
-          // Strawberries
-          } else if (entity.typeid === 'Strawberry') {
-            this.init_entity_physics(entity, 'strawberry');
-            results.push(this.strawberries.push(entity));
-          // Wreckers
-          } else if (entity.typeid === 'Wrecker') {
-            this.init_entity_physics(entity, 'wrecker');
-            results.push(this.wreckers.push(entity));
-          // Player start
-          } else if (entity.typeid === 'PlayerStart') {
-            results.push(this.player_start = {
-              x: entity.position.x,
-              y: entity.position.y
-            });
-          } else {
-            results.push(void 0);
-          }
-        }
-        return results;
-      }
-
-      init_entity_physics(entity, name) {
-        var user_data;
-        user_data = {
-          name: name,
-          entity: entity
+            })()
+          },
+          position: {
+            x: parseFloat($(xml_entity).find('position').attr('x')),
+            y: parseFloat($(xml_entity).find('position').attr('y')),
+            angle: parseFloat($(xml_entity).find('position').attr('angle')) || 0,
+            reversed: $(xml_entity).find('position').attr('reversed') === 'true'
+          },
+          center: {
+            x: void 0, // can only come from theme
+            y: void 0 // can only come from theme
+          },
+          params: {}
         };
-        return this.level.physics.create_circle(entity.size.r, entity.position, 0, 'static', user_data, {
-          is_sensor: true
-        });
+        // parse params tags
+        xml_params = $(xml_entity).find('param');
+        for (m = 0, len2 = xml_params.length; m < len2; m++) {
+          xml_param = xml_params[m];
+          name = $(xml_param).attr('name');
+          value = $(xml_param).attr('value');
+          entity.params[name] = value;
+        }
+        // find correct z (z can be in <size z="?"> or in <param name="z" value="?">)
+        entity['z'] = entity.size.z || parseInt(entity.params.z) || 0;
+        // Get default values for sprite from theme
+        texture_name = this.entity_texture_name(entity);
+        if (texture_name) {
+          theme_sprite = this.assets.theme.sprite_params(texture_name);
+          if (theme_sprite) {
+            entity.file = theme_sprite.file;
+            entity.file_base = theme_sprite.file_base;
+            entity.file_extension = theme_sprite.file_extension;
+            entity.delay = theme_sprite.delay;
+            entity.frames_count = theme_sprite.frames_count;
+            entity.blendmode = theme_sprite.blendmode;
+            entity.display = true; // if an entity has a texture, it needs to be displayed
+            
+            // Default theme values if not defined in XML
+            theme_width = theme_sprite.size.width || 1.0;
+            theme_height = theme_sprite.size.height || 1.0;
+            theme_center_x = theme_sprite.center.x || 0.5;
+            theme_center_y = theme_sprite.center.y || 0.5;
+            // - When the level overrides width/height, we keep the sprite centered on the
+            //   sprite's original centerX/centerY by shifting the center by half the size delta.
+            // - If level doesn't overrides width/height, we simply use theme values
+            if (entity.size.width) {
+              entity.center.x = theme_center_x + (entity.size.width - theme_width) / 2;
+            } else {
+              entity.size.width = theme_width;
+              entity.center.x = theme_center_x;
+            }
+            if (entity.size.height) {
+              entity.center.y = theme_center_y + (entity.size.height - theme_height) / 2;
+            } else {
+              entity.size.height = theme_height;
+              entity.center.y = theme_center_y;
+            }
+            entity.aabb = this.compute_aabb(entity);
+          } else {
+            console.error(`XMoto error: texture file \"${texture_name}\" was not found in the theme and is ignored.`);
+          }
+        }
+        this.list.push(entity);
       }
+      // order by z-index ASC
+      this.list.sort(function(a, b) {
+        if (a.z > b.z) {
+          return 1;
+        }
+        if (a.z < b.z) {
+          return -1;
+        }
+        return 0;
+      });
+      return this;
+    }
 
-      init_graphics() {
-        var entity, l, len1, ref, results;
+    load_assets() {
+      var entity, i, l, len1, ref, results;
+      ref = this.list;
+      results = [];
+      for (l = 0, len1 = ref.length; l < len1; l++) {
+        entity = ref[l];
+        if (entity.display) {
+          if (entity.frames_count === 0) {
+            results.push(this.assets.anims.push(entity.file));
+          } else {
+            results.push((function() {
+              var m, ref1, results1;
+              results1 = [];
+              for (i = m = 0, ref1 = entity.frames_count - 1; (0 <= ref1 ? m <= ref1 : m >= ref1); i = 0 <= ref1 ? ++m : --m) {
+                results1.push(this.assets.anims.push(this.frame_name(entity, i)));
+              }
+              return results1;
+            }).call(this));
+          }
+        } else {
+          results.push(void 0);
+        }
+      }
+      return results;
+    }
+
+    init() {
+      this.init_physics();
+      this.init_graphics();
+      return this.init_culling_debug();
+    }
+
+    init_physics() {
+      var entity, l, len1, ref, results;
+      ref = this.list;
+      results = [];
+      for (l = 0, len1 = ref.length; l < len1; l++) {
+        entity = ref[l];
+        // End of level
+        if (entity.typeid === 'EndOfLevel') {
+          this.init_entity_physics(entity, 'end_of_level');
+          results.push(this.end_of_level = entity);
+        // Strawberries
+        } else if (entity.typeid === 'Strawberry') {
+          this.init_entity_physics(entity, 'strawberry');
+          results.push(this.strawberries.push(entity));
+        // Wreckers
+        } else if (entity.typeid === 'Wrecker') {
+          this.init_entity_physics(entity, 'wrecker');
+          results.push(this.wreckers.push(entity));
+        // Player start
+        } else if (entity.typeid === 'PlayerStart') {
+          results.push(this.player_start = {
+            x: entity.position.x,
+            y: entity.position.y
+          });
+        } else {
+          results.push(void 0);
+        }
+      }
+      return results;
+    }
+
+    init_entity_physics(entity, name) {
+      var user_data;
+      user_data = {
+        name: name,
+        entity: entity
+      };
+      return this.level.physics.create_circle(entity.size.r, entity.position, 0, 'static', user_data, {
+        is_sensor: true
+      });
+    }
+
+    init_graphics() {
+      var entity, l, len1, ref, results;
+      ref = this.list;
+      results = [];
+      for (l = 0, len1 = ref.length; l < len1; l++) {
+        entity = ref[l];
+        if (entity.z === 0) {
+          results.push(this.init_sprite(entity, this.level.layers.static_level));
+        } else if (entity.z < 0) {
+          results.push(this.init_sprite(entity, this.level.layers.static_background));
+        } else if (entity.z > 0) {
+          results.push(this.init_sprite(entity, this.level.layers.static_foreground));
+        } else {
+          results.push(void 0);
+        }
+      }
+      return results;
+    }
+
+    init_sprite(entity, container) {
+      var i, l, ref, sprite, textures;
+      if (entity.frames_count) {
+        textures = [];
+        for (i = l = 0, ref = entity.frames_count - 1; (0 <= ref ? l <= ref : l >= ref); i = 0 <= ref ? ++l : --l) {
+          textures.push(PIXI.Texture.from(this.assets.get_url(this.frame_name(entity, i))));
+        }
+        sprite = new PIXI.AnimatedSprite({
+          textures: textures,
+          autoUpdate: false // frames from level.time (see update_animation)
+        });
+      } else if (entity.file) {
+        sprite = PIXI.Sprite.from(this.assets.get_url(entity.file));
+      }
+      if (sprite) {
+        sprite.width = entity.size.width;
+        sprite.height = entity.size.height;
+        sprite.anchor.x = entity.center.x / entity.size.width;
+        sprite.anchor.y = 1 - (entity.center.y / entity.size.height);
+        sprite.x = entity.position.x;
+        sprite.y = -entity.position.y;
+        sprite.rotation = -entity.position.angle;
+        sprite.name = entity.params.name || entity.typeid;
+        sprite.blendMode = entity.blendmode;
+        if (entity.position.reversed) {
+          sprite.scale.x *= -1;
+        }
+        entity.graphics = sprite; // keep reference to the sprite
+        return container.addChild(sprite);
+      }
+    }
+
+    init_culling_debug() {
+      if (Constants.debug_culling) {
+        this.culling_debug = new PIXI.Graphics();
+        this.culling_debug.label = 'culling (entities)';
+        return this.level.layers.translate_layer.addChild(this.culling_debug);
+      }
+    }
+
+    update() {
+      var entity, l, len1, ref;
+      if (!Constants.debug_physics) {
         ref = this.list;
-        results = [];
         for (l = 0, len1 = ref.length; l < len1; l++) {
           entity = ref[l];
-          if (entity.z === 0) {
-            results.push(this.init_sprite(entity, this.level.layers.static_level));
-          } else if (entity.z < 0) {
-            results.push(this.init_sprite(entity, this.level.layers.static_background));
-          } else if (entity.z > 0) {
-            results.push(this.init_sprite(entity, this.level.layers.static_foreground));
-          } else {
-            results.push(void 0);
-          }
-        }
-        return results;
-      }
-
-      init_sprite(entity, container) {
-        var i, l, ref, sprite, textures;
-        if (entity.frames_count) {
-          textures = [];
-          for (i = l = 0, ref = entity.frames_count - 1; (0 <= ref ? l <= ref : l >= ref); i = 0 <= ref ? ++l : --l) {
-            textures.push(PIXI.Texture.from(this.assets.get_url(this.frame_name(entity, i))));
-          }
-          sprite = new PIXI.AnimatedSprite({
-            textures: textures,
-            autoUpdate: false // frames from level.time (see update_animation)
-          });
-        } else if (entity.file) {
-          sprite = PIXI.Sprite.from(this.assets.get_url(entity.file));
-        }
-        if (sprite) {
-          sprite.width = entity.size.width;
-          sprite.height = entity.size.height;
-          sprite.anchor.x = entity.center.x / entity.size.width;
-          sprite.anchor.y = 1 - (entity.center.y / entity.size.height);
-          sprite.x = entity.position.x;
-          sprite.y = -entity.position.y;
-          sprite.rotation = -entity.position.angle;
-          sprite.name = entity.params.name || entity.typeid;
-          sprite.blendMode = entity.blendmode;
-          if (entity.position.reversed) {
-            sprite.scale.x *= -1;
-          }
-          entity.graphics = sprite; // keep reference to the sprite
-          return container.addChild(sprite);
-        }
-      }
-
-      init_culling_debug() {
-        if (Constants.debug_culling) {
-          this.culling_debug = new PIXI.Graphics();
-          this.culling_debug.label = 'culling (entities)';
-          return this.level.layers.translate_layer.addChild(this.culling_debug);
-        }
-      }
-
-      update() {
-        var entity, l, len1, ref;
-        if (!Constants.debug_physics) {
-          ref = this.list;
-          for (l = 0, len1 = ref.length; l < len1; l++) {
-            entity = ref[l];
-            if (entity.graphics) {
-              entity.graphics.visible = this.visible(entity);
-              if (entity.graphics.visible && entity.frames_count) {
-                this.update_animation(entity);
-              }
+          if (entity.graphics) {
+            entity.graphics.visible = this.visible(entity);
+            if (entity.graphics.visible && entity.frames_count) {
+              this.update_animation(entity);
             }
           }
         }
-        if (Constants.debug_culling) {
-          return this.draw_debug_culling();
+      }
+      if (Constants.debug_culling) {
+        return this.draw_debug_culling();
+      }
+    }
+
+    update_animation(entity) {
+      var frame;
+      frame = entity.delay > 0 ? Math.floor(this.level.time / 1000.0 / entity.delay) % entity.frames_count : 0; // (some theme animations have no delay, ex. MetallicaWrecker: first frame)
+      if (frame !== entity.graphics.currentFrame) {
+        return entity.graphics.currentFrame = frame;
+      }
+    }
+
+    draw_debug_culling() {
+      var entity, l, len1, line_width, ref;
+      this.culling_debug.clear();
+      ref = this.list;
+      for (l = 0, len1 = ref.length; l < len1; l++) {
+        entity = ref[l];
+        if (entity.aabb && entity.graphics.visible) {
+          this.culling_debug.rect(entity.aabb.lowerBound.x, -entity.aabb.upperBound.y, entity.aabb.upperBound.x - entity.aabb.lowerBound.x, entity.aabb.upperBound.y - entity.aabb.lowerBound.y);
         }
       }
+      line_width = 0.04 * Constants.default_scale.x / this.level.camera.scale.x;
+      return this.culling_debug.stroke({
+        width: line_width,
+        color: 0x78C7C7,
+        alpha: 0.7
+      });
+    }
 
-      update_animation(entity) {
-        var delay, frame;
-        delay = entity.delay / ANIMATION_SPEED_FACTOR;
-        frame = delay > 0 ? Math.floor(this.level.time / 1000.0 / delay) % entity.frames_count : 0; // (some theme animations have no delay, ex. MetallicaWrecker: first frame)
-        if (frame !== entity.graphics.currentFrame) {
-          return entity.graphics.currentFrame = frame;
+    entity_texture_name(entity) {
+      var name, ref;
+      if (entity.typeid === 'Sprite') {
+        name = entity.params.name;
+      } else if (entity.typeid === 'EndOfLevel') { // hard-coded entity
+        name = 'Flower';
+      } else if ((ref = entity.typeid) === 'Strawberry' || ref === 'Wrecker') { // hard-coded entities
+        name = entity.typeid;
+      }
+      // theme_replacements in XML
+      if (this.level.replacements.sprites[name]) {
+        name = this.level.replacements.sprites[name];
+      }
+      return name;
+    }
+
+    compute_aabb(entity) {
+      var aabb, bottom, corner, corners, l, left, len1, right, rotated, top, xs, ys;
+      // limits relative to anchor
+      left = -entity.center.x;
+      right = left + entity.size.width;
+      bottom = -entity.center.y;
+      top = bottom + entity.size.height;
+      corners = [
+        {
+          x: left,
+          y: bottom
+        },
+        {
+          x: right,
+          y: bottom
+        },
+        {
+          x: right,
+          y: top
+        },
+        {
+          x: left,
+          y: top
         }
+      ];
+      // We always rotate the 4 corners by the entity.position.angle (usually 0!)
+      // with entity.position as anchor
+      xs = [];
+      ys = [];
+      for (l = 0, len1 = corners.length; l < len1; l++) {
+        corner = corners[l];
+        rotated = Math2D.rotate_point(corner, entity.position.angle, entity.position);
+        xs.push(rotated.x);
+        ys.push(rotated.y);
       }
+      aabb = new AABB();
+      aabb.lowerBound.set(Math.min(...xs), Math.min(...ys));
+      aabb.upperBound.set(Math.max(...xs), Math.max(...ys));
+      return aabb;
+    }
 
-      draw_debug_culling() {
-        var entity, l, len1, line_width, ref;
-        this.culling_debug.clear();
-        ref = this.list;
-        for (l = 0, len1 = ref.length; l < len1; l++) {
-          entity = ref[l];
-          if (entity.aabb && entity.graphics.visible) {
-            this.culling_debug.rect(entity.aabb.lowerBound.x, -entity.aabb.upperBound.y, entity.aabb.upperBound.x - entity.aabb.lowerBound.x, entity.aabb.upperBound.y - entity.aabb.lowerBound.y);
-          }
-        }
-        line_width = 0.04 * Constants.default_scale.x / this.level.camera.scale.x;
-        return this.culling_debug.stroke({
-          width: line_width,
-          color: 0x78C7C7,
-          alpha: 0.7
-        });
-      }
+    visible(entity) {
+      return entity.display && AABB.testOverlap(entity.aabb, this.level.camera.aabb);
+    }
 
-      entity_texture_name(entity) {
-        var name, ref;
-        if (entity.typeid === 'Sprite') {
-          name = entity.params.name;
-        } else if (entity.typeid === 'EndOfLevel') { // hard-coded entity
-          name = 'Flower';
-        } else if ((ref = entity.typeid) === 'Strawberry' || ref === 'Wrecker') { // hard-coded entities
-          name = entity.typeid;
-        }
-        // theme_replacements in XML
-        if (this.level.replacements.sprites[name]) {
-          name = this.level.replacements.sprites[name];
-        }
-        return name;
-      }
+    frame_name(entity, frame_number) {
+      return `${entity.file_base}${(frame_number / 100.0).toFixed(2).toString().substring(2)}.${entity.file_extension}`;
+    }
 
-      compute_aabb(entity) {
-        var aabb, bottom, corner, corners, l, left, len1, right, rotated, top, xs, ys;
-        // limits relative to anchor
-        left = -entity.center.x;
-        right = left + entity.size.width;
-        bottom = -entity.center.y;
-        top = bottom + entity.size.height;
-        corners = [
-          {
-            x: left,
-            y: bottom
-          },
-          {
-            x: right,
-            y: bottom
-          },
-          {
-            x: right,
-            y: top
-          },
-          {
-            x: left,
-            y: top
-          }
-        ];
-        // We always rotate the 4 corners by the entity.position.angle (usually 0!)
-        // with entity.position as anchor
-        xs = [];
-        ys = [];
-        for (l = 0, len1 = corners.length; l < len1; l++) {
-          corner = corners[l];
-          rotated = Math2D.rotate_point(corner, entity.position.angle, entity.position);
-          xs.push(rotated.x);
-          ys.push(rotated.y);
-        }
-        aabb = new AABB();
-        aabb.lowerBound.set(Math.min(...xs), Math.min(...ys));
-        aabb.upperBound.set(Math.max(...xs), Math.max(...ys));
-        return aabb;
-      }
-
-      visible(entity) {
-        return entity.display && AABB.testOverlap(entity.aabb, this.level.camera.aabb);
-      }
-
-      frame_name(entity, frame_number) {
-        return `${entity.file_base}${(frame_number / 100.0).toFixed(2).toString().substring(2)}.${entity.file_extension}`;
-      }
-
-    };
-
-    // Animated entities play at 0.96x the theme speed (same speed as the previous
-    // PIXI.AnimatedSprite with animationSpeed = (1 / delay) / 100 * 1.6 at 60 ticks/s)
-    ANIMATION_SPEED_FACTOR = 0.96;
-
-    return Entities;
-
-  }).call(this);
+  };
 
   Infos = class Infos {
     constructor(level) {
