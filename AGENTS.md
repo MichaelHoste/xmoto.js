@@ -58,6 +58,16 @@ or deploy.
   bike that plays the level): `OnWheel1Touchs`/`OnWheel2Touchs` (+`By`) when
   a wheel starts or stops touching the level, `OnSomersault`/`OnSomersaultBy`
   (`SomersaultCounter`). Entities of size 0 are touched too (X-Moto does).
+- The bike touches the entities of the cells around it (`EntityGrid`, X-Moto's
+  grid of ~3x3m cells, in its order). `Moto#touching` is X-Moto's
+  `m_EntitiesTouching`: an entity stays touched until the bike is around it
+  again (a flower touched before a teleportation: the last strawberry wins).
+- The main chunk of the script runs at the load, its actions are done at once
+  and not recorded (X-Moto's replay doesn't exist yet). Watched, the script is
+  loaded (no OnLoad, Tick, hooks or keys): its main chunk acts in the first
+  step.
+- Event fields never use `time` (the time of the event): `PenaltyTime` has
+  `penalty`.
 - The `Game.*` actions are typed events (`{ type: 'SetBlockPos', id, x, y }`,
   the names and values of X-Moto's `MGE_*` events), done by
   `GameScene#apply_event` and logged in `scene.recorded`, like X-Moto records
@@ -86,10 +96,15 @@ or deploy.
   X-Moto's ghosts) while the level is played normally, and the events and the
   finish time are compared with those of the replay. Replays come from
   `~/.local/share/xmoto/Replays` (`--dir=`, ex. `--dir=records`). The replays
-  only keep 25 positions per second, rounded (8 bits around the frame): ±0.01s,
-  a strawberry missed by 1cm, a wrecker touched by 4cm (the record holders
-  skim them: the run goes on) or a flower missed by 2cm are the precision of
-  the replays. Not in them: the keys (`Game.SetKeyHook`), the contacts of the
-  wheels (`OnWheel*Touchs`), the rider facing the other way (X-Moto touches the
-  zones with HeadP: the check mirrors the rider), the positions during a
-  direction change or just before a teleportation (guessed).
+  only keep 25 positions per second, rounded (8 bits around the frame): 99.9%
+  of the rebuilt positions are closer than 4cm (`test/replays/check_precision.js`
+  measures it with our physics recorded like X-Moto does). A strawberry, a
+  wrecker (the record holders skim them: the run goes on), a flower or the
+  edge of a zone missed or touched by less than that is the precision of the
+  replays, so is ±0.04s. Not in them: the keys (`Game.SetKeyHook`), the
+  contacts of the wheels (`OnWheel*Touchs`), the random numbers, the rider
+  facing the other way (X-Moto touches the zones with HeadP: the check
+  simulates it, `ReplayBikePhysics#simulate_other_rider`, 99% closer than
+  15cm), the positions during a direction change or just before a
+  teleportation (guessed). The states are interpolated on the times of the
+  steps: without the penalties (the clock of X-Moto jumps).

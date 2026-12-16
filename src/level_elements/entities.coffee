@@ -220,16 +220,30 @@ class Entities
 
   kill: (entity) ->
     entity.alive = false
+    @grid?.remove(entity) # (Scene::_KillEntity: out of the collision system)
 
   # Back after a checkpoint (Level::revertEntityDestroyed)
   revive: (entity) ->
     entity.alive = true
+    @grid?.add(entity)
 
   # Scene::SetEntityPos
   set_position: (entity, x, y) ->
     entity.position.x = Math.fround(x)
     entity.position.y = Math.fround(y)
     entity.aabb       = @compute_aabb(entity) if entity.aabb
+    @grid?.move(entity) if entity.alive
+
+  # The grid of X-Moto's collision system (cells of ~3x3m) for the entities:
+  # the bike touches the entities of the cells around it, in the order of the
+  # cells (Level::loadToPlay adds them all at the start)
+  init_grid: (collision) ->
+    @grid = new EntityGrid(collision)
+    @grid.add(entity) for entity in @list when entity.alive
+
+  # The entities of the cells around a bounding box (CollisionSystem::getEntitiesNearPosition)
+  near: (min_x, min_y, max_x, max_y) ->
+    @grid.near(min_x, min_y, max_x, max_y)
 
   # Scene::translateEntity
   translate: (entity, x, y) ->
@@ -318,3 +332,61 @@ class Entities
 
   frame_name: (entity, frame_number) ->
     "#{entity.file_base}#{(frame_number/100.0).toFixed(2).toString().substring(2)}.#{entity.file_extension}"
+
+
+# X-Moto's ElementHandler<Entity> (src/xmoto/Collision.cpp): each entity is in
+# the cells touched by its bounding box (its position +/- its radius)
+class EntityGrid
+
+  constructor: (collision) ->
+    @min_x  = collision.min_x
+    @min_y  = collision.min_y
+    @width  = collision.grid_width
+    @height = collision.grid_height
+    @width_divisor  = Math.fround(@width  / Math.fround(collision.max_x - @min_x))
+    @height_divisor = Math.fround(@height / Math.fround(collision.max_y - @min_y))
+    @cells  = ([] for i in [0...(@width * @height)])
+    @check  = 0
+
+  # my_floor and the clamps of X-Moto (the cells beyond the grid are skipped)
+  each_cell: (min_x, min_y, max_x, max_y, callback) ->
+    F     = Math.fround
+    floor = (x) -> (if (ix = Math.trunc(x)) >= 0 then ix else ix - 1)
+    min_cx = floor(F(F(F(min_x - @min_x) - 0.01) * @width_divisor))
+    min_cy = floor(F(F(F(min_y - @min_y) - 0.01) * @height_divisor))
+    max_cx = floor(F(F(F(max_x - @min_x) + 0.01) * @width_divisor))
+    max_cy = floor(F(F(F(max_y - @min_y) + 0.01) * @height_divisor))
+    min_cx = 0 if min_cx < 0
+    min_cy = 0 if min_cy < 0
+    for i in [min_cx..Math.min(max_cx, @width - 1)] by 1 when i >= 0
+      for j in [min_cy..Math.min(max_cy, @height - 1)] by 1 when j >= 0
+        callback(i + j * @width)
+    return
+
+  add: (entity) ->
+    F = Math.fround
+    r = F(entity.size.r)
+    entity.grid_cells = []
+    @each_cell F(entity.position.x - r), F(entity.position.y - r), F(entity.position.x + r), F(entity.position.y + r), (cell) =>
+      entity.grid_cells.push(cell)
+      @cells[cell].push(entity)
+
+  remove: (entity) ->
+    for cell in entity.grid_cells || []
+      list = @cells[cell]
+      list.splice(i, 1) if (i = list.indexOf(entity)) != -1
+    entity.grid_cells = []
+
+  move: (entity) ->
+    @remove(entity)
+    @add(entity)
+
+  # getElementsNearPosition: each entity once, in the order of the cells
+  near: (min_x, min_y, max_x, max_y) ->
+    @check++
+    result = []
+    @each_cell min_x, min_y, max_x, max_y, (cell) =>
+      for entity in @cells[cell] when entity.grid_check != @check
+        entity.grid_check = @check
+        result.push(entity)
+    result

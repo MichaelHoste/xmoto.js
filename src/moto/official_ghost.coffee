@@ -15,6 +15,7 @@ class ReplayBikePhysics
   constructor: (replay, options = {}) ->
     @replay     = replay
     @all_states = options.all_states || false
+    @scene_penalties = options.penalties # (replay check) the penalties of the scene played
     @p          = BikePhysics.float_settings(Constants.physics)
     @controller = new BikeController()
 
@@ -34,7 +35,7 @@ class ReplayBikePhysics
     # (replay check) the times of the teleportations of the script: the bike
     # isn't interpolated through them
     @teleports = if @all_states
-      (e.time for e in replay.events when e.type in ['SetPlayerPosition', 'SetPlayersPosition'])
+      (@real_time(e.time) for e in replay.events when e.type in ['SetPlayerPosition', 'SetPlayersPosition'])
     else
       []
     first   = @peek_state()
@@ -45,6 +46,14 @@ class ReplayBikePhysics
     @set_state(first)
     @engine_rpm = first.engine_rpm
 
+    # (replay check) before its first step, the bike is at the start of the
+    # level, facing right (PlayerLocalBiker::initToPosition): the first state
+    # of the replay is after the first step (the player may have turned)
+    if @all_states && first.game_time <= 1
+      @create_rider_simulation(first.center)
+      Object.assign(@state, @rider_simulation.state)
+      @dir = 1
+
     @front_wheel = { avel: 0 }
     @rear_wheel  = { avel: 0 }
     @frame       = { lvel_x: 0, lvel_y: 0 }
@@ -54,8 +63,20 @@ class ReplayBikePhysics
   peek_state: ->
     @states()[@cursor]
 
+  # (replay check) the states with the times of the steps, without the
+  # penalties: a penalty (Game.AddPenaltyTime) moves the clock of X-Moto
+  # forward, the states of the replay jump (ex. 6909, then 7003 after a
+  # penalty of 0.9s at 6913, 4 steps later)
   states: ->
-    if @all_states then @replay.unbiased_states() else @replay.states
+    return @replay.states if !@all_states
+    @real_states ?= (Object.assign({}, s, { game_time: @real_time(s.game_time) }) for s in @replay.unbiased_states())
+
+  # (the time of a state or of an event of the replay, without the penalties before it)
+  real_time: (time) ->
+    @replay_penalties ?= ([e.time, e.penalty] for e in @replay.events when e.type == 'PenaltyTime' && e.penalty > 0)
+    real = time
+    real -= penalty for [at, penalty] in @replay_penalties when at < time
+    real
 
   # Replay::loadState: the state, then the next one (if it's not the last)
   load_state: ->
@@ -66,6 +87,7 @@ class ReplayBikePhysics
 
   # FileGhost::updateToTime (time: the time of the scene, in hundredths)
   step: (time) ->
+    time -= @scene_penalties() if @scene_penalties # (replay check: the times of the steps)
     @guessed = false # (replay check) the state is guessed: direction change or teleportation
     @update_change_dir()
     previous_dir    = @dir
@@ -105,7 +127,9 @@ class ReplayBikePhysics
     @change_dir_per = 0.0 if previous_dir != @dir
     @teleported     = false
     @update_velocities(previous_center)
-    @update_live_velocity() if @all_states
+    if @all_states
+      @update_live_velocity()
+      @simulate_other_rider()
 
   # Between the 2 states around the time, if it doesn't look like a teleportation
   interpolate: (time) ->
@@ -161,9 +185,9 @@ class ReplayBikePhysics
     @mirror_other_rider()
 
   # The replays only have the rider of the direction of the bike. X-Moto
-  # simulates both: the other one stays on the bike, almost the mirror of the
-  # first one around the frame (the zones are touched by HeadP, the head of
-  # the rider facing right, even when the bike faces left)
+  # simulates both: the other one stays on the bike, roughly the mirror of the
+  # first one around the frame (the replay check simulates it instead:
+  # simulate_other_rider)
   OTHER_RIDER = ['head', 'hand', 'elbow', 'shoulder', 'lower_body', 'knee', 'foot']
 
   mirror_other_rider: ->
@@ -216,9 +240,59 @@ class ReplayBikePhysics
   # The level moves the bike: the replay already contains it
   set_gravity: (x, y) ->
     @gravity = { x: F(x), y: F(y) }
+    @rider_simulation?.set_gravity(x, y)
 
   teleport: (position, direction) ->
     @teleported = true # FileGhost::initToPosition
+    @rider_simulation?.teleport(position, direction)
+    @rider_frame = null # (the riders start again around the new position)
+
+  # (replay check) The replays only have the rider of the direction of the
+  # bike, but X-Moto simulates both, and it touches the zones with the head of
+  # the rider facing right, even when the bike faces left. Both riders follow
+  # the frame with springs (no control acts on them): the other rider is
+  # simulated with our physics (BikePhysics), its frame following the replay.
+  # (it isn't a mirror of the first one: the accelerations push both riders
+  # the same way)
+  create_rider_simulation: (center) ->
+    a = BikePhysics.anchors(@p)
+    @rider_simulation = new BikePhysics(null, { x: F(center.x + a.ground.x), y: F(center.y + a.ground.y) }, @dir)
+    @rider_simulation.gravity = { x: @gravity.x, y: @gravity.y }
+    @rider_simulation.frame_bodies_enabled(false) # (only the riders move)
+
+  simulate_other_rider: ->
+    s = @state
+    @create_rider_simulation(s.center) if !@rider_simulation
+    @rider_frame ?= { center: s.center, frame_rot: s.frame_rot }
+    sim = @rider_simulation
+    sim.frame_bodies_enabled(false) # (again after a teleportation)
+    st  = sim.state
+    a   = sim.anchors
+
+    # PlayerLocalBiker::updatePhysics: the springs pull the riders toward the
+    # frame as it was at the end of the step before
+    st.center    = @rider_frame.center
+    st.frame_rot = @rider_frame.frame_rot
+    st.wanted_foot  = sim.frame_point(a.foot)
+    st.wanted_hand  = sim.frame_point(a.hand)
+    st.wanted_foot2 = sim.frame_point(a.foot2)
+    st.wanted_hand2 = sim.frame_point(a.hand2)
+    sim.rider_spring('wanted_foot',  'foot',  'prev_pfq',  sim.foot_anchor)
+    sim.rider_spring('wanted_hand',  'hand',  'prev_phq',  sim.hand_anchor)
+    sim.rider_spring('wanted_foot2', 'foot2', 'prev_pfq2', sim.foot_anchor2)
+    sim.rider_spring('wanted_hand2', 'hand2', 'prev_phq2', sim.hand_anchor2)
+    sim.world.gravity = { x: sim.gravity.x, y: sim.gravity.y }
+    sim.world.quick_step((1 / 100.0) * @p.simulation_speed_factor)
+
+    for name in ['hand', 'elbow', 'shoulder', 'lower_body', 'knee', 'foot']
+      for suffix in ['', '2']
+        st[name + suffix] = sim.hinge_anchor(sim["#{name}_hinge#{suffix}"])
+
+    # (the rider of the direction of the bike is the one of the replay)
+    other = if @dir == 1 then '2' else ''
+    s[name + other] = st[name + other] for name in ['hand', 'elbow', 'shoulder', 'lower_body', 'knee', 'foot']
+    s['head' + other] = sim.head_position(s['shoulder' + other], s['lower_body' + other])
+    @rider_frame = { center: s.center, frame_rot: s.frame_rot }
 
   add_body_force: ->
 

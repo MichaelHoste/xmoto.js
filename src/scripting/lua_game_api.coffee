@@ -300,7 +300,7 @@ class LuaGameApi
 
     define 'AddPenaltyTime', (args, name) ->
       time = @int(@xnumber(args, 1, name) * 100)
-      event({ type: 'PenaltyTime', time: time })
+      event({ type: 'PenaltyTime', penalty: time }) # (not time: the time of the event)
       undefined
 
     define 'GetPlayerVelocity', (args, name) ->

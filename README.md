@@ -162,6 +162,12 @@ X-Moto (the web server must be running):
     yarn test:replays
     node test/replays/check_replays.js --dir=path/to/replays --verbose
 
+The replays only keep 25 positions per second, rounded: what the check takes
+for their precision (4cm, the rider facing the other way 15cm) is measured
+with our physics, recorded like X-Moto records its replays:
+
+    node test/replays/check_precision.js
+
 #### World records of each level
 
 Each level shows its world record of xmoto.org (holder and time), with buttons

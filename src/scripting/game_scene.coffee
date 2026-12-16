@@ -25,6 +25,7 @@ class GameScene
 
   reset: ->
     @time            = 0  # game time in hundredths (m_time: steps + penalties)
+    @penalties       = 0  # the penalties in @time
     @last_tick       = 0  # m_lastCallToEveryHundreath
     @events          = [] # { win: bool, action: -> }
     @dynamic_objects = [] # SDynamic* (moves of blocks and entities)
@@ -38,11 +39,13 @@ class GameScene
     @vm              = null
     @messages?.remove_all()
 
-  # Load the script of the level and call OnLoad() (Scene::playInitLevel)
+  # Load the script of the level (Scene::prePlayLevel) and call OnLoad()
+  # (Scene::playInitLevel). When a replay is watched, the script is loaded
+  # but not played: no OnLoad(), Tick() or hooks
   init: ->
     @messages ?= new GameMessages(@level)
     @arrow    ?= new ScriptArrow(@level)
-    @load_script() if @play_events()
+    @load_script()
 
   # The rules of the level are played (zones, entities, script), except when
   # an official replay is watched: its events are applied (m_playEvents)
@@ -72,6 +75,11 @@ class GameScene
       @api = new LuaGameApi(this)
       @vm.register('Game', @api.functions())
       @vm.load(code, @level.infos.identifier || 'level')
+      # The actions of the main chunk are done at once and not recorded: X-Moto
+      # does them in Scene::prePlayLevel, before the replay is created. When a
+      # replay is watched, they are done in the first step (not in the replay)
+      @execute_events(false) if @play_events()
+      return if !@play_events()
       result = @call('OnLoad')
       @fail('OnLoad script function failed !') if result != undefined && !result # (nil is false, like lua_toboolean)
     catch error
@@ -118,7 +126,7 @@ class GameScene
     # Tick() every hundredth (Scene::updateLevel)
     cents = 0
     while @time - @last_tick > 1
-      if @vm
+      if @vm && @play_events()
         try
           result = @call('Tick')
           @fail('level script Tick() returned false') if result != undefined && !result
@@ -141,7 +149,7 @@ class GameScene
 
   # Scene::executeEvents: every event but the wins (they can create other
   # events), then the wins (dying and winning in the same step is dying)
-  execute_events: ->
+  execute_events: (record = true) ->
     loop
       found = false
       i     = 0
@@ -149,7 +157,7 @@ class GameScene
         if !@events[i].win
           found = true
           event = @events.splice(i, 1)[0]
-          @recorded.push(event.record) if event.record # (X-Moto serializes it before its action)
+          @recorded.push(event.record) if event.record && record # (X-Moto serializes it before its action)
           event.action()
         else
           i++
@@ -277,7 +285,10 @@ class GameScene
       when 'SetPlayerPosition', 'SetPlayersPosition'
         @bike_event('position', e.x, e.y, (if e.right then 1 else -1))
       when 'AddForceToPlayer' then @bike_event('force', e.x, e.y, e.start, e.end)
-      when 'PenaltyTime'      then @time += e.time if e.time > 0
+      when 'PenaltyTime'
+        if e.penalty > 0
+          @time      += e.penalty
+          @penalties += e.penalty
 
       when 'CameraZoom'             then level.camera.script_zoom(e.zoom)
       when 'CameraMove'             then level.camera.script_move(e.x, e.y)
@@ -312,17 +323,23 @@ class GameScene
 
   # PLAYER
 
+  # (a watched replay has no player in X-Moto, only ghosts: what the script
+  # does to the players, ex. from a timer, does nothing)
+
   # Scene::killPlayer
   kill_player: ->
+    return if !@play_events()
     @player().kill()
 
   # Scene::makePlayerWin
   make_player_win: ->
+    return if !@play_events()
     moto = @player()
     moto.win() if !moto.dead && !moto.finished
 
   # The level changes the bike (recorded in the replay for the ghosts)
   bike_event: (type, args...) ->
+    return if !@play_events()
     moto = @player()
     @level.replay.add_bike_event(type, args, @time) if !moto.ghost
     Moto.apply_bike_event(moto, type, args, @time)
@@ -417,6 +434,7 @@ class GameScene
 
   # KEYS (Game.SetKeyHook): called when the key is pressed
   key_pressed: (key) ->
+    return false if !@play_events()
     player = @player()
     return false if player.dead || player.finished
     called = false

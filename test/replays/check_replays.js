@@ -53,11 +53,10 @@ function eventKey(e) {
   return [type, e.id ?? e.name ?? ''].join(' ');
 }
 
-const VALUES = ['x', 'y', 'angle', 'radius', 'zoom', 'speed', 'volume', 'period', 'start', 'end', 'torque', 'time'];
+const VALUES = ['x', 'y', 'angle', 'radius', 'zoom', 'speed', 'volume', 'period', 'start', 'end', 'torque', 'penalty'];
 
 function sameValues(a, b) {
   for (const k of VALUES) {
-    if (k === 'time' && a.type !== 'PenaltyTime') continue;
     if (a[k] === undefined || b[k] === undefined) continue;
     const x = Number(a[k]), y = Number(b[k]);
     if (Math.abs(x - y) > 1e-3 * Math.max(1, Math.abs(x))) return false;
@@ -66,34 +65,43 @@ function sameValues(a, b) {
   return true;
 }
 
-// Pairs the events of the replay with those of XMoto.js (same key and values,
-// closest time)
+// Pairs the events of the replay with those of XMoto.js: the same event
+// (key and values) at the closest time within NEAR, then the same key within
+// NEAR with other values (values computed from the position or the speed of
+// the bike: the positions of a replay are only precise to a few millimeters,
+// its angles to 8 bits), then the same event at any time (later/earlier)
 function compareEvents(original, ours) {
   const used = new Array(ours.length).fill(false);
-  const pairs = [], missing = [];
+  const byKey = new Map();
+  ours.forEach((o, i) => {
+    const k = eventKey(o);
+    if (!byKey.has(k)) byKey.set(k, []);
+    byKey.get(k).push(i);
+  });
+  // the unused event of ours with this key closest in time (within maxDt) that passes the test
+  const closest = (e, maxDt, test) => {
+    const list = byKey.get(eventKey(e)) || [];
+    let best = -1;
+    for (const i of list) {
+      if (used[i] || Math.abs(ours[i].time - e.time) > maxDt || !test(ours[i])) continue;
+      if (best === -1 || Math.abs(ours[i].time - e.time) < Math.abs(ours[best].time - e.time)) best = i;
+    }
+    return best;
+  };
+  const pass = (list, maxDt, test, onPair) => {
+    const rest = [];
+    for (const e of list) {
+      const i = closest(e, maxDt, (o) => test(e, o));
+      if (i === -1) rest.push(e);
+      else { used[i] = true; onPair({ original: e, ours: ours[i], diff: ours[i].time - e.time }); }
+    }
+    return rest;
+  };
 
-  for (const e of original) {
-    let best = -1;
-    for (let i = 0; i < ours.length; i++) {
-      if (used[i] || eventKey(ours[i]) !== eventKey(e) || !sameValues(e, ours[i])) continue;
-      if (best === -1 || Math.abs(ours[i].time - e.time) < Math.abs(ours[best].time - e.time)) best = i;
-    }
-    if (best === -1) missing.push(e);
-    else { used[best] = true; pairs.push({ original: e, ours: ours[best], diff: ours[best].time - e.time }); }
-  }
-  // then, the same events a step or two away whose values differ: values
-  // computed from the position or the speed of the bike (the positions of a
-  // replay are only precise to a few millimeters)
-  const stillMissing = [], approx = [];
-  for (const e of missing) {
-    let best = -1;
-    for (let i = 0; i < ours.length; i++) {
-      if (used[i] || eventKey(ours[i]) !== eventKey(e) || Math.abs(ours[i].time - e.time) > NEAR) continue;
-      if (best === -1 || Math.abs(ours[i].time - e.time) < Math.abs(ours[best].time - e.time)) best = i;
-    }
-    if (best === -1) stillMissing.push(e);
-    else { used[best] = true; approx.push({ original: e, ours: ours[best], diff: ours[best].time - e.time }); }
-  }
+  const pairs = [], approx = [];
+  let rest = pass(original, NEAR, sameValues, (p) => pairs.push(p));
+  rest = pass(rest, NEAR, () => true, (p) => approx.push(p));
+  const stillMissing = pass(rest, Infinity, sameValues, (p) => pairs.push(p));
 
   // and an event repeated once more or once less (ex. each step while the
   // bike is in a zone, when it leaves the zone a step earlier or later)
@@ -170,18 +178,20 @@ async function main() {
   process.exit(differ.length || failed.length ? 1 : 0);
 }
 
-// The precision of the positions of the replays: 1cm for the wheels, 4cm for
-// the rider (rebuilt from 8-bit positions around the frame)
-const WHEELS_PRECISION = 0.01;
-const RIDER_PRECISION  = 0.04;
+// The precision of the positions of the replays: 99.9% of the positions of
+// the wheels and of the rider rebuilt from a replay (25 states per second,
+// 8-bit positions around the frame) are closer than 4cm to the real ones
+// (test/replays/check_precision.js: our physics recorded like X-Moto does;
+// median 3mm, the largest errors are when the wheels hit the ground)
+const PRECISION = 0.04;
 const known = (g) => g !== undefined && g !== null;
 // not touched, but closer than the precision
 function missedWithin(wheels, rider) {
-  return (known(wheels) && wheels <= WHEELS_PRECISION) || (known(rider) && rider <= RIDER_PRECISION);
+  return (known(wheels) && wheels <= PRECISION) || (known(rider) && rider <= PRECISION);
 }
 // touched, but not deeper than the precision
 function touchedWithin(wheels, rider) {
-  return (!known(wheels) || wheels >= -WHEELS_PRECISION) && (!known(rider) || rider >= -RIDER_PRECISION);
+  return (!known(wheels) || wheels >= -PRECISION) && (!known(rider) || rider >= -PRECISION);
 }
 
 function report(r, args) {
@@ -213,6 +223,22 @@ function report(r, args) {
   cmp.pairs   = cmp.pairs.filter((p) => !(Math.abs(p.diff) > NEAR && skimmed(p)));
   cmp.approx  = cmp.approx.concat(cmp.skimmed);
 
+  // an event of a zone entered or left at another step than the original,
+  // while the bike skims the edge of a zone (closer than the precision of the
+  // replay): precision
+  // (or while the positions are guessed: direction change, just before a
+  // teleportation; 4 hundredths between 2 states of the replay)
+  const guessedAt = (t) => (r.guessedRuns || []).some((g) => t >= g.start - NEAR && t <= g.end + NEAR);
+  // (or the events of the script of a strawberry taken by the check, missed
+  // within the precision of the replay)
+  const byForced = (t) => (r.forced || []).some((f) => f.forced_at === t && missedWithin(f.wheels_gap, f.rider_gap));
+  const onEdge = (t) => (r.zoneRuns || []).some((z) => t >= z.start - 1 && t <= z.end + 1) || guessedAt(t) || byForced(t);
+  cmp.edge    = cmp.missing.filter((e) => onEdge(e.time)).concat(cmp.extra.filter((e) => onEdge(e.time)))
+                   .concat(cmp.pairs.filter((p) => Math.abs(p.diff) > NEAR && (onEdge(p.original.time) || onEdge(p.ours.time))).map((p) => p.original));
+  cmp.missing = cmp.missing.filter((e) => !onEdge(e.time));
+  cmp.extra   = cmp.extra.filter((e) => !onEdge(e.time));
+  cmp.pairs   = cmp.pairs.filter((p) => !(Math.abs(p.diff) > NEAR && (onEdge(p.original.time) || onEdge(p.ours.time))));
+
   const diffs = cmp.pairs.map((p) => Math.abs(p.diff));
   const exact = diffs.filter((d) => d === 0).length;
   const close = diffs.filter((d) => d > 0 && d <= NEAR).length;
@@ -228,24 +254,24 @@ function report(r, args) {
   const endOk   = end === 0;
   const endNear = typeof end === 'number' && Math.abs(end) <= NEAR;
   const eventsSame = cmp.missing.length === 0 && cmp.extra.length === 0 && far.length === 0;
-  const fuzzy = cmp.approx.length + cmp.repeated.length;
+  const fuzzy = cmp.approx.length + cmp.repeated.length + cmp.edge.length;
 
-  // Precision of the replays: a strawberry missed by less than 1cm, a wrecker
-  // touched by less than 4cm where the original didn't die (the head and the
-  // body are rebuilt from 8-bit positions: less precise than the wheels; the
-  // record holders often skim the wreckers)
-  const PRECISION       = 0.01;
-  const GRAZE_PRECISION = 0.04;
+  // Precision of the replays: a strawberry missed by less than the
+  // precision, a wrecker touched by less than the precision where the
+  // original didn't die (the record holders often skim the wreckers), the
+  // flower missed by less than the precision
   const forced   = r.forced || [];
   const missedBy = (e) => missedWithin(e.wheels_gap, e.rider_gap);
   const grazes   = (r.grazes || []).map((g) => Object.assign({}, g, { depth: Math.max(0, ...g.wreckers.map((w) => -w.gap)) }));
   // (the original finished, XMoto.js didn't: by how much the bike missed the flower)
-  const FLOWER_PRECISION = 0.02;
-  const missedFlower = rp.finished && !r.finished && !r.dead && r.endGap !== null && r.endGap !== undefined && r.endGap <= FLOWER_PRECISION;
-  const endFine  = endOk || endNear || missedFlower;
+  // (or the bike skims the edge of a zone at the finish time: a zone that wins, Game.WinPlayer)
+  const missedFlower = rp.finished && !r.finished && !r.dead && ((r.endGap !== null && r.endGap !== undefined && r.endGap <= PRECISION) || onEdge(rp.finish_time));
+  // (finished at another time, during a direction change: guessed positions)
+  const endGuessed = rp.finished && r.finished && (guessedAt(r.end_time) || guessedAt(rp.finish_time));
+  const endFine  = endOk || endNear || missedFlower || endGuessed;
   // (during a direction change or just before a teleportation, the positions
   // of the rider are guessed: a wrecker touched then is within the precision)
-  const real     = forced.some((e) => !missedBy(e)) || grazes.some((g) => g.depth > GRAZE_PRECISION && !g.guessed) || !endFine || !eventsSame;
+  const real     = forced.some((e) => !missedBy(e)) || grazes.some((g) => g.depth > PRECISION && !g.guessed) || !endFine || !eventsSame;
 
   // the keys pressed are not in the replays: what the script does with them
   // (Game.SetKeyHook) can't be checked
@@ -259,8 +285,8 @@ function report(r, args) {
   const mark = { same: '✓', near: '≈', keys: '⌨', different: '✗' }[r.status];
   const finish = rp.finished ? `${(rp.finish_time / 100).toFixed(2)}s` : 'unfinished';
   const endText = !rp.finished ? (r.finished ? 'XMoto.js wins' : 'not finished either')
-                : end === null ? (r.dead ? 'XMoto.js: dead' : missedFlower ? `XMoto.js missed the flower by ${Math.round(r.endGap * 1000)}mm (the precision of the replay)` : 'XMoto.js: not finished' + (r.endGap !== null && r.endGap !== undefined ? ` (${Math.round(r.endGap * 1000)}mm from the flower)` : ''))
-                : end === 0 ? 'same finish' : `finish ${end > 0 ? '+' : ''}${end / 100}s`;
+                : end === null ? (r.dead ? 'XMoto.js: dead' : missedFlower ? (r.endGap !== null && r.endGap !== undefined && r.endGap <= PRECISION ? `XMoto.js missed the flower by ${Math.round(r.endGap * 1000)}mm (the precision of the replay)` : 'XMoto.js missed the zone that wins (at its edge: the precision of the replay)') : 'XMoto.js: not finished' + (r.endGap !== null && r.endGap !== undefined ? ` (${Math.round(r.endGap * 1000)}mm from the flower)` : ''))
+                : end === 0 ? 'same finish' : `finish ${end > 0 ? '+' : ''}${end / 100}s` + (endGuessed && !endNear ? ' (during a direction change: guessed positions)' : '');
 
   const lines = [`${mark} ${r.file} ${r.levelId} (${r.level}) by ${rp.player}, ${finish}: ${endText}, ` +
     `events ${exact}/${rp.events.length} same time` + (close ? `, ${close} within ${NEAR / 100}s` : '') +
@@ -269,6 +295,7 @@ function report(r, args) {
     (cmp.approx.length > cmp.skimmed.length ? `, ${cmp.approx.length - cmp.skimmed.length} with close values` : '') +
     (cmp.skimmed.length ? `, ${cmp.skimmed.length} strawberr${cmp.skimmed.length > 1 ? 'ies' : 'y'} skimmed (taken at another time: the precision of the replay)` : '') +
     (cmp.repeated.length ? `, ${cmp.repeated.length} repeated once more/less` : '') +
+    (cmp.edge.length ? `, ${cmp.edge.length} at the edge of a zone or during a direction change (the precision of the replay)` : '') +
     (forced.length ? `, ${forced.length} destroyed by the check (not by the level)` : '') +
     (r.status === 'keys' ? ` (the script uses ${unknown}: not checkable)` : '')];
   for (const e of forced) {
@@ -285,6 +312,7 @@ function report(r, args) {
     if (args.verbose) {
       for (const p of cmp.approx) lines.push(`    values: ${describe(p.original)}  ≠  ${describe(p.ours)}`);
       for (const e of cmp.repeated) lines.push(`    repeated: ${describe(e)}`);
+      for (const e of cmp.edge) lines.push(`    zone edge: ${describe(e)}`);
     }
     if (args.verbose) for (const p of cmp.pairs.filter((p) => p.diff !== 0 && Math.abs(p.diff) <= NEAR)) lines.push(`    time ${p.diff > 0 ? '+' : ''}${p.diff / 100}s: ${describe(p.original)}`);
   }

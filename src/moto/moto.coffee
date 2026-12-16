@@ -14,7 +14,7 @@ class Moto
     @dead     = false
     @finished = false
     @rider    = new Rider(level, this)
-    @touching = [] # entities touched during the last step
+    @touching = [] # entities touched (Biker::m_EntitiesTouching)
 
   load_assets: ->
     for part, textures of Constants.textures
@@ -146,36 +146,41 @@ class Moto
   # Scene::_UpdateEntities: entities touched by the head, the wheels or the
   # body of the rider (from the state of the last step)
   update_entities: ->
+    F     = Math.fround
     state = @physics.state
     p     = @physics.p
     head  = if @physics.dir == 1 then state.head else state.head2
 
-    # bounding box of the bike and its rider (+ 0.5m) to keep only the entities around
-    margin = 0.5
-    min_x  = Math.min(head.x - p.rider_head_size, state.front_wheel.x - p.bike_wheel_radius, state.rear_wheel.x - p.bike_wheel_radius) - margin
-    max_x  = Math.max(head.x + p.rider_head_size, state.front_wheel.x + p.bike_wheel_radius, state.rear_wheel.x + p.bike_wheel_radius) + margin
-    min_y  = Math.min(head.y - p.rider_head_size, state.front_wheel.y - p.bike_wheel_radius, state.rear_wheel.y - p.bike_wheel_radius) - margin
-    max_y  = Math.max(head.y + p.rider_head_size, state.front_wheel.y + p.bike_wheel_radius, state.rear_wheel.y + p.bike_wheel_radius) + margin
+    # bounding box of the bike and its rider (+ 0.5m): the entities of the
+    # cells of the grid around it
+    margin = F(0.5)
+    xs     = [F(F(head.x - p.rider_head_size) - margin), F(F(state.front_wheel.x - p.bike_wheel_radius) - margin), F(F(state.rear_wheel.x - p.bike_wheel_radius) - margin)]
+    ys     = [F(F(head.y - p.rider_head_size) - margin), F(F(state.front_wheel.y - p.bike_wheel_radius) - margin), F(F(state.rear_wheel.y - p.bike_wheel_radius) - margin)]
+    xs2    = [F(F(head.x + p.rider_head_size) + margin), F(F(state.front_wheel.x + p.bike_wheel_radius) + margin), F(F(state.rear_wheel.x + p.bike_wheel_radius) + margin)]
+    ys2    = [F(F(head.y + p.rider_head_size) + margin), F(F(state.front_wheel.y + p.bike_wheel_radius) + margin), F(F(state.rear_wheel.y + p.bike_wheel_radius) + margin)]
 
     suffix = if @physics.dir == 1 then '' else '2'
     body   = (state["#{name}#{suffix}"] for name in ['foot', 'knee', 'lower_body', 'shoulder', 'elbow', 'hand'])
 
-    touching = []
-    for entity in @level.entities.list when entity.alive # (even of size 0: X-Moto touches them, ex. flowers with r="0.0")
+    # (even of size 0: X-Moto touches them, ex. flowers with r="0.0")
+    for entity in @level.entities.near(Math.min(xs...), Math.min(ys...), Math.max(xs2...), Math.max(ys2...))
       position = entity.position
       r        = entity.size.r
-      continue if position.x + r < min_x || position.x - r > max_x || position.y + r < min_y || position.y - r > max_y
 
       touch = Moto.circle_touch_circle(position, r, head, p.rider_head_size) ||
               Moto.circle_touch_circle(position, r, state.front_wheel, p.bike_wheel_radius) ||
               Moto.circle_touch_circle(position, r, state.rear_wheel,  p.bike_wheel_radius) ||
               @touch_body_except_head(entity, body)
 
-      if touch
-        touching.push(entity)
-        @level.scene.touch_entity(this, entity) if entity not in @touching
-
-    @touching = touching
+      # Biker::setTouching: an entity stays touched until the bike is around
+      # it again without touching it (ex. a flower touched before a
+      # teleportation: the last strawberry wins, Scene::_KillEntity)
+      index = @touching.indexOf(entity)
+      if touch && index == -1
+        @touching.push(entity)
+        @level.scene.touch_entity(this, entity)
+      else if !touch && index != -1
+        @touching.splice(index, 1)
 
   # Scene::touchEntityBodyExceptHead
   touch_body_except_head: (entity, points) ->

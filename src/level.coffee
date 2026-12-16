@@ -57,7 +57,7 @@ class Level
   new_player_moto: ->
     replay = @options.check_replay
     if replay
-      new Moto(this, false, -> new ReplayBikePhysics(replay, { all_states: true }))
+      new Moto(this, false, => new ReplayBikePhysics(replay, { all_states: true, penalties: => @scene.penalties }))
     else
       new Moto(this)
 
@@ -162,6 +162,7 @@ class Level
         max_y = Math.max(max_y, vertex.y)
 
     collision = new CollisionSystem(min_x, min_y, max_x, max_y)
+    @entities.init_grid(collision)
 
     for block in blocks when block.collision
       block_grip = F(F(F(block.grip) * grip) / 20.0)

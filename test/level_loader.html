@@ -192,9 +192,12 @@
               var death = null, grazes = [];
               var kill_player = scene.kill_player.bind(scene);
               scene.kill_player = function() {
-                if (death || moto.dead) return;
+                if (death || moto.dead || moto.finished) return; // (no effect on a bike that won)
+                // (touched with the state of the step before; moto.touching keeps
+                // the entities touched before, until the bike is around them again)
                 var wreckers = moto.touching.filter(function(e) { return e.typeid === 'Wrecker'; })
-                                            .map(function(e) { return { id: e.id, gap: bikeGap(e, before) }; }); // (touched with the state of the step before)
+                                            .map(function(e) { return { id: e.id, gap: bikeGap(e, before) }; })
+                                            .filter(function(w) { return w.gap < 0.5; });
                 var replay_goes_on = replay.finished || scene.time < last - 5;
                 if (wreckers.length && replay_goes_on) {
                   grazes.push({ time: scene.time, wreckers: wreckers, guessed: !!before.guessed });
@@ -216,19 +219,62 @@
                 touch_entity(m, entity);
               };
 
+              // the zones whose edge the bike skims (closer than the precision
+              // of the replay, in or out): steps where the original could have
+              // entered or left them at another step (runs of steps by zone)
+              var zoneRuns = [], openRuns = {};
+              var update_zones = scene.update_zones.bind(scene);
+              var zoneGap = function(zone, c, r) { // (Zone::doesCircleTouch: AABB of the circle; negative: inside)
+                var g = Infinity;
+                zone.boxes.forEach(function(b) {
+                  g = Math.min(g, Math.max(b.left - (c.x + r), (c.x - r) - b.right, b.bottom - (c.y + r), (c.y - r) - b.top));
+                });
+                return g;
+              };
+              scene.update_zones = function(m) {
+                var st = m.physics.state, p = m.physics.p;
+                level.zones.list.forEach(function(zone) {
+                  var wheels = Math.min(zoneGap(zone, st.front_wheel, p.bike_wheel_radius), zoneGap(zone, st.rear_wheel, p.bike_wheel_radius));
+                  var rider  = zoneGap(zone, st.head, p.rider_head_size);
+                  // (the precision of the replays: check_replays.js. X-Moto
+                  // touches the zones with the head of the rider facing right:
+                  // when the bike faces left, this rider isn't in the replay,
+                  // it's simulated (ReplayBikePhysics#simulate_other_rider),
+                  // its head 99% of the time closer than 15cm)
+                  var head   = m.physics.dir == 1 ? 0.04 : 0.15;
+                  var inside = wheels < 0 || rider < 0;
+                  var edge   = inside ? (wheels >= -0.04 && rider >= -head) : (wheels <= 0.04 || rider <= head);
+                  var run    = openRuns[zone.id];
+                  if (edge && run && run.end == scene.time - 1) run.end = scene.time;
+                  else if (edge) zoneRuns.push(openRuns[zone.id] = { id: zone.id, start: scene.time, end: scene.time });
+                });
+                update_zones(m);
+              };
+
               var last = replay.states[replay.states.length - 1].game_time;
               var destroyed = replay.events.filter(function(e) { return e.type === 'EntityDestroyed'; });
               var next = 0, forced = [];
               var before = null, endGap = Infinity;
+              var winners = [], code = level.script.code || '', re = /function\s+([\w]+)\.Touch(?:By)?\s*\([^)]*\)([\s\S]*?)\bend\b/g, mt;
+              while ((mt = re.exec(code))) if (/WinPlayer/.test(mt[2])) winners.push(mt[1]);
+              // the steps where the positions are guessed (direction change,
+              // just before a teleportation: ReplayBikePhysics#guessed)
+              var guessedRuns = [];
               while (scene.time < last + 200 && !moto.finished && !moto.dead) {
                 before = $.extend(true, {}, moto.physics.state, { dir: moto.physics.dir, guessed: moto.physics.guessed });
                 level.time += 10;
                 level.physics.update();
+                if (moto.physics.guessed) {
+                  var gr = guessedRuns[guessedRuns.length - 1];
+                  if (gr && gr.end == scene.time - 1) gr.end = scene.time;
+                  else guessedRuns.push({ start: scene.time, end: scene.time });
+                }
 
-                // at the end, closest gap between the bike and the flowers
+                // at the end, closest gap between the bike and the flowers (and
+                // the entities whose script wins: function Id.Touch() ... Game.WinPlayer())
                 if (scene.time >= last - 10) {
                   level.entities.list.forEach(function(en) {
-                    if (en.typeid === 'EndOfLevel' && en.alive) endGap = Math.min(endGap, bikeGap(en, before));
+                    if ((en.typeid === 'EndOfLevel' || winners.indexOf(en.id) !== -1) && en.alive) endGap = Math.min(endGap, bikeGap(en, before));
                   });
                 }
 
@@ -248,6 +294,7 @@
                   var entity = level.entities.find(e.id);
                   if (entity && entity.alive && scene.delete_schedule.indexOf(entity) === -1 &&
                       !scene.recorded.some(function(r) { return r.type === 'EntityDestroyed' && r.id === e.id && Math.abs(r.time - e.time) <= 5; })) {
+                    e.forced_at = scene.time;
                     forced.push(e);
                     if (entity.typeid === 'Strawberry') {
                       scene.touch_entity(moto, entity); // (its script too)
@@ -272,6 +319,8 @@
               grazes:       typeof grazes !== 'undefined' ? grazes : [],
               endGap:       typeof endGap !== 'undefined' && isFinite(endGap) ? endGap : null,
               touches:      typeof touches !== 'undefined' ? touches : [],
+              zoneRuns:     typeof zoneRuns !== 'undefined' ? zoneRuns : [],
+              guessedRuns:  typeof guessedRuns !== 'undefined' ? guessedRuns : [],
               // how close the bike was to each strawberry around the time the original took it
               originalGaps: typeof destroyed !== 'undefined' ? destroyed.map(function(e) { return { id: e.id, time: e.time, wheels_gap: isFinite(e.wheels_gap) ? e.wheels_gap : null, rider_gap: isFinite(e.rider_gap) ? e.rider_gap : null }; }) : [],
               end_time:     moto.end_time,

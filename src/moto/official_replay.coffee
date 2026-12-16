@@ -47,7 +47,7 @@ class OfficialReplay
     22: ['SetDynamicBlockRotation',     [['id', 'string'], ['angle', 'float'], ['radius', 'float'], ['period', 'period'], ['start', 'int'], ['end', 'int']]]
     23: ['SetDynamicBlockTranslation',  [['id', 'string'], ['x', 'float'], ['y', 'float'], ['period', 'period'], ['start', 'int'], ['end', 'int']]]
     24: ['SetDynamicBlockNone',         [['id', 'string']]]
-    25: ['PenaltyTime',                 [['time', 'time']]]
+    25: ['PenaltyTime',                 [['penalty', 'time']]] # (not 'time': the time of the event)
     26: ['PlayerDies',                  []]
     27: ['PlayerEntersZone',            []]
     28: ['PlayerLeavesZone',            []]
