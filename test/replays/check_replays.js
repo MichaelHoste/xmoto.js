@@ -15,6 +15,7 @@
 //   node test/replays/check_replays.js --filter=1044910    # only these files
 //   node test/replays/check_replays.js --verbose           # every difference
 //   node test/replays/check_replays.js --recycle=1         # a fresh page for each replay
+//   node test/replays/check_replays.js --slowest=10        # and the 10 slowest replays
 //
 // The longest replays go first, and each worker plays its replays in the same
 // page (loaded again every 50 replays and after an error).
@@ -38,7 +39,7 @@ const ROOT     = path.join(__dirname, '..', '..');
 const NEAR = 4;
 
 function parseArgs() {
-  const args = { dir: path.join(os.homedir(), '.local', 'share', 'xmoto', 'Replays'), filter: '', workers: 4, verbose: false, timeout: 60000 };
+  const args = { dir: path.join(os.homedir(), '.local', 'share', 'xmoto', 'Replays'), filter: '', workers: 6, verbose: false, timeout: 60000 };
   for (const arg of process.argv.slice(2)) {
     const m = arg.match(/^--([^=]+)=(.*)$/);
     if (m) args[m[1]] = /^\d+$/.test(m[2]) ? Number(m[2]) : m[2];
@@ -76,48 +77,123 @@ function sameValues(a, b) {
 // its angles to 8 bits), then the same event at any time (later/earlier)
 function compareEvents(original, ours) {
   const used = new Array(ours.length).fill(false);
-  const byKey = new Map();
-  ours.forEach((o, i) => {
-    const k = eventKey(o);
-    if (!byKey.has(k)) byKey.set(k, []);
-    byKey.get(k).push(i);
-  });
-  // the unused event of ours with this key closest in time (within maxDt) that passes the test
-  const closest = (e, maxDt, test) => {
-    const list = byKey.get(eventKey(e)) || [];
+
+  // indices of the events of a list by key, in the order of their times
+  // (the lists can have tens of thousands of events: no comparison of each
+  // event with all the others)
+  const index = (list, keyOf) => {
+    const map = new Map();
+    list.forEach((e, i) => {
+      const k = keyOf(e);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(i);
+    });
+    for (const ids of map.values()) ids.sort((a, b) => list[a].time - list[b].time);
+    return map;
+  };
+  // first position in ids (sorted by time) of an event at time >= t
+  const lowerBound = (list, ids, t) => {
+    let lo = 0, hi = ids.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (list[ids[mid]].time < t) lo = mid + 1; else hi = mid; }
+    return lo;
+  };
+  const byKey = index(ours, eventKey);
+
+  // the unused event of ours with this key, within maxDt, closest in time, that passes the test
+  const closestNear = (e, maxDt, test) => {
+    const ids = byKey.get(eventKey(e)) || [];
     let best = -1;
-    for (const i of list) {
-      if (used[i] || Math.abs(ours[i].time - e.time) > maxDt || !test(ours[i])) continue;
+    for (let j = lowerBound(ours, ids, e.time - maxDt); j < ids.length && ours[ids[j]].time <= e.time + maxDt; j++) {
+      const i = ids[j];
+      if (used[i] || !test(ours[i])) continue;
       if (best === -1 || Math.abs(ours[i].time - e.time) < Math.abs(ours[best].time - e.time)) best = i;
     }
     return best;
   };
-  const pass = (list, maxDt, test, onPair) => {
-    const rest = [];
+
+  // the same event (key and values) at any time: buckets of the same key and
+  // rounded values (then sameValues), the used ones skipped (next/previous
+  // unused position in the bucket, path compression)
+  const rounded = (x) => (Math.abs(x) <= 1 ? Math.round(x * 1000) / 1000 : Number(x.toPrecision(4)));
+  // (like sameValues, only the values that both lists have for this key: ex.
+  // EntityDestroyed has x, y, size in the replays, taken in XMoto.js)
+  const fieldsOf = (list) => {
+    const map = new Map();
     for (const e of list) {
-      const i = closest(e, maxDt, (o) => test(e, o));
-      if (i === -1) rest.push(e);
-      else { used[i] = true; onPair({ original: e, ours: ours[i], diff: ours[i].time - e.time }); }
+      const k = eventKey(e);
+      if (!map.has(k)) map.set(k, new Set());
+      for (const f of VALUES.concat(['right'])) if (e[f] !== undefined && e[f] !== null) map.get(k).add(f);
     }
-    return rest;
+    return map;
+  };
+  const oursFields = fieldsOf(ours), originalFields = fieldsOf(original);
+  const common = new Map();
+  for (const [k, set] of oursFields) common.set(k, [...set].filter((f) => originalFields.has(k) && originalFields.get(k).has(f)));
+  const signature = (e) => {
+    const k = eventKey(e);
+    return k + '|' + (common.get(k) || []).map((f) => (e[f] === undefined || e[f] === null ? '' : f === 'right' ? !!e[f] : rounded(Number(e[f])))).join('|');
+  };
+  const buckets = index(ours, signature);
+  const skips = new Map(); // signature => { right: [], left: [] }
+  const skipsOf = (sig, n) => {
+    if (!skips.has(sig)) skips.set(sig, { right: Array.from({ length: n + 1 }, (_, j) => j), left: Array.from({ length: n + 1 }, (_, j) => j) });
+    return skips.get(sig);
+  };
+  const find = (arr, j) => { let r = j; while (arr[r] !== r) r = arr[r]; while (arr[j] !== r) { const n = arr[j]; arr[j] = r; j = n; } return r; };
+  const closestAnyTime = (e) => {
+    const sig = signature(e), ids = buckets.get(sig);
+    if (!ids) return -1;
+    const sk = skipsOf(sig, ids.length); // right: positions 0..n (n: none), left: positions shifted by 1 (0: none)
+    const pos = lowerBound(ours, ids, e.time);
+    let r = find(sk.right, pos), l = find(sk.left, pos) - 1; // (left[j] covers position j - 1)
+    while (r < ids.length || l >= 0) {
+      const dr = r < ids.length ? ours[ids[r]].time - e.time : Infinity;
+      const dl = l >= 0 ? e.time - ours[ids[l]].time : Infinity;
+      const j = dr <= dl ? r : l;
+      const taken = used[ids[j]]; // (used by the passes within NEAR)
+      if (taken || sameValues(e, ours[ids[j]])) {
+        sk.right[j] = j + 1; sk.left[j + 1] = j; // (position j used)
+        if (!taken) return ids[j];
+        if (j === r) r = find(sk.right, r); else l = find(sk.left, l + 1) - 1;
+        continue;
+      }
+      if (j === r) r = find(sk.right, r + 1); else l = find(sk.left, l) - 1;
+    }
+    return -1;
   };
 
-  const pairs = [], approx = [];
-  let rest = pass(original, NEAR, sameValues, (p) => pairs.push(p));
-  rest = pass(rest, NEAR, () => true, (p) => approx.push(p));
-  const stillMissing = pass(rest, Infinity, sameValues, (p) => pairs.push(p));
+  const pairs = [], approx = [], stillMissing = [];
+  let rest = [];
+  for (const e of original) { // the same event at the closest time, within NEAR
+    const i = closestNear(e, NEAR, (o) => sameValues(e, o));
+    if (i === -1) rest.push(e); else { used[i] = true; pairs.push({ original: e, ours: ours[i], diff: ours[i].time - e.time }); }
+  }
+  const rest2 = [];
+  for (const e of rest) { // the same key within NEAR (other values)
+    const i = closestNear(e, NEAR, () => true);
+    if (i === -1) rest2.push(e); else { used[i] = true; approx.push({ original: e, ours: ours[i], diff: ours[i].time - e.time }); }
+  }
+  for (const e of rest2) { // the same event at any time (later/earlier)
+    const i = closestAnyTime(e);
+    if (i === -1) stillMissing.push(e); else { used[i] = true; pairs.push({ original: e, ours: ours[i], diff: ours[i].time - e.time }); }
+  }
 
   // and an event repeated once more or once less (ex. each step while the
   // bike is in a zone, when it leaves the zone a step earlier or later)
-  const near = (e, list) => list.some((o) => eventKey(o) === eventKey(e) && o !== e && Math.abs(o.time - e.time) <= NEAR);
+  const byKeyOriginal = index(original, eventKey);
+  const nearIn = (e, list, map) => {
+    const ids = map.get(eventKey(e)) || [];
+    for (let j = lowerBound(list, ids, e.time - NEAR); j < ids.length && list[ids[j]].time <= e.time + NEAR; j++) if (list[ids[j]] !== e) return true;
+    return false;
+  };
   const extraAll = ours.filter((_, i) => !used[i]);
-  const repeated = stillMissing.filter((e) => near(e, ours)).concat(extraAll.filter((e) => near(e, original)));
+  const repeated = stillMissing.filter((e) => nearIn(e, ours, byKey)).concat(extraAll.filter((e) => nearIn(e, original, byKeyOriginal)));
   return {
     pairs,
     approx,
     repeated,
-    missing: stillMissing.filter((e) => !near(e, ours)),
-    extra:   extraAll.filter((e) => !near(e, original)),
+    missing: stillMissing.filter((e) => !nearIn(e, ours, byKey)),
+    extra:   extraAll.filter((e) => !nearIn(e, original, byKeyOriginal)),
   };
 }
 
@@ -136,7 +212,9 @@ async function main() {
 
   console.log(`Checking ${files.length} replays of ${args.dir}`);
 
-  const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
+  // a browser for each worker: the pages of a browser share its GPU process
+  // (WebGL rendered by the CPU, SwiftShader), it would be the bottleneck
+  const launch = () => chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
   const results = [];
   let cursor = 0;
 
@@ -150,6 +228,7 @@ async function main() {
   const RECYCLE = args.recycle || 50;
 
   async function worker() {
+    const browser = await launch();
     let context = await browser.newContext();
     let page    = await context.newPage();
     let loaded  = Infinity; // replays played in the page since it was loaded
@@ -161,6 +240,7 @@ async function main() {
       if (!level) { results.push({ file, levelId, error: 'level not found' }); continue; }
 
       let res;
+      const started = Date.now();
       try {
         if (loaded >= RECYCLE) {
           await page.goto(PAGE_URL, { waitUntil: 'load', timeout: 30000 });
@@ -177,14 +257,14 @@ async function main() {
         page    = await context.newPage();
         loaded  = Infinity;
       }
-      results.push(Object.assign({ file, level, levelId }, res));
+      results.push(Object.assign({ file, level, levelId, ms: Date.now() - started }, res));
       report(results[results.length - 1], args);
     }
     await context.close();
+    await browser.close();
   }
 
   await Promise.all(Array.from({ length: Math.max(1, args.workers) }, worker));
-  await browser.close();
 
   // summary
   results.sort((a, b) => a.file.localeCompare(b.file));
@@ -199,6 +279,13 @@ async function main() {
   console.log(`\nDone. ${results.length} replays: ${ok.length} identical, ${near.length} within ${NEAR / 100}s, ` +
     `${keys.length} not checkable (keys, wheels, random), ${differ.length} different, ${failed.length} failed`);
   console.log('Details in test/replays/report.txt');
+  if (args.slowest) {
+    console.log(`\nThe ${args.slowest} slowest:`);
+    for (const r of results.slice().sort((a, b) => b.ms - a.ms).slice(0, args.slowest)) {
+      const length = r.replay ? `${(r.replay.finish_time / 100).toFixed(2)}s, ${r.replay.events.length} events` : '';
+      console.log(`  ${(r.ms / 1000).toFixed(1)}s  ${r.file} ${r.levelId || ''} (${r.level || ''}) ${length}`);
+    }
+  }
   process.exit(differ.length || failed.length ? 1 : 0);
 }
 
@@ -252,11 +339,18 @@ function report(r, args) {
   // replay): precision
   // (or while the positions are guessed: direction change, just before a
   // teleportation; 4 hundredths between 2 states of the replay)
-  const guessedAt = (t) => (r.guessedRuns || []).some((g) => t >= g.start - NEAR && t <= g.end + NEAR);
+  // (tables by time: there can be tens of thousands of events and of runs)
+  const table = (runs, margin) => {
+    const set = new Set();
+    for (const g of runs || []) for (let t = g.start - margin; t <= g.end + margin; t++) set.add(t);
+    return set;
+  };
+  const guessedTimes = table(r.guessedRuns, NEAR), edgeTimes = table(r.zoneRuns, 1);
+  const guessedAt = (t) => guessedTimes.has(t);
   // (or the events of the script of a strawberry taken by the check, missed
   // within the precision of the replay)
   const byForced = (t) => (r.forced || []).some((f) => f.forced_at === t && missedWithin(f.wheels_gap, f.rider_gap));
-  const onEdge = (t) => (r.zoneRuns || []).some((z) => t >= z.start - 1 && t <= z.end + 1) || guessedAt(t) || byForced(t);
+  const onEdge = (t) => edgeTimes.has(t) || guessedAt(t) || byForced(t);
   cmp.edge    = cmp.missing.filter((e) => onEdge(e.time)).concat(cmp.extra.filter((e) => onEdge(e.time)))
                    .concat(cmp.pairs.filter((p) => Math.abs(p.diff) > NEAR && (onEdge(p.original.time) || onEdge(p.ours.time))).map((p) => p.original));
   cmp.missing = cmp.missing.filter((e) => !onEdge(e.time));

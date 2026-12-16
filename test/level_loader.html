@@ -68,6 +68,7 @@
           window.removeEventListener('unhandledrejection', onRej);
           console.error = origErr;
           clearInterval(poll);
+          observer.disconnect();
           clearTimeout(timer);
           try { window.cancelAnimationFrame(window.game_loop); } catch (e) {}
           result.warnings = Object.keys(warningCounts).map(function(msg) {
@@ -94,14 +95,25 @@
         }, timeout);
 
         var settled = false;
-        var poll = setInterval(function() {
+        // (the game hides #loading at the end of Level#init: seen at once by
+        // a MutationObserver, the interval is only a fallback)
+        var onLoading = function() {
           if (errors.length) { finish({ ok: false, error: errors.join(' | ') }); return; }
 
           // The game hides #loading only after a successful parse + init.
           if (!settled && getComputedStyle(loading).display === 'none') {
             settled = true;
-            // Let a few frames of the update loop run to surface runtime errors too.
-            setTimeout(function() {
+            // Let a few frames of the update loop run (update + render) to
+            // surface runtime errors too: FRAMES frames after the game's own
+            // (its requestAnimationFrame is called before ours), 1s at most
+            var FRAMES = 5, frames = 0, ran = false;
+            var afterFrames = function(callback) {
+              var go = function() { if (!ran) { ran = true; callback(); } };
+              var tick = function() { if (++frames >= FRAMES) go(); else requestAnimationFrame(tick); };
+              requestAnimationFrame(tick);
+              setTimeout(go, 1000);
+            };
+            afterFrames(function() {
               // Then run the physics (and the script) without input
               try {
                 var level = window.level;
@@ -116,9 +128,12 @@
                 errors.push('simulation: ' + (e.message || e));
               }
               finish({ ok: errors.length === 0, error: errors.length ? errors.join(' | ') : null });
-            }, 400);
+            });
           }
-        }, 40);
+        };
+        var poll = setInterval(onLoading, 40);
+        var observer = new MutationObserver(onLoading);
+        observer.observe(loading, { attributes: true, attributeFilter: ['style'] });
       });
     };
 
@@ -148,19 +163,36 @@
         document.querySelector('#loading').style.display = 'block';
         $.xmoto(filename, { width: 320, height: 240, playable: true, data_path: '../data', check_replay: replay });
 
+        // The level is ready when the game hides #loading (the end of
+        // Level#init): seen by a MutationObserver, run as a microtask right
+        // after it, before the first frame of the game loop (stopped at once:
+        // the check steps the level itself, nothing runs in real time) and
+        // whatever the timers (they can be throttled)
         return new Promise(function(resolve) {
-          var started = Date.now();
-          var poll = setInterval(function() {
-            var loading = document.querySelector('#loading');
-            if (errors.length || Date.now() - started > timeout) {
-              clearInterval(poll);
-              cleanUp();
-              resolve({ error: errors.join(' | ') || 'timeout: loading never completed' });
-              return;
-            }
+          var loading = document.querySelector('#loading');
+          var done = false, observer, timer;
+          var stop = function() { done = true; observer.disconnect(); clearTimeout(timer); window.removeEventListener('error', fail); };
+          var fail = function() {
+            if (done) return;
+            stop();
+            cleanUp();
+            resolve({ error: errors.join(' | ') || 'timeout: loading never completed' });
+          };
+          var check = function() {
+            if (done) return;
+            if (errors.length) return fail();
             if (getComputedStyle(loading).display !== 'none' || !window.level || !window.level.moto) return;
-            clearInterval(poll);
+            stop();
             window.cancelAnimationFrame(window.game_loop);
+            run();
+          };
+          observer = new MutationObserver(check);
+          observer.observe(loading, { attributes: true, attributeFilter: ['style'] });
+          timer = setTimeout(fail, timeout);
+          window.addEventListener('error', fail);
+          check();
+
+          function run() {
 
             var level = window.level, moto = level.moto, scene = level.scene;
             try {
@@ -342,7 +374,7 @@
               replay:       { level_id: replay.level_id, player: replay.player, finished: replay.finished,
                               finish_time: replay.finish_time, events: replay.events, version: replay.version }
             });
-          }, 40);
+          }
         });
       });
     };

@@ -54,10 +54,9 @@ async function main() {
 
   console.log(`Checking ${files.length} levels with ${args.workers} worker(s) via ${PAGE_URL}`);
 
-  const browser = await chromium.launch({
-    headless: true,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
-  });
+  // a browser for each worker: the pages of a browser share its GPU process
+  // (WebGL rendered by the CPU, SwiftShader), it would be the bottleneck
+  const launch = () => chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
 
   const results = [];
   let cursor = 0, done = 0;
@@ -102,6 +101,7 @@ async function main() {
   const RECYCLE = args.recycle || 50;
 
   async function worker() {
+    const browser = await launch();
     let context = await browser.newContext();
     let page    = await context.newPage();
     let loaded  = Infinity; // levels loaded in the page since it was loaded
@@ -145,10 +145,10 @@ async function main() {
     }
 
     await context.close();
+    await browser.close();
   }
 
   await Promise.all(Array.from({ length: Math.max(1, args.workers) }, worker));
-  await browser.close();
 
   results.sort((a, b) => a.file.localeCompare(b.file));
   const failures = results.filter((r) => !r.ok);
