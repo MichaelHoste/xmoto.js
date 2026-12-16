@@ -181,28 +181,48 @@ body {
   font-size: 17px;
 }
 
+/* World record of the level, above the top left corner of the game */
 #record {
-  margin-left: 16px;
-  font-size: 14px;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 9px;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 22px;
+  color: #333333;
+  white-space: nowrap;
+}
+
+#record .record-time {
+  font-weight: 500;
+}
+
+:fullscreen #record {
+  display: none !important;
 }
 
 #record .record-button {
   display: inline-block;
-  margin-left: 6px;
-  padding: 2px 8px;
-  background: linear-gradient(to bottom, #ffffff, #e2e2e2);
-  border: 1px solid #b8b8b8;
-  border-bottom: 2px solid #999999;
-  border-radius: 4px;
-  color: #555555;
+  box-sizing: border-box;
+  min-width: 92px; /* (wide enough for "Play alone": the buttons don't move) */
+  margin-left: 8px;
+  padding: 0 10px;
+  text-align: center;
+  border: 1px solid rgba(0, 136, 204, 0.55);
+  border-radius: 11px;
+  background: transparent;
+  color: #08c;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 400;
+  line-height: 20px;
   text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
 }
 
 #record .record-button:hover {
-  background: linear-gradient(to bottom, #ffffff, #d4d4d4);
-  color: #222222;
+  border-color: #08c;
+  background: rgba(0, 136, 204, 0.08);
 }
 
 #hint {

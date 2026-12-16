@@ -57,6 +57,13 @@
             <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
           </svg>
         </button>
+
+        <!-- World record of the level, above the game -->
+        <div id="record" style="display:none">
+          World record: <span class="record-time"></span> by <span class="record-player"></span>
+          <a class="record-button record-watch" href="#"></a>
+          <a class="record-button record-race" href="#"></a>
+        </div>
       </div>
 
       <div id="next-level">
@@ -3479,12 +3486,6 @@
           <option value="l14175.lvl">14175</option>
         </select>
 
-        <span id="record" style="display:none">
-          World record: <b class="record-time"></b> by <span class="record-player"></span>
-          <a class="record-button record-watch" href="#">&#9654; Watch</a>
-          <a class="record-button record-race" href="#">Race it</a>
-          <a class="record-button record-play" href="#">Play alone</a>
-        </span>
       </div>
 
       <div id="hint">
@@ -3612,9 +3613,12 @@
           }
           $("#record .record-time").text(format_time(record.time) + 's')
           $("#record .record-player").text(record.player)
-          $("#record .record-watch").toggle(mode != 'watch')
-          $("#record .record-race").toggle(mode != 'race')
-          $("#record .record-play").toggle(mode != 'play')
+          // the button of the current mode becomes "Play alone" (at the same place)
+          var play = '&#10005; Play alone', play_title = 'Play the level alone'
+          $("#record .record-watch").html(mode == 'watch' ? play : '&#9654; Watch')
+                                    .attr('title', mode == 'watch' ? play_title : 'Watch the world record')
+          $("#record .record-race").html(mode == 'race' ? play : '&#9873; Race it')
+                                   .attr('title', mode == 'race' ? play_title : 'Race against the world record')
           $("#record").show()
         }
 
@@ -3651,9 +3655,9 @@
           }
         }
 
-        $("#record .record-watch").on('click', function() { load_level($("#levels").val(), 'watch'); return false })
-        $("#record .record-race").on('click',  function() { load_level($("#levels").val(), 'race');  return false })
-        $("#record .record-play").on('click',  function() { load_level($("#levels").val());          return false })
+        $("#record").on('dblclick', function(event) { event.stopPropagation() }) // (not the fullscreen of the game)
+        $("#record .record-watch").on('click', function() { load_level($("#levels").val(), mode == 'watch' ? null : 'watch'); return false })
+        $("#record .record-race").on('click',  function() { load_level($("#levels").val(), mode == 'race'  ? null : 'race');  return false })
 
         // Change on select
         $("#levels").on('change', function(){ load_level($(this).val()) })

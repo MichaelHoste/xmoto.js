@@ -71,8 +71,8 @@ or deploy.
 - World records: `records/` (not in git, kept by deploy.sh, uploaded apart
   with rsync) holds the world-record replays of xmoto.org and
   `records/records.json` (level file => player, time, replay), from
-  `node test/replays/download_world_records.js`. index.html shows them under
-  the game (watch, race), `?level=N&record=watch|race`.
+  `node test/replays/download_world_records.js`. index.html shows them above
+  the game (#record: watch, race), `?level=N&record=watch|race`.
 - index.html: drop a .rpl on the page (shift: watch it), or `?rpl=url`
   (`&watch=true`). `data/Levels/levels.json` (level id => file) comes from
   `node test/replays/build_levels_index.js`.
