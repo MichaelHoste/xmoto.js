@@ -9,7 +9,15 @@
 #                   Tick() of the script, moves of the dynamic blocks/entities
 #   (ghosts and player move)
 #   execute_events: the events of the step (deaths first, then wins)
+#
+# Most events have a type and the values of X-Moto's SceneEvent of the same
+# name ({ type: 'SetBlockPos', id:, x:, y: }): they are done by apply_event and
+# logged in @recorded, like X-Moto records them in its replays. When an
+# official replay is watched, the level isn't played (@play_events is false):
+# its recorded events are applied instead.
 class GameScene
+
+  MESSAGE_DURATION = 500 # MOTOGAME_DEFAULT_GAME_MESSAGE_DURATION
 
   constructor: (level) ->
     @level = level
@@ -26,6 +34,7 @@ class GameScene
     @checkpoint      = null
     @destroyed       = [] # entities destroyed (for the checkpoints)
     @delete_schedule = [] # entities destroyed during the step (m_DelSchedule)
+    @recorded        = [] # events done, with their time (what X-Moto saves in its replays)
     @vm              = null
     @messages?.remove_all()
 
@@ -33,7 +42,12 @@ class GameScene
   init: ->
     @messages ?= new GameMessages(@level)
     @arrow    ?= new ScriptArrow(@level)
-    @load_script()
+    @load_script() if @play_events()
+
+  # The rules of the level are played (zones, entities, script), except when
+  # an official replay is watched: its events are applied (m_playEvents)
+  play_events: ->
+    !@level.ghosts.player?.official
 
   restart: ->
     @reset()
@@ -90,12 +104,14 @@ class GameScene
   before_players: ->
     @time += 1
     @messages.update()
-    @level.physics_blocks?.step()
 
-    player = @player()
-    if !player.dead && !player.finished
-      @update_zones(player)
-      player.update_entities()
+    if @play_events()
+      @level.physics_blocks?.step()
+
+      player = @player()
+      if !player.dead && !player.finished
+        @update_zones(player)
+        player.update_entities()
 
     @update_timers()
 
@@ -118,6 +134,11 @@ class GameScene
   create_event: (action, win = false) ->
     @events.push({ win: win, action: action })
 
+  # An event of X-Moto ({ type:, values... }), with the time of its creation
+  create_typed_event: (event) ->
+    event.time = @time
+    @events.push({ win: false, action: (=> @apply_event(event)), record: event })
+
   # Scene::executeEvents: every event but the wins (they can create other
   # events), then the wins (dying and winning in the same step is dying)
   execute_events: ->
@@ -128,6 +149,7 @@ class GameScene
         if !@events[i].win
           found = true
           event = @events.splice(i, 1)[0]
+          @recorded.push(event.record) if event.record # (X-Moto serializes it before its action)
           event.action()
         else
           i++
@@ -186,7 +208,7 @@ class GameScene
         when 'Wrecker'
           @create_event(=> @kill_player())
         when 'Strawberry'
-          @create_event(=> @destroy_entity(entity, true))
+          @create_typed_event({ type: 'EntityDestroyed', id: entity.id, taken: true })
         when 'Checkpoint'
           @activate_checkpoint(entity)
     )
@@ -214,6 +236,79 @@ class GameScene
       moto = @player()
       if !moto.dead && moto.touching.some((e) -> e.typeid == 'EndOfLevel')
         @create_event((=> @make_player_win()), true)
+
+  # EVENTS OF THE SCRIPT (and of the official replays): SceneEvent::doAction
+
+  apply_event: (e) ->
+    level  = @level
+    blocks = level.blocks
+
+    switch e.type
+      when 'Message'        then @messages.add(e.text, MESSAGE_DURATION)
+      when 'ClearMessages'  then @messages.clear()
+
+      when 'MoveBlock'      then @with_block(e.id, (block) -> blocks.move_block(block, e.x, e.y))
+      when 'SetBlockCenter' then @with_block(e.id, (block) -> blocks.set_block_center(block, e.x, e.y))
+      when 'SetBlockRotation' then @with_block(e.id, (block) -> blocks.set_block_rotation(block, e.angle))
+      when 'SetBlockPos'
+        @with_block(e.id, (block) ->
+          blocks.set_block_position(block, e.x, e.y)
+          level.physics_blocks.set_position(block, e.x, e.y) if block.position.physics
+        )
+
+      when 'SetDynamicBlockRotation'      then @add_dynamic_object(new SDynamicRotation('block', e.id, e.angle, e.radius, e.period, e.start, e.end))
+      when 'SetDynamicBlockTranslation'   then @add_dynamic_object(new SDynamicTranslation('block', e.id, e.x, e.y, e.period, e.start, e.end))
+      when 'SetDynamicBlockSelfRotation'  then @add_dynamic_object(new SDynamicSelfRotation('block', e.id, e.period, e.start, e.end))
+      when 'SetDynamicEntityRotation'     then @add_dynamic_object(new SDynamicRotation('entity', e.id, e.angle, e.radius, e.period, e.start, e.end))
+      when 'SetDynamicEntityTranslation'  then @add_dynamic_object(new SDynamicTranslation('entity', e.id, e.x, e.y, e.period, e.start, e.end))
+      when 'SetDynamicEntitySelfRotation' then @add_dynamic_object(new SDynamicSelfRotation('entity', e.id, e.period, e.start, e.end))
+      when 'SetDynamicBlockNone', 'SetDynamicEntityNone' then @remove_dynamic_objects_of(e.id)
+      when 'SetPhysicsBlockSelfRotation'  then @add_dynamic_object(new SPhysicBlockSelfRotation(e.id, e.start, e.end, e.torque))
+      when 'SetPhysicsBlockTranslation'   then @add_dynamic_object(new SPhysicBlockTranslation(e.id, e.x, e.y, e.period, e.start, e.end))
+
+      when 'EntityDestroyed'
+        entity = level.entities.find(e.id)
+        @destroy_entity(entity, e.taken) if entity
+      when 'SetEntityPos' then @with_entity(e.id, (entity) -> level.entities.set_position(entity, e.x, e.y))
+
+      when 'SetGravity'
+        @bike_event('gravity', e.x, e.y)
+        level.physics_blocks.set_gravity(e.x, e.y)
+      when 'SetPlayerPosition', 'SetPlayersPosition'
+        @bike_event('position', e.x, e.y, (if e.right then 1 else -1))
+      when 'AddForceToPlayer' then @bike_event('force', e.x, e.y, e.start, e.end)
+      when 'PenaltyTime'      then @time += e.time if e.time > 0
+
+      when 'CameraZoom'             then level.camera.script_zoom(e.zoom)
+      when 'CameraMove'             then level.camera.script_move(e.x, e.y)
+      when 'CameraSetPos'           then level.camera.script_set_position(e.x, e.y)
+      when 'CameraRotate'           then level.camera.set_desired_rotation(e.angle)
+      when 'CameraAdaptToGravity'   then level.camera.adapt_rotation_to_gravity()
+      when 'SetCameraRotationSpeed' then level.camera.set_rotation_speed(e.speed)
+
+      when 'PlaceInGameArrow' then @arrow.place_in_game(e.x, e.y, e.angle)
+      when 'PlaceScreenArrow' then @arrow.place_on_screen(e.x, e.y, e.angle)
+      when 'HideArrow'        then @arrow.hide()
+
+      when 'PlaySound' then level.sounds.play_script_sound(e.name, e.volume)
+      when 'PlayMusic' then level.sounds.play_music(e.name)
+      when 'StopMusic' then level.sounds.play_music('')
+
+  # A block of the event must exist (X-Moto throws an exception, which stops
+  # the level): the events of a replay are just ignored
+  with_block: (id, action) ->
+    block = @level.blocks.by_id[id]
+    if block
+      action(block)
+    else if @play_events()
+      @fail("Block '#{id}' doesn't exist")
+
+  with_entity: (id, action) ->
+    entity = @level.entities.find(id)
+    if entity
+      action(entity)
+    else if @play_events()
+      @fail("Entity '#{id}' doesn't exist")
 
   # PLAYER
 

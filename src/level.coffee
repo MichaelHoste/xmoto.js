@@ -24,7 +24,7 @@ class Level
     @physics   = new Physics(this)
     @input     = new Input(this)
     @listeners = new Listeners(this)
-    @moto      = new Moto(this)
+    @moto      = @new_player_moto()
 
     # Level dependent objects
     @infos        = new Infos(this)
@@ -50,6 +50,16 @@ class Level
 
     # Manage fullscreen on/off
     @bind_fullscreen()
+
+  # The bike of the player. With options.check_replay (an OfficialReplay), it
+  # follows the replay while the level is played normally: the replay check
+  # (test/replays) compares what the level does with what the replay recorded
+  new_player_moto: ->
+    replay = @options.check_replay
+    if replay
+      new Moto(this, false, -> new ReplayBikePhysics(replay, { all_states: true }))
+    else
+      new Moto(this)
 
   load_from_file: (filename, callback) ->
     @assets.parse_theme( =>
@@ -250,7 +260,7 @@ class Level
     @ghosts.reload()
 
     @moto.destroy()
-    @moto = new Moto(this)
+    @moto = @new_player_moto()
     @moto.init()
     @physics_blocks.reset([@moto])
 

@@ -3606,8 +3606,40 @@
           level_name ? $.xmoto(level_name, options) : alert('This is the last level')
         })
 
+        // Official X-Moto replays (.rpl): race against them (or watch them with
+        // shift, or with &watch=true), from a dropped file or from ?rpl=url
+        var play_official_replay = function(source, watch) {
+          OfficialReplay.load(source).then(function(replay) {
+            return $.getJSON('data/Levels/levels.json').then(function(levels) {
+              var file = levels[replay.level_id]
+              if(!file) {
+                alert('The level of this replay (' + replay.level_id + ') is not available')
+                return
+              }
+              $("#levels").val(file)
+              $.xmoto(file, $.extend({}, options, {
+                playable: !watch,
+                replays:  [{ official: replay, follow: watch, name: replay.player }]
+              }))
+            })
+          }).catch(function(error) { alert('This replay can\'t be read: ' + error.message) })
+        }
+
+        $(document).on('dragover', function(event) { event.preventDefault() })
+        $(document).on('drop', function(event) {
+          var files = event.originalEvent.dataTransfer.files
+          if(files.length && /\.rpl$/i.test(files[0].name)) {
+            event.preventDefault()
+            play_official_replay(files[0], event.shiftKey)
+          }
+        })
+
         // initialize level
-        $.xmoto($("#levels option:selected").val(), options)
+        if(params.rpl) {
+          play_official_replay(params.rpl, params.watch == 'true')
+        } else {
+          $.xmoto($("#levels option:selected").val(), options)
+        }
       })
     </script>
   </body>

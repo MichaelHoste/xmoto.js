@@ -5,7 +5,8 @@
     "test:levels": "node test/check_levels.js",
     "test:physics": "node test/physics/check_physics.js",
     "test:chipmunk": "node test/chipmunk/check_chipmunk.js",
-    "test:lua": "node test/lua/check_lua.js && node test/lua/check_api.js && node test/lua/check_corpus.js"
+    "test:lua": "node test/lua/check_lua.js && node test/lua/check_api.js && node test/lua/check_corpus.js",
+    "test:replays": "node test/replays/check_replays.js"
   },
   "devDependencies": {
     "coffeescript": "^2.7",

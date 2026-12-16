@@ -146,6 +146,22 @@ must be running):
 
     node test/check_levels.js --scripted --steps=3000
 
+#### Official X-Moto replays (world-record check)
+
+Official replays (`.rpl`) can be watched in the game, or raced as a ghost:
+drop a `.rpl` file on the page (with shift to watch it), or open
+`?rpl=path/to/replay.rpl` (and `&watch=true`).
+
+The world-record check plays the replays of the original game (by default
+those of `~/.local/share/xmoto/Replays`, where X-Moto keeps the world records
+it downloaded) through the rules of the levels of XMoto.js: the bike follows
+the replay, the level is played normally, and the events (strawberries,
+script actions) and the finish time are compared with those recorded by
+X-Moto (the web server must be running):
+
+    yarn test:replays
+    node test/replays/check_replays.js --dir=path/to/replays --verbose
+
 #### Comparison with original X-Moto
 
 Use the "Original" example of the [Demo](#demo) section to compare screen 1/1

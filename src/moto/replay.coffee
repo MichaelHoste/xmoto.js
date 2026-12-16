@@ -67,7 +67,7 @@ class Replay
       @inputs['space_pressed'].push(@steps)
 
   add_key_steps: ->
-    if @steps % Constants.replay_key_step == 0
+    if @steps % Constants.replay_key_step == 0 && @level.moto.physics.snapshot
       @key_steps[@steps.toString()] = @level.moto.physics.snapshot()
 
   # TODO dichotomic search

@@ -54,3 +54,29 @@ or deploy.
   (gravity, teleport, forces) is recorded in the replay (`bike_events`).
 - `node test/check_levels.js --scripted --steps=3000` runs every scripted level
   for 30s and lists the script errors (`test/script_errors.txt`).
+- The `Game.*` actions are typed events (`{ type: 'SetBlockPos', id, x, y }`,
+  the names and values of X-Moto's `MGE_*` events), done by
+  `GameScene#apply_event` and logged in `scene.recorded`, like X-Moto records
+  them in its replays.
+
+## Official X-Moto replays (.rpl)
+
+- `src/moto/official_replay.coffee` reads them (`Replay::openReplay`, formats
+  0, 1 and 3): the states of the bike 25 times per second (8-bit positions
+  around the frame), the events of the level with their time, the finish time.
+  `src/moto/official_ghost.coffee` plays them like X-Moto's `FileGhost`
+  (4 states, cubic interpolation, 1 state out of 2). Watched (`follow`), the
+  level isn't played (`GameScene#play_events`): the events of the replay are
+  applied.
+- index.html: drop a .rpl on the page (shift: watch it), or `?rpl=url`
+  (`&watch=true`). `data/Levels/levels.json` (level id => file) comes from
+  `node test/replays/build_levels_index.js`.
+- `yarn test:replays` (world-record check, `test/replays/check_replays.js`):
+  the bike of the player follows a replay (`options.check_replay`,
+  `ReplayBikePhysics` with `all_states`: a more precise interpolation than
+  X-Moto's ghosts) while the level is played normally, and the events and the
+  finish time are compared with those of the replay. Replays come from
+  `~/.local/share/xmoto/Replays` (`--dir=`). ±0.01s is the precision of the
+  replays; the keys pressed (`Game.SetKeyHook`) are not in them; when the bike
+  faces left, X-Moto tests the zones with the head of the other rider, which
+  is not in the replay either.

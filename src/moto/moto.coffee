@@ -4,10 +4,13 @@ AABB = planck.AABB
 # rendering. The physics are in BikePhysics (port of the original X-Moto).
 class Moto
 
-  constructor: (level, ghost = false) ->
-    @level    = level
-    @assets   = level.assets
-    @ghost    = ghost
+  # new_physics: builds the physics of the bike (BikePhysics by default,
+  # ReplayBikePhysics for the official replays)
+  constructor: (level, ghost = false, new_physics = null) ->
+    @level       = level
+    @assets      = level.assets
+    @ghost       = ghost
+    @new_physics = new_physics
     @dead     = false
     @finished = false
     @rider    = new Rider(level, this)
@@ -23,7 +26,7 @@ class Moto
     @init_graphics()
 
   init_physics: (position, direction) ->
-    @physics  = new BikePhysics(@level.collision, position, direction)
+    @physics  = if @new_physics then @new_physics(position, direction) else new BikePhysics(@level.collision, position, direction)
     @previous = @render_state() # state of the previous step (interpolation)
     @current  = @previous
 

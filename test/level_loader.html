@@ -121,6 +121,109 @@
         }, 40);
       });
     };
+
+    // World-record check (test/replays/check_replays.js): plays the level with
+    // the bike of the player following an official replay (base64 of the .rpl),
+    // and returns what the level did (events, end) and what the replay recorded.
+    window.checkReplayForTest = function(filename, base64, timeout) {
+      timeout = timeout || 60000;
+      var bytes = Uint8Array.from(atob(base64), function(c) { return c.charCodeAt(0); });
+      var errors = [], scriptErrors = [];
+      var origErr = console.error;
+      console.error = function() {
+        var msg = Array.prototype.join.call(arguments, ' ');
+        if (msg.indexOf('XMoto script error') === 0 && scriptErrors.indexOf(msg) === -1) scriptErrors.push(msg);
+      };
+      window.addEventListener('error', function(e) { errors.push(e.message || String(e)); });
+
+      return OfficialReplay.parse(bytes).then(function(replay) {
+        $.xmoto(filename, { width: 320, height: 240, playable: true, data_path: '../data', check_replay: replay });
+
+        return new Promise(function(resolve) {
+          var started = Date.now();
+          var poll = setInterval(function() {
+            var loading = document.querySelector('#loading');
+            if (errors.length || Date.now() - started > timeout) {
+              clearInterval(poll);
+              resolve({ error: errors.join(' | ') || 'timeout: loading never completed' });
+              return;
+            }
+            if (getComputedStyle(loading).display !== 'none' || !window.level || !window.level.moto) return;
+            clearInterval(poll);
+            window.cancelAnimationFrame(window.game_loop);
+
+            var level = window.level, moto = level.moto, scene = level.scene;
+            try {
+              // one step at a time, until the end of the run (and 2s more)
+              // An entity that the replay destroyed and that is still there 5
+              // hundredths later (ex. a touch on the edge, just before a
+              // teleportation) is destroyed, to go on with the same level:
+              // it's reported (forced)
+              var last = replay.states[replay.states.length - 1].game_time;
+              var destroyed = replay.events.filter(function(e) { return e.type === 'EntityDestroyed'; });
+              var next = 0, forced = [];
+              while (scene.time < last + 200 && !moto.finished && !moto.dead) {
+                level.time += 10;
+                level.physics.update();
+
+                // closest gap between the bike (wheels, head) and the entities
+                // that the replay destroys about now
+                var st = moto.physics.state, p = moto.physics.p;
+                var head = moto.physics.dir == 1 ? st.head : st.head2;
+                for (var k = next; k < destroyed.length && destroyed[k].time <= scene.time + 10; k++) {
+                  var target = level.entities.find(destroyed[k].id);
+                  if (!target) continue;
+                  var gap = function(point, r) { return Math.hypot(point.x - target.position.x, point.y - target.position.y) - target.size.r - r; };
+                  var g = Math.min(gap(st.front_wheel, p.bike_wheel_radius), gap(st.rear_wheel, p.bike_wheel_radius), gap(head, p.rider_head_size));
+                  // the body: segments foot, knee, lower body, shoulder, elbow, hand
+                  var sfx = moto.physics.dir == 1 ? '' : '2';
+                  var body = ['foot', 'knee', 'lower_body', 'shoulder', 'elbow', 'hand'].map(function(n) { return st[n + sfx]; });
+                  for (var j = 0; j + 1 < body.length; j++) {
+                    var a = body[j], b = body[j + 1];
+                    if (!a || !b) continue;
+                    var vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy;
+                    var u = l2 ? Math.max(0, Math.min(1, ((target.position.x - a.x) * vx + (target.position.y - a.y) * vy) / l2)) : 0;
+                    g = Math.min(g, gap({ x: a.x + u * vx, y: a.y + u * vy }, 0));
+                  }
+                  destroyed[k].gap = Math.min(destroyed[k].gap === undefined ? Infinity : destroyed[k].gap, g);
+                }
+
+                while (next < destroyed.length && destroyed[next].time <= scene.time - 5) {
+                  var e = destroyed[next++];
+                  var entity = level.entities.find(e.id);
+                  if (entity && entity.alive && scene.delete_schedule.indexOf(entity) === -1 &&
+                      !scene.recorded.some(function(r) { return r.type === 'EntityDestroyed' && r.id === e.id && Math.abs(r.time - e.time) <= 5; })) {
+                    forced.push(e);
+                    if (entity.typeid === 'Strawberry') {
+                      scene.touch_entity(moto, entity); // (its script too)
+                      scene.execute_events();
+                    } else {
+                      scene.apply_event(e);
+                      scene.process_delete_schedule();
+                    }
+                  }
+                }
+              }
+            } catch (e) {
+              errors.push('simulation: ' + (e.stack || e.message || e));
+            }
+            console.error = origErr;
+            resolve({
+              error:        errors.length ? errors.join(' | ') : null,
+              scriptErrors: scriptErrors,
+              finished:     moto.finished,
+              dead:         moto.dead,
+              end_time:     moto.end_time,
+              recorded:     scene.recorded,
+              keyHooks:     /SetKeyHook/.test(level.script.code || ''),
+              forced:       typeof forced !== 'undefined' ? forced : [],
+              replay:       { level_id: replay.level_id, player: replay.player, finished: replay.finished,
+                              finish_time: replay.finish_time, events: replay.events, version: replay.version }
+            });
+          }, 40);
+        });
+      });
+    };
   </script>
 </body>
 </html>

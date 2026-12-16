@@ -5,7 +5,6 @@ class LuaGameApi
 
   TIMER_DELAY_DEFAULT = 100
   TIMER_LOOPS_DEFAULT = 0
-  MESSAGE_DURATION    = 500 # MOTOGAME_DEFAULT_GAME_MESSAGE_DURATION
 
   # Keys of the actions (GetKeyByAction)
   ACTION_KEYS =
@@ -78,26 +77,7 @@ class LuaGameApi
   # OBJECTS OF THE LEVEL
 
   block: (id) -> @level.blocks.by_id[id]
-  entity: (id) -> @level.entities.by_id[id]
-
-  # Event on a block that must exist (X-Moto throws an exception, which stops the level)
-  block_event: (id, action) ->
-    @scene.create_event(=>
-      block = @block(id)
-      if !block
-        @scene.fail("Block '#{id}' doesn't exist")
-      else
-        action(block)
-    )
-
-  entity_event: (id, action) ->
-    @scene.create_event(=>
-      entity = @entity(id)
-      if !entity
-        @scene.fail("Entity '#{id}' doesn't exist")
-      else
-        action(entity)
-    )
+  entity: (id) -> @level.entities.find(id)
 
   # THE FUNCTIONS
 
@@ -110,6 +90,7 @@ class LuaGameApi
 
     f = {}
     define = (name, fn) -> f[name] = (args...) -> fn.call(api, args, name)
+    event  = (values) -> scene.create_typed_event(values) # (done at the end of the step, see GameScene.apply_event)
 
     define 'GetTime', (args, name) ->
       @count(args, 0)
@@ -120,7 +101,7 @@ class LuaGameApi
       for i in [1..args.length] by 1
         part = @string(args, i, name)
         text += part if part != ''
-      scene.create_event(=> scene.messages.add(text, MESSAGE_DURATION))
+      event({ type: 'Message', text: text })
       undefined
 
     define 'Log', (args, name) ->
@@ -129,7 +110,7 @@ class LuaGameApi
 
     define 'ClearMessages', (args, name) ->
       @count(args, 0)
-      scene.create_event(=> scene.messages.clear())
+      event({ type: 'ClearMessages' })
       undefined
 
     define 'IsPlayerInZone', (args, name) ->
@@ -144,7 +125,7 @@ class LuaGameApi
 
     define 'MoveBlock', (args, name) ->
       [id, x, y] = [@string(args, 1, name), @xnumber(args, 2, name), @xnumber(args, 3, name)]
-      @block_event(id, (block) -> blocks.move_block(block, x, y))
+      event({ type: 'MoveBlock', id: id, x: x, y: y })
       undefined
 
     define 'GetBlockPos', (args, name) ->
@@ -155,10 +136,7 @@ class LuaGameApi
 
     setBlockPos = (args, name) ->
       [id, x, y] = [@string(args, 1, name), @xnumber(args, 2, name), @xnumber(args, 3, name)]
-      @block_event(id, (block) ->
-        blocks.set_block_position(block, x, y)
-        scene.level.physics_blocks.set_position(block, x, y) if block.position.physics
-      )
+      event({ type: 'SetBlockPos', id: id, x: x, y: y })
       undefined
 
     define 'SetBlockPos',        setBlockPos
@@ -166,48 +144,48 @@ class LuaGameApi
 
     define 'SetBlockCenter', (args, name) ->
       [id, x, y] = [@string(args, 1, name), @xnumber(args, 2, name), @xnumber(args, 3, name)]
-      @block_event(id, (block) -> blocks.set_block_center(block, x, y))
+      event({ type: 'SetBlockCenter', id: id, x: x, y: y })
       undefined
 
     define 'SetBlockRotation', (args, name) ->
       [id, angle] = [@string(args, 1, name), @xnumber(args, 2, name)]
-      @block_event(id, (block) -> blocks.set_block_rotation(block, angle))
+      event({ type: 'SetBlockRotation', id: id, angle: angle })
       undefined
 
     define 'SetDynamicBlockRotation', (args, name) ->
       [id, angle, radius] = [@string(args, 1, name), @xnumber(args, 2, name), @xnumber(args, 3, name)]
       [period, start, end] = (@int(@xnumber(args, i, name)) for i in [4, 5, 6])
-      scene.create_event(-> scene.add_dynamic_object(new SDynamicRotation('block', id, angle, radius, period, start, end)))
+      event({ type: 'SetDynamicBlockRotation', id: id, angle: angle, radius: radius, period: period, start: start, end: end })
       undefined
 
     define 'SetDynamicBlockTranslation', (args, name) ->
       [id, x, y] = [@string(args, 1, name), @xnumber(args, 2, name), @xnumber(args, 3, name)]
       [period, start, end] = (@int(@xnumber(args, i, name)) for i in [4, 5, 6])
-      scene.create_event(-> scene.add_dynamic_object(new SDynamicTranslation('block', id, x, y, period, start, end)))
+      event({ type: 'SetDynamicBlockTranslation', id: id, x: x, y: y, period: period, start: start, end: end })
       undefined
 
     define 'SetDynamicBlockSelfRotation', (args, name) ->
       id = @string(args, 1, name)
       [period, start, end] = (@int(@xnumber(args, i, name)) for i in [2, 3, 4])
-      scene.create_event(-> scene.add_dynamic_object(new SDynamicSelfRotation('block', id, period, start, end)))
+      event({ type: 'SetDynamicBlockSelfRotation', id: id, period: period, start: start, end: end })
       undefined
 
     define 'SetDynamicBlockNone', (args, name) ->
       id = @string(args, 1, name)
-      scene.create_event(-> scene.remove_dynamic_objects_of(id))
+      event({ type: 'SetDynamicBlockNone', id: id })
       undefined
 
     # Blocks moved by Chipmunk in X-Moto (not simulated here: they move like dynamic blocks)
     define 'SetPhysicsBlockSelfRotation', (args, name) ->
       id = @string(args, 1, name)
       [torque, start, end] = (@int(@xnumber(args, i, name)) for i in [2, 3, 4])
-      scene.create_event(-> scene.add_dynamic_object(new SPhysicBlockSelfRotation(id, start, end, torque)))
+      event({ type: 'SetPhysicsBlockSelfRotation', id: id, torque: torque, start: start, end: end })
       undefined
 
     define 'SetPhysicsBlockTranslation', (args, name) ->
       [id, x, y] = [@string(args, 1, name), @xnumber(args, 2, name), @xnumber(args, 3, name)]
       [period, start, end] = (@int(@xnumber(args, i, name)) for i in [4, 5, 6])
-      scene.create_event(-> scene.add_dynamic_object(new SPhysicBlockTranslation(id, x, y, period, start, end)))
+      event({ type: 'SetPhysicsBlockTranslation', id: id, x: x, y: y, period: period, start: start, end: end })
       undefined
 
     # ENTITIES
@@ -219,7 +197,7 @@ class LuaGameApi
 
     define 'SetEntityPos', (args, name) ->
       [id, x, y] = [@string(args, 1, name), @xnumber(args, 2, name), @xnumber(args, 3, name)]
-      @entity_event(id, (entity) -> level.entities.set_position(entity, x, y))
+      event({ type: 'SetEntityPos', id: id, x: x, y: y })
       undefined
 
     define 'GetEntityRadius', (args, name) ->
@@ -234,7 +212,7 @@ class LuaGameApi
       id     = @string(args, 1, name)
       entity = @entity(id)
       throw @error("Entity '#{id}' doesn't exist") if !entity
-      scene.create_event(-> scene.destroy_entity(entity))
+      event({ type: 'EntityDestroyed', id: id })
       undefined
 
     define 'RemainingStrawberries', (args, name) ->
@@ -243,34 +221,31 @@ class LuaGameApi
     define 'SetDynamicEntityRotation', (args, name) ->
       [id, angle, radius] = [@string(args, 1, name), @xnumber(args, 2, name), @xnumber(args, 3, name)]
       [period, start, end] = (@int(@xnumber(args, i, name)) for i in [4, 5, 6])
-      scene.create_event(-> scene.add_dynamic_object(new SDynamicRotation('entity', id, angle, radius, period, start, end)))
+      event({ type: 'SetDynamicEntityRotation', id: id, angle: angle, radius: radius, period: period, start: start, end: end })
       undefined
 
     define 'SetDynamicEntityTranslation', (args, name) ->
       [id, x, y] = [@string(args, 1, name), @xnumber(args, 2, name), @xnumber(args, 3, name)]
       [period, start, end] = (@int(@xnumber(args, i, name)) for i in [4, 5, 6])
-      scene.create_event(-> scene.add_dynamic_object(new SDynamicTranslation('entity', id, x, y, period, start, end)))
+      event({ type: 'SetDynamicEntityTranslation', id: id, x: x, y: y, period: period, start: start, end: end })
       undefined
 
     define 'SetDynamicEntitySelfRotation', (args, name) ->
       id = @string(args, 1, name)
       [period, start, end] = (@int(@xnumber(args, i, name)) for i in [2, 3, 4])
-      scene.create_event(-> scene.add_dynamic_object(new SDynamicSelfRotation('entity', id, period, start, end)))
+      event({ type: 'SetDynamicEntitySelfRotation', id: id, period: period, start: start, end: end })
       undefined
 
     define 'SetDynamicEntityNone', (args, name) ->
       id = @string(args, 1, name)
-      scene.create_event(-> scene.remove_dynamic_objects_of(id))
+      event({ type: 'SetDynamicEntityNone', id: id })
       undefined
 
     # PLAYER
 
     define 'SetGravity', (args, name) ->
       [x, y] = [@xnumber(args, 1, name), @xnumber(args, 2, name)]
-      scene.create_event(->
-        scene.bike_event('gravity', x, y)
-        scene.level.physics_blocks.set_gravity(x, y)
-      )
+      event({ type: 'SetGravity', x: x, y: y })
       undefined
 
     define 'GetGravity', (args, name) ->
@@ -281,7 +256,7 @@ class LuaGameApi
       [x, y] = [@xnumber(args, 1, name), @xnumber(args, 2, name)]
       right  = @xnumber(args, 3, name) > 0
       @player_number(args, 4, name) if name == 'SetAPlayerPosition'
-      scene.create_event(-> scene.bike_event('position', x, y, (if right then 1 else -1)))
+      event({ type: 'SetPlayerPosition', x: x, y: y, right: right })
       undefined
 
     define 'SetPlayerPosition',  setPlayerPosition
@@ -300,7 +275,7 @@ class LuaGameApi
       [x, y]       = [@xnumber(args, 1, name), @xnumber(args, 2, name)]
       [start, end] = [@int(@xnumber(args, 3, name)), @int(@xnumber(args, 4, name))]
       @player_number(args, 5, name)
-      scene.create_event(-> scene.bike_event('force', x, y, start, end))
+      event({ type: 'AddForceToPlayer', x: x, y: y, start: start, end: end })
       undefined
 
     define 'KillPlayer', (args, name) ->
@@ -325,7 +300,7 @@ class LuaGameApi
 
     define 'AddPenaltyTime', (args, name) ->
       time = @int(@xnumber(args, 1, name) * 100)
-      scene.create_event(-> scene.time += time if time > 0)
+      event({ type: 'PenaltyTime', time: time })
       undefined
 
     define 'GetPlayerVelocity', (args, name) ->
@@ -365,47 +340,47 @@ class LuaGameApi
 
     define 'CameraZoom', (args, name) ->
       zoom = @xnumber(args, 1, name)
-      scene.create_event(-> camera.script_zoom(zoom))
+      event({ type: 'CameraZoom', zoom: zoom })
       undefined
 
     define 'CameraMove', (args, name) ->
       [x, y] = [@xnumber(args, 1, name), @xnumber(args, 2, name)]
-      scene.create_event(-> camera.script_move(x, y))
+      event({ type: 'CameraMove', x: x, y: y })
       undefined
 
     define 'SetCameraPosition', (args, name) ->
       [x, y] = [@xnumber(args, 1, name), @xnumber(args, 2, name)]
-      scene.create_event(-> camera.script_set_position(x, y))
+      event({ type: 'CameraSetPos', x: x, y: y })
       undefined
 
     define 'CameraRotate', (args, name) ->
       angle = @xnumber(args, 1, name)
-      scene.create_event(-> camera.set_desired_rotation(angle))
+      event({ type: 'CameraRotate', angle: angle })
       undefined
 
     define 'CameraAdaptToGravity', (args, name) ->
-      scene.create_event(-> camera.adapt_rotation_to_gravity())
+      event({ type: 'CameraAdaptToGravity' })
       undefined
 
     define 'SetCameraRotationSpeed', (args, name) ->
       speed = @xnumber(args, 1, name)
-      scene.create_event(-> camera.set_rotation_speed(speed))
+      event({ type: 'SetCameraRotationSpeed', speed: speed })
       undefined
 
     # ARROWS (tutorials)
 
     define 'PlaceInGameArrow', (args, name) ->
       [x, y, angle] = (@xnumber(args, i, name) for i in [1, 2, 3])
-      scene.create_event(-> scene.arrow.place_in_game(x, y, angle))
+      event({ type: 'PlaceInGameArrow', x: x, y: y, angle: angle })
       undefined
 
     define 'PlaceScreenArrow', (args, name) ->
       [x, y, angle] = (@xnumber(args, i, name) for i in [1, 2, 3])
-      scene.create_event(-> scene.arrow.place_on_screen(x, y, angle))
+      event({ type: 'PlaceScreenArrow', x: x, y: y, angle: angle })
       undefined
 
     define 'HideArrow', (args, name) ->
-      scene.create_event(-> scene.arrow.hide())
+      event({ type: 'HideArrow' })
       undefined
 
     # SOUNDS
@@ -413,16 +388,16 @@ class LuaGameApi
     define 'PlaySound', (args, name) ->
       sound  = @string(args, 1, name)
       volume = if args.length == 1 then 1.0 else @xnumber(args, 2, name)
-      scene.create_event(-> level.sounds.play_script_sound(sound, volume))
+      event({ type: 'PlaySound', name: sound, volume: volume })
       undefined
 
     define 'PlayMusic', (args, name) ->
       music = @string(args, 1, name)
-      scene.create_event(-> level.sounds.play_music(music))
+      event({ type: 'PlayMusic', name: music })
       undefined
 
     define 'StopMusic', (args, name) ->
-      scene.create_event(-> level.sounds.play_music(''))
+      event({ type: 'StopMusic' })
       undefined
 
     # TIMERS (by tuhoojabotti)

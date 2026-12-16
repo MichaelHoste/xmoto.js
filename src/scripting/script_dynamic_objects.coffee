@@ -38,7 +38,8 @@ class SDynamicObject
       block = level.blocks.by_id[@id]
       return if !block
     else
-      entity = level.entities.by_id[@id]
+      @entity ?= level.entities.find(@id) # (looked for once, like X-Moto)
+      entity  = @entity
       return if !entity || !entity.alive
 
     return if cents <= 0

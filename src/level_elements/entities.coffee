@@ -211,6 +211,13 @@ class Entities
       @set_position(entity, entity.initial_position.x, entity.initial_position.y)
 
   # Taken or destroyed (Level::killEntity)
+  # Level::getEntityById: the first living entity with this id, else the
+  # first one (several entities can have the same id)
+  find: (id) ->
+    for entity in @list when entity.id == id && entity.alive
+      return entity
+    @by_id[id]
+
   kill: (entity) ->
     entity.alive = false
 

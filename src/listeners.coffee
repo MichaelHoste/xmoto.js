@@ -11,7 +11,7 @@ class Listeners
 
     @level.sounds.play_theme_sound('EndOfLevel', moto.sound_options())
     @level.replay.success  = true
-    @level.need_to_restart = true
+    @level.need_to_restart = true if !@level.options.check_replay # (the replay check stops at the end)
 
   # The rider of the player died
   # (louder with the speed, like Biker::setDead)
