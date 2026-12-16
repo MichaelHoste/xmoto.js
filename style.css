@@ -198,6 +198,15 @@ body {
   font-weight: 500;
 }
 
+/* long names of players (ex. "Good times of Xmoto are over, but memories last forever (david.hk)") */
+#record .record-player {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
 :fullscreen #record {
   display: none !important;
 }

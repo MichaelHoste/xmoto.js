@@ -3612,7 +3612,7 @@
             return
           }
           $("#record .record-time").text(format_time(record.time) + 's')
-          $("#record .record-player").text(record.player)
+          $("#record .record-player").text(record.player).attr('title', record.player)
           // the button of the current mode becomes "Play alone" (at the same place)
           var play = '&#10005; Play alone', play_title = 'Play the level alone'
           $("#record .record-watch").html(mode == 'watch' ? play : '&#9654; Watch')
