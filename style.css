@@ -181,6 +181,30 @@ body {
   font-size: 17px;
 }
 
+#record {
+  margin-left: 16px;
+  font-size: 14px;
+}
+
+#record .record-button {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  background: linear-gradient(to bottom, #ffffff, #e2e2e2);
+  border: 1px solid #b8b8b8;
+  border-bottom: 2px solid #999999;
+  border-radius: 4px;
+  color: #555555;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#record .record-button:hover {
+  background: linear-gradient(to bottom, #ffffff, #d4d4d4);
+  color: #222222;
+}
+
 #hint {
   display: flex;
   align-items: center;

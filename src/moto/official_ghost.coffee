@@ -310,7 +310,11 @@ class ReplayBikePhysics
     p.rear_wheel  = point('rear_wheel')
     p.front_wheel = point('front_wheel')
     p.engine_rpm  = value(s0.engine_rpm, s1.engine_rpm, s2.engine_rpm, s3.engine_rpm)
-    p.frame_rot   = (value(s0.frame_rot[i], s1.frame_rot[i], s2.frame_rot[i], s3.frame_rot[i]) for i in [0...4])
+    # (a rotation matrix again: the scripts read it, ex. acos in Game.GetPlayerAngle)
+    c = value(s0.frame_rot[0], s1.frame_rot[0], s2.frame_rot[0], s3.frame_rot[0])
+    d = value(s0.frame_rot[2], s1.frame_rot[2], s2.frame_rot[2], s3.frame_rot[2])
+    l = Math.sqrt(c * c + d * d) || 1
+    p.frame_rot   = [c / l, -d / l, d / l, c / l]
     for name in (if s1.dir == 1 then RIDER else RIDER_LEFT) when s0[name] && s1[name] && s2[name] && s3[name]
       p[name] = point(name)
     p.game_time = time

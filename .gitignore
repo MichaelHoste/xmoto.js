@@ -10,3 +10,4 @@ test/warning_levels.txt
 test/script_errors.txt
 test/replays/files/
 test/replays/report.txt
+records/

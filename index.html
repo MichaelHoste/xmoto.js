@@ -3478,6 +3478,13 @@
           <option value="l14174.lvl">14174</option>
           <option value="l14175.lvl">14175</option>
         </select>
+
+        <span id="record" style="display:none">
+          World record: <b class="record-time"></b> by <span class="record-player"></span>
+          <a class="record-button record-watch" href="#">&#9654; Watch</a>
+          <a class="record-button record-race" href="#">Race it</a>
+          <a class="record-button record-play" href="#">Play alone</a>
+        </span>
       </div>
 
       <div id="hint">
@@ -3585,26 +3592,31 @@
           debug:  params.debug == 'true'
         }
 
-        // Change on select
-        $("#levels").on('change', function(){ $.xmoto($(this).val(), options) })
+        // World records of xmoto.org (records/, see test/replays/download_world_records.js):
+        // level file => { player:, time: (hundredths), replay: }
+        var records = {}
+        var mode    = 'play' // 'play', 'watch' (the record) or 'race' (against the record)
 
-        // level in URL params
-        level = $.url().param('level')
-        if(level) {
-          $("#levels").val("l" + level + ".lvl")
+        var format_time = function(time) {
+          var minutes = Math.floor(time / 6000), seconds = Math.floor(time / 100) % 60, cents = time % 100
+          var pad = function(n) { return (n < 10 ? '0' : '') + n }
+          return (minutes ? minutes + ':' + pad(seconds) : seconds) + '.' + pad(cents)
         }
 
-        // prev buttons
-        $("#prev-level").on('click', function() {
-          level_name = $("#levels option:selected").prev().prop('selected', true).val()
-          level_name ? $.xmoto(level_name, options) : alert('This is the first level')
-        })
-
-        // next button
-        $("#next-level").on('click', function() {
-          level_name = $("#levels option:selected").next().prop('selected', true).val()
-          level_name ? $.xmoto(level_name, options) : alert('This is the last level')
-        })
+        // The record of the level and its buttons (hidden if there is none)
+        var show_record = function() {
+          var record = records[$("#levels").val()]
+          if(!record) {
+            $("#record").hide()
+            return
+          }
+          $("#record .record-time").text(format_time(record.time) + 's')
+          $("#record .record-player").text(record.player)
+          $("#record .record-watch").toggle(mode != 'watch')
+          $("#record .record-race").toggle(mode != 'race')
+          $("#record .record-play").toggle(mode != 'play')
+          $("#record").show()
+        }
 
         // Official X-Moto replays (.rpl): race against them (or watch them with
         // shift, or with &watch=true), from a dropped file or from ?rpl=url
@@ -3616,7 +3628,9 @@
                 alert('The level of this replay (' + replay.level_id + ') is not available')
                 return
               }
+              mode = watch ? 'watch' : 'race'
               $("#levels").val(file)
+              show_record()
               $.xmoto(file, $.extend({}, options, {
                 playable: !watch,
                 replays:  [{ official: replay, follow: watch, name: replay.player }]
@@ -3624,6 +3638,43 @@
             })
           }).catch(function(error) { alert('This replay can\'t be read: ' + error.message) })
         }
+
+        // The level, played (alone), or with its world record (watched or raced)
+        var load_level = function(file, with_record) {
+          if(with_record && records[file]) {
+            $("#levels").val(file)
+            play_official_replay('records/' + records[file].replay, with_record == 'watch')
+          } else {
+            mode = 'play'
+            $.xmoto(file, options)
+            show_record()
+          }
+        }
+
+        $("#record .record-watch").on('click', function() { load_level($("#levels").val(), 'watch'); return false })
+        $("#record .record-race").on('click',  function() { load_level($("#levels").val(), 'race');  return false })
+        $("#record .record-play").on('click',  function() { load_level($("#levels").val());          return false })
+
+        // Change on select
+        $("#levels").on('change', function(){ load_level($(this).val()) })
+
+        // level in URL params
+        level = $.url().param('level')
+        if(level) {
+          $("#levels").val("l" + level + ".lvl")
+        }
+
+        // prev buttons
+        $("#prev-level").on('click', function() {
+          level_name = $("#levels option:selected").prev().prop('selected', true).val()
+          level_name ? load_level(level_name) : alert('This is the first level')
+        })
+
+        // next button
+        $("#next-level").on('click', function() {
+          level_name = $("#levels option:selected").next().prop('selected', true).val()
+          level_name ? load_level(level_name) : alert('This is the last level')
+        })
 
         $(document).on('dragover', function(event) { event.preventDefault() })
         $(document).on('drop', function(event) {
@@ -3634,12 +3685,14 @@
           }
         })
 
-        // initialize level
-        if(params.rpl) {
-          play_official_replay(params.rpl, params.watch == 'true')
-        } else {
-          $.xmoto($("#levels option:selected").val(), options)
-        }
+        // initialize level (?record=watch or ?record=race: with its world record)
+        $.getJSON('records/records.json').then(function(list) { records = list }).always(function() {
+          if(params.rpl) {
+            play_official_replay(params.rpl, params.watch == 'true')
+          } else {
+            load_level($("#levels option:selected").val(), params.record)
+          }
+        })
       })
     </script>
   </body>

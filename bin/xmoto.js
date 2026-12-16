@@ -17135,7 +17135,7 @@
       // one, even at a constant speed. At the start and at the end of the replay
       // (a state repeated), the tangent is the speed of the interval.
       static interpolate_hermite(b, time) {
-        var h, h00, h01, h10, h11, i, len1, p, point, q, ref1, s, s0, s1, s2, s3, t0, t1, t2, t3, value;
+        var c, d, h, h00, h01, h10, h11, l, len1, p, point, q, ref1, s, s0, s1, s2, s3, t0, t1, t2, t3, value;
         [s0, s1, s2, s3] = b;
         t0 = s0.game_time;
         t1 = s1.game_time;
@@ -17164,14 +17164,11 @@
         p.rear_wheel = point('rear_wheel');
         p.front_wheel = point('front_wheel');
         p.engine_rpm = value(s0.engine_rpm, s1.engine_rpm, s2.engine_rpm, s3.engine_rpm);
-        p.frame_rot = (function() {
-          var q, results1;
-          results1 = [];
-          for (i = q = 0; q < 4; i = ++q) {
-            results1.push(value(s0.frame_rot[i], s1.frame_rot[i], s2.frame_rot[i], s3.frame_rot[i]));
-          }
-          return results1;
-        })();
+        // (a rotation matrix again: the scripts read it, ex. acos in Game.GetPlayerAngle)
+        c = value(s0.frame_rot[0], s1.frame_rot[0], s2.frame_rot[0], s3.frame_rot[0]);
+        d = value(s0.frame_rot[2], s1.frame_rot[2], s2.frame_rot[2], s3.frame_rot[2]);
+        l = Math.sqrt(c * c + d * d) || 1;
+        p.frame_rot = [c / l, -d / l, d / l, c / l];
         ref1 = (s1.dir === 1 ? RIDER : RIDER_LEFT);
         for (q = 0, len1 = ref1.length; q < len1; q++) {
           name = ref1[q];

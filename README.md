@@ -162,6 +162,23 @@ X-Moto (the web server must be running):
     yarn test:replays
     node test/replays/check_replays.js --dir=path/to/replays --verbose
 
+#### World records of each level
+
+Each level shows its world record of xmoto.org (holder and time), with buttons
+to watch it or to race against it (`?level=189&record=watch` or
+`&record=race` in the URL). The records are a copy of the replays of
+xmoto.org, in `records/` (not in git, ~175 MB):
+
+    node test/replays/download_world_records.js   # from X-Moto's cache of the high-scores list
+    node test/replays/download_world_records.js --list=https://xmoto.org/highscores.xml
+
+`deploy.sh` doesn't upload `records/` (it's not in git) but keeps it on the
+server: upload it once (and after each new download) with
+
+    rsync -r --progress records/ deploy@xmoto.io:/home/deploy/apps/xmoto_js/records/
+
+(with `--sub`, into the subdirectory: `.../xmoto_js/planck/records/`).
+
 #### Comparison with original X-Moto
 
 Use the "Original" example of the [Demo](#demo) section to compare screen 1/1
