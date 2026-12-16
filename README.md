@@ -66,7 +66,6 @@ You can copy-paste the generated URL to keep the custom physics.
 {
   container: '#xmoto'   # game selector (empty div)
   loading:   '#loading' # loading selector
-  chrono:    '#chrono'  # chrono selector
   width:     800
   height:    600
   data_path: 'data'     # path of the data folder, relative to the page

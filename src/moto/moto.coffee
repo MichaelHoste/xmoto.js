@@ -81,7 +81,8 @@ class Moto
   kill: ->
     return if @dead || @finished
     @physics.kill()
-    @dead = true
+    @dead     = true
+    @end_time = @level.scene.time # (time panel)
     @level.listeners.kill_moto(this) if !@ghost
     @level.camera.player_dead(this)
 
@@ -172,6 +173,7 @@ class Moto
   # The end of the level is reached (or the end of the replay of a ghost):
   # the bike doesn't move anymore
   finish: ->
+    @end_time = @level.scene.time if !@finished # (time panel)
     @finished = true
 
   sound_options: ->

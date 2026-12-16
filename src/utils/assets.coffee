@@ -13,6 +13,7 @@ class Assets
     @sounds   = [] # Sound effects needed on every level
     @moto     = [] # moto list
     @misc     = [] # other textures (arrow of the scripts)
+    @fonts    = [] # fonts (time panel)
 
     @resources = {}
 
@@ -50,6 +51,11 @@ class Assets
       items.push(
         id:  item
         src: "#{@data_path}/Textures/Misc/#{item}"
+      )
+    for item in @fonts
+      items.push(
+        id:  item
+        src: "#{@data_path}/Textures/Fonts/#{item}"
       )
 
     items = _.uniqBy(items, 'id');

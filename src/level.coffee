@@ -40,6 +40,7 @@ class Level
     @physics_blocks = new PhysicsBlocks(this)
     @sounds       = new Sounds(this)
     @scene        = new GameScene(this) # rules of the level while it's played (script, events...)
+    @time_panel   = new TimePanel(this)
 
     # Replay: actual run of the player (not saved yet)
     @replay = new Replay(this)
@@ -81,6 +82,7 @@ class Level
     @particle_sources.load_assets()
     @moto    .load_assets()
     @ghosts  .load_assets()
+    @time_panel.load_assets()
 
     @script.load( =>
       @sounds.load_assets() # (with the sounds of the script)
@@ -106,9 +108,10 @@ class Level
     @camera   .init()
     @scene    .init() # script: OnLoad()
 
+    @time_panel.init()
+
     @hide_loading()
     @show_level_name()
-    @init_timer()
 
   # Another level is loaded: this one stops its music, sounds and keys
   destroy: ->
@@ -194,11 +197,6 @@ class Level
 
     @physics.update()
 
-    live_player = @options.playable  && !@moto.dead && !@moto.finished
-    live_replay = !@options.playable && !@ghosts.player.moto.dead && !@ghosts.player.moto.finished
-
-    @update_timer() if live_player || live_replay
-
     @sky      .update()
     @layers   .update()
     @limits   .update()
@@ -211,6 +209,7 @@ class Level
     @ghosts   .update()
     @scene    .messages.render()
     @scene    .arrow.render()
+    @time_panel.render()
 
   show_loading: ->
     $(@options.loading).show()
@@ -226,23 +225,6 @@ class Level
     selector.removeClass('fade-out')
     selector[0].offsetWidth
     selector.addClass('fade-out')
-
-  init_timer: ->
-
-  # Time of the game: 1 step of physics = 1/100s (X-Moto's m_time)
-  update_timer: ->
-    elapsed  = @scene.time
-    minutes  = Math.floor(elapsed / 6000)
-    seconds  = Math.floor(elapsed / 100) % 60
-    cents    = elapsed % 100
-
-    text = "#{@pad(seconds)}:#{@pad(cents)}"
-    text = "#{minutes}:#{text}" if minutes > 0 # show minutes only if needed
-
-    $(@options.chrono).text(text)
-
-  pad: (n) ->
-    String(n).padStart(2, '0')
 
   got_strawberries: ->
     @scene.remaining_strawberries() == 0
@@ -274,9 +256,6 @@ class Level
 
     @camera.restart()
     @scene.restart()
-
-    @init_timer()
-    @update_timer()
 
   # Back to the last checkpoint after a death (Scene::playToCheckpoint): the
   # time goes on, and this run can't be saved anymore
