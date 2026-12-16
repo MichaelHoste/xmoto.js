@@ -7890,7 +7890,12 @@
           preload: true,
           loop: true,
           volume: 0.5,
-          autoPlay: true
+          autoPlay: true,
+          loaded: function(error, sound) {
+            if (sound != null ? sound.stopped_while_loading : void 0) { // (see stop_music)
+              return sound.destroy();
+            }
+          }
         });
       }
 
@@ -7906,7 +7911,14 @@
           return;
         }
         this.music.stop(); // (before the end of the loading, it cancels the autoPlay)
-        this.music.destroy();
+        // (pixi-sound throws when the loading of a destroyed sound ends: a music
+        // still loading, ex. when another level is loaded at once, is destroyed
+        // once loaded)
+        if (this.music.isLoaded) {
+          this.music.destroy();
+        } else {
+          this.music.stopped_while_loading = true;
+        }
         return this.music = null;
       }
 

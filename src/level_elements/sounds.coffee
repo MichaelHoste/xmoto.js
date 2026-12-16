@@ -74,6 +74,7 @@ class Sounds
       loop:     true
       volume:   0.5
       autoPlay: true
+      loaded:   (error, sound) -> sound.destroy() if sound?.stopped_while_loading # (see stop_music)
     )
   # The level is left (another one is loaded): its music and engine stop
   destroy: ->
@@ -84,7 +85,13 @@ class Sounds
   stop_music: ->
     return if !@music
     @music.stop() # (before the end of the loading, it cancels the autoPlay)
-    @music.destroy()
+    # (pixi-sound throws when the loading of a destroyed sound ends: a music
+    # still loading, ex. when another level is loaded at once, is destroyed
+    # once loaded)
+    if @music.isLoaded
+      @music.destroy()
+    else
+      @music.stopped_while_loading = true
     @music = null
 
   init: ->

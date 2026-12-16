@@ -134,9 +134,18 @@
         var msg = Array.prototype.join.call(arguments, ' ');
         if (msg.indexOf('XMoto script error') === 0 && scriptErrors.indexOf(msg) === -1) scriptErrors.push(msg);
       };
-      window.addEventListener('error', function(e) { errors.push(e.message || String(e)); });
+      var onError = function(e) { errors.push(e.message || String(e)); };
+      window.addEventListener('error', onError);
+      // (the page plays several replays one after the other: nothing stays from this one)
+      var cleanUp = function() {
+        window.removeEventListener('error', onError);
+        console.error = origErr;
+      };
 
       return OfficialReplay.parse(bytes).then(function(replay) {
+        // the game hides #loading once the new level is ready
+        window.level = null;
+        document.querySelector('#loading').style.display = 'block';
         $.xmoto(filename, { width: 320, height: 240, playable: true, data_path: '../data', check_replay: replay });
 
         return new Promise(function(resolve) {
@@ -145,6 +154,7 @@
             var loading = document.querySelector('#loading');
             if (errors.length || Date.now() - started > timeout) {
               clearInterval(poll);
+              cleanUp();
               resolve({ error: errors.join(' | ') || 'timeout: loading never completed' });
               return;
             }
@@ -309,7 +319,7 @@
             } catch (e) {
               errors.push('simulation: ' + (e.stack || e.message || e));
             }
-            console.error = origErr;
+            cleanUp();
             resolve({
               error:        errors.length ? errors.join(' | ') : null,
               scriptErrors: scriptErrors,

@@ -11,6 +11,10 @@
 //   node test/check_levels.js --steps=3000    # then run 3000 physics steps (30s, no input)
 //                                             # and report the errors of the Lua scripts
 //   node test/check_levels.js --scripted      # only the levels with a script
+//   node test/check_levels.js --recycle=1     # a fresh page for each level
+//
+// The biggest levels go first, and each worker loads its levels in the same
+// page (loaded again every 50 levels and after an error).
 //
 // Requires the dev server running (node server.js → http://localhost:3001).
 // Prints a summary to stdout and writes the failing levels to test/failing_levels.txt
@@ -42,6 +46,9 @@ async function main() {
   if (args.filter) files = files.filter((f) => f.includes(args.filter));
   if (args.scripted) files = files.filter((f) => /<script/.test(fs.readFileSync(path.join(levelsDir, f), 'latin1')));
   if (args.limit)  files = files.slice(0, args.limit);
+  // the biggest levels first (the longest to load): no long one left alone at the end
+  const sizes = new Map(files.map((f) => [f, fs.statSync(path.join(levelsDir, f)).size]));
+  const queue = files.slice().sort((a, b) => sizes.get(b) - sizes.get(a));
 
   if (files.length === 0) { console.error('No level files matched.'); process.exit(2); }
 
@@ -54,7 +61,7 @@ async function main() {
 
   const results = [];
   let cursor = 0, done = 0;
-  const nextFile = () => (cursor < files.length ? files[cursor++] : null);
+  const nextFile = () => (cursor < queue.length ? queue[cursor++] : null);
 
   // Hard ceiling so a wedged/crashed page (where the in-page timer can't fire and
   // page.evaluate never resolves) can't stall the whole run.
@@ -88,13 +95,23 @@ async function main() {
     renderProgress();
   };
 
+  // The levels are loaded one after the other in the same page (the scripts,
+  // themes and textures stay loaded): the page is loaded again every
+  // RECYCLE levels (each level has its own renderer: the old ones pile up)
+  // and after an error
+  const RECYCLE = args.recycle || 50;
+
   async function worker() {
     let context = await browser.newContext();
     let page    = await context.newPage();
+    let loaded  = Infinity; // levels loaded in the page since it was loaded
 
     const loadOne = async (file) => {
-      // Fresh page load per level → fresh WebGL context, no leak/bleed between levels.
-      await page.goto(PAGE_URL, { waitUntil: 'load', timeout: 30000 });
+      if (loaded >= RECYCLE) {
+        await page.goto(PAGE_URL, { waitUntil: 'load', timeout: 30000 });
+        loaded = 0;
+      }
+      loaded++;
       return page.evaluate(([f, t, s]) => window.loadLevelForTest(f, t, s), [file, args.timeout, args.steps]);
     };
 
@@ -109,7 +126,9 @@ async function main() {
         try { await context.close(); } catch (_) {}
         context = await browser.newContext();
         page    = await context.newPage();
+        loaded  = Infinity;
       }
+      if (!res.ok) loaded = Infinity; // (a fresh page for the next one)
 
       results.push(Object.assign({ file }, res));
       done++;

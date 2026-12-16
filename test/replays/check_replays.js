@@ -14,6 +14,10 @@
 //   node test/replays/check_replays.js --dir=path/to/rpl   # another folder
 //   node test/replays/check_replays.js --filter=1044910    # only these files
 //   node test/replays/check_replays.js --verbose           # every difference
+//   node test/replays/check_replays.js --recycle=1         # a fresh page for each replay
+//
+// The longest replays go first, and each worker plays its replays in the same
+// page (loaded again every 50 replays and after an error).
 //
 // Requires the dev server (node server.js → http://localhost:3001) and
 // data/Levels/levels.json (node test/replays/build_levels_index.js).
@@ -136,11 +140,21 @@ async function main() {
   const results = [];
   let cursor = 0;
 
+  // the longest replays first (the biggest files): no long one left alone at the end
+  const queue = files.slice().sort((a, b) => fs.statSync(path.join(args.dir, b)).size - fs.statSync(path.join(args.dir, a)).size);
+
+  // The replays are played one after the other in the same page (the scripts,
+  // themes and textures stay loaded): the page is loaded again every RECYCLE
+  // replays (each level has its own renderer: the old ones pile up) and after
+  // an error
+  const RECYCLE = args.recycle || 50;
+
   async function worker() {
-    const context = await browser.newContext();
-    const page    = await context.newPage();
+    let context = await browser.newContext();
+    let page    = await context.newPage();
+    let loaded  = Infinity; // replays played in the page since it was loaded
     let file;
-    while ((file = files[cursor++]) !== undefined) {
+    while ((file = queue[cursor++]) !== undefined) {
       const bytes = fs.readFileSync(path.join(args.dir, file));
       const levelId = bytes.toString('latin1', 6, 6 + bytes[5]); // header: version, endianness, level id
       const level = levels[levelId];
@@ -148,10 +162,20 @@ async function main() {
 
       let res;
       try {
-        await page.goto(PAGE_URL, { waitUntil: 'load', timeout: 30000 });
+        if (loaded >= RECYCLE) {
+          await page.goto(PAGE_URL, { waitUntil: 'load', timeout: 30000 });
+          loaded = 0;
+        }
+        loaded++;
         res = await page.evaluate(([f, b, t]) => window.checkReplayForTest(f, b, t), [level, bytes.toString('base64'), args.timeout]);
       } catch (e) {
         res = { error: 'harness: ' + (e.message || e) };
+      }
+      if (res.error) { // (a fresh page for the next one)
+        try { await context.close(); } catch (_) {}
+        context = await browser.newContext();
+        page    = await context.newPage();
+        loaded  = Infinity;
       }
       results.push(Object.assign({ file, level, levelId }, res));
       report(results[results.length - 1], args);
