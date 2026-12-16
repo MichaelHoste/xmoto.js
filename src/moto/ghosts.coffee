@@ -11,13 +11,8 @@ class Ghosts
     @load_replays()
 
   load_assets: ->
-    # Assets
-    parts = [ Constants.torso, Constants.upper_leg, Constants.lower_leg,
-              Constants.upper_arm, Constants.lower_arm,
-              Constants.body, Constants.left_wheel, Constants.right_wheel,
-              Constants.left_axle, Constants.right_axle ]
-    for part in parts
-      @assets.moto.push(part.ghost_texture)
+    for part, textures of Constants.textures
+      @assets.moto.push(textures.ghost)
 
   all_ghosts: ->
     ghosts = []
@@ -48,7 +43,12 @@ class Ghosts
   load_replays: ->
     for option_replay in @options.replays
       replay = new Replay(@level)
-      replay.load(option_replay.replay)
+      if !replay.load(option_replay.replay)
+        console.warn("XMoto warning: a replay was ignored because it was made with an older physics.")
+
+        # Nothing to watch: the level is played instead
+        @options.playable = true if !@options.playable && option_replay.follow
+        continue
 
       if !@options.playable && option_replay.follow
         @player = new Ghost(@level, replay, false)

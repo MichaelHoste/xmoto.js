@@ -48,12 +48,12 @@ You can copy-paste the generated URL to keep the custom physics.
 
 **Examples:**
 
- * [Tractor](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&left_wheel.radius=0.55)
- * [Rodeo](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&ground.restitution=1.5&left_suspension.lower_translation=-0.5&left_suspension.upper_translation=0.5&left_suspension.back_force=6&left_suspension.rigidity=2&right_suspension.lower_translation=-0.5&right_suspension.upper_translation=0.5&right_suspension.back_force=6&right_suspension.rigidity=1)
+ * [Tractor](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&physics.bike_wheel_radius=0.55)
+ * [Rodeo](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&physics.bike_suspensions_spring=5000&physics.bike_suspensions_damp=30000)
  * [Physics](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=true)
- * [Big Head](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=true&head.radius=0.7)
- * [Moon](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&gravity=5)
- * [Furious](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&moto_acceleration=40&biker_force=10&max_moto_speed=110&gravity=25&left_wheel.friction=10&ground.friction=3)
+ * [Big Head](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=true&physics.rider_head_size=0.5)
+ * [Moon](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&physics.world_gravity=3)
+ * [Furious](https://js.xmoto.io/planck/?level=1010&debug=true&debug_physics=false&physics.engine_power_max=3000&physics.bike_wheel_roll_velocity_max=120&physics.rider_attitude_torque=20000&physics.simulation_speed_factor=0.9)
  * [Original](https://js.xmoto.io/planck/?level=943&debug=true&automatic_scale=false&manual_scale=false&default_scale.x=90&default_scale.y=-90&width=1024&height=768)
 
 ## Usage
@@ -122,6 +122,31 @@ Load each level on a browser using Playwright and logs the failures.
 
 The web server must be running (see above).
 
+#### Physics of the bike
+
+The physics of the bike and the rider are a port of the original X-Moto
+(`src/moto/bike_physics.coffee`, `ode.coffee`, `collision_system.coffee`).
+This test runs scenarios (`test/physics/scenarios`) and compares them, step by
+step, with the code of the original game compiled in C++
+(`test/physics/reference_simulator`, see `build.sh` to regenerate the
+references):
+
+    yarn test:physics
+
+#### Scripts and physics blocks
+
+The Lua scripts of the levels run on a Lua 5.1 interpreter (`src/lua/`), the
+physics blocks on a port of X-Moto's Chipmunk (`src/chipmunk/`). Both are
+compared with the original C code:
+
+    yarn test:lua
+    yarn test:chipmunk
+
+And every scripted level can be run for 30 seconds in the game (the web server
+must be running):
+
+    node test/check_levels.js --scripted --steps=3000
+
 #### Comparison with original X-Moto
 
 Use the "Original" example of the [Demo](#demo) section to compare screen 1/1
@@ -137,13 +162,16 @@ camera doesn't see is hidden (`?debug=true&debug_culling=true` shows it).
 
 ### Physics
 
-Planck.js runs at a fixed 100 steps per second, whatever the refresh rate of
-the screen (`src/physics.coffee`). Blocks are chains following their outline,
-the moto and the rider are convex polygons and circles linked by joints.
-`?debug=true&debug_physics=true` draws the shapes and joints. All the values
-(gravity, grip, bounce, suspensions...) are in `src/constants.coffee`, and can
-be changed in the URL in debug mode
-(ex. `?debug=true&gravity=5&left_wheel.restitution=0.8`).
+The physics run at a fixed 100 steps per second, whatever the refresh rate of
+the screen (`src/physics.coffee`). The bike and the rider are a port of the
+original X-Moto (`src/moto/bike_physics.coffee`): the frame and the wheels are
+held by springs, only the wheels touch the lines of the blocks, and the rider
+is a ragdoll pulled by springs whose head kills him. Planck.js only keeps the
+static level, for `?debug=true&debug_physics=true`, which draws the level and
+the bike like the "ugly mode" of X-Moto. All the values (gravity, engine,
+suspensions...) are in `Constants.physics` (`src/constants.coffee`, from
+`bin/Physics/original.xml` of X-Moto), and can be changed in the URL in debug
+mode (ex. `?debug=true&physics.world_gravity=5&physics.bike_wheel_radius=0.5`).
 
 ### Sounds
 

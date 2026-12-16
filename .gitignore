@@ -7,3 +7,4 @@ skills-lock.json
 .agents/skills/pixijs/references/index.md
 test/failing_levels.txt
 test/warning_levels.txt
+test/script_errors.txt

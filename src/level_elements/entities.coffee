@@ -10,6 +10,8 @@ class Entities
     @list         = []
     @player_start = { x: 0, y: 0 }
     @strawberries = []
+    @interactive  = [] # entities touched by the bikes (strawberries, wreckers, end of level, checkpoints)
+    @by_id        = {}
     @wreckers     = []
 
   parse: (xml) ->
@@ -21,7 +23,7 @@ class Entities
         id:     $(xml_entity).attr('id')
         typeid: $(xml_entity).attr('typeid')
         size:
-          r:      parseFloat($(xml_entity).find('size').attr('r'))
+          r:      parseFloat($(xml_entity).find('size').attr('r') ? '0.2')
           z:      parseInt($(xml_entity).find('size').attr('z')) || undefined
           width:  do ->
                     attr = $(xml_entity).find('size').attr('width')
@@ -32,7 +34,7 @@ class Entities
         position:
           x:        parseFloat($(xml_entity).find('position').attr('x'))
           y:        parseFloat($(xml_entity).find('position').attr('y'))
-          angle:    parseFloat($(xml_entity).find('position').attr('angle')) || 0
+          angle:    Math.max(0, parseFloat($(xml_entity).find('position').attr('angle')) || 0) # (X-Moto ignores negative angles)
           reversed: $(xml_entity).find('position').attr('reversed') == 'true'
         center:
           x: undefined # can only come from theme
@@ -89,7 +91,13 @@ class Entities
         else
           console.error("XMoto error: texture file \"#{texture_name}\" was not found in the theme and is ignored.")
 
+      # state while playing (moved or killed by the script, taken...)
+      entity.alive            = true
+      entity.initial_position = { x: entity.position.x, y: entity.position.y }
+      entity.draw_angle       = entity.position.angle
+
       @list.push(entity)
+      @by_id[entity.id] ?= entity # (X-Moto takes the first one)
 
     # order by z-index ASC
     @list.sort((a, b) ->
@@ -120,16 +128,23 @@ class Entities
       if entity.typeid == 'EndOfLevel'
         @init_entity_physics(entity, 'end_of_level')
         @end_of_level = entity
+        @interactive.push(entity)
 
       # Strawberries
       else if entity.typeid == 'Strawberry'
         @init_entity_physics(entity, 'strawberry')
         @strawberries.push(entity)
+        @interactive.push(entity)
 
       # Wreckers
       else if entity.typeid == 'Wrecker'
         @init_entity_physics(entity, 'wrecker')
         @wreckers.push(entity)
+        @interactive.push(entity)
+
+      # Checkpoints
+      else if entity.typeid == 'Checkpoint'
+        @interactive.push(entity)
 
       # Player start
       else if entity.typeid == 'PlayerStart'
@@ -186,10 +201,41 @@ class Entities
       @culling_debug.label = 'culling (entities)'
       @level.layers.translate_layer.addChild(@culling_debug)
 
+  # STATE WHILE PLAYING
+
+  # Back to the start of the level
+  reset: ->
+    for entity in @list
+      entity.alive      = true
+      entity.draw_angle = entity.position.angle
+      @set_position(entity, entity.initial_position.x, entity.initial_position.y)
+
+  # Taken or destroyed (Level::killEntity)
+  kill: (entity) ->
+    entity.alive = false
+
+  # Back after a checkpoint (Level::revertEntityDestroyed)
+  revive: (entity) ->
+    entity.alive = true
+
+  # Scene::SetEntityPos
+  set_position: (entity, x, y) ->
+    entity.position.x = Math.fround(x)
+    entity.position.y = Math.fround(y)
+    entity.aabb       = @compute_aabb(entity) if entity.aabb
+
+  # Scene::translateEntity
+  translate: (entity, x, y) ->
+    @set_position(entity, Math.fround(entity.position.x + x), Math.fround(entity.position.y + y))
+
   update: ->
     if !Constants.debug_physics
       for entity in @list
         if entity.graphics
+          entity.graphics.x        =  entity.position.x
+          entity.graphics.y        = -entity.position.y
+          entity.graphics.rotation = -entity.draw_angle
+
           entity.graphics.visible = @visible(entity)
           @update_animation(entity) if entity.graphics.visible && entity.frames_count
 
@@ -261,7 +307,7 @@ class Entities
     return aabb
 
   visible: (entity) ->
-    entity.display && AABB.testOverlap(entity.aabb, @level.camera.aabb)
+    entity.display && entity.alive && AABB.testOverlap(entity.aabb, @level.camera.aabb)
 
   frame_name: (entity, frame_number) ->
     "#{entity.file_base}#{(frame_number/100.0).toFixed(2).toString().substring(2)}.#{entity.file_extension}"

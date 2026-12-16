@@ -34,55 +34,33 @@ class ReplayConversionService
 
     return inputs
 
-  # String is like : "60@step1=step2=step3=..." where 60 is the key-step interval of the replay
-  # step1 is like : "part1_positions|part2_positions|...|part10_positions"
-  # part1_positions is like : "11.1234,22.1234,33.1234,44.1234,55.1234,66.1234" (each position and angle values)
-  @key_steps_to_string: (key_steps) ->
-    string = "#{Constants.replay_key_step}@"
+  # String is like : "physics:original@100@1234@step1=step2=step3=..." where 100 is the
+  # key-step interval of the replay, 1234 its number of steps, and each step is
+  # the snapshot of BikePhysics: "value1,value2,..." (full precision: the
+  # physics are deterministic, so a ghost replays exactly the same run).
+  # Replays made with the older physics can't be played anymore: null
+  KEY_STEPS_VERSION = 'physics:original'
+
+  @key_steps_to_string: (key_steps, steps_count) ->
+    steps = []
     for step, key_step of key_steps
-      for key in ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle',
-                  'torso', 'upper_leg', 'lower_leg', 'upper_arm', 'lower_arm']
-        a = key_step[key].position.x       .toFixed(Constants.replay_key_step_precision)
-        b = key_step[key].position.y       .toFixed(Constants.replay_key_step_precision)
-        c = key_step[key].angle            .toFixed(Constants.replay_key_step_precision)
-        d = key_step[key].linear_velocity.x.toFixed(Constants.replay_key_step_precision)
-        e = key_step[key].linear_velocity.y.toFixed(Constants.replay_key_step_precision)
-        f = key_step[key].angular_velocity .toFixed(Constants.replay_key_step_precision)
-        string += "#{a},#{b},#{c},#{d},#{e},#{f}|"
-      string = string.slice(0, -1) # remove last '|'
-      string += '='
-    string = string.slice(0, -1) if string[string.length-1] == '=' # remove last '='
+      steps.push((String(value) for value in key_step).join(','))
 
-    return LZString.compressToBase64(string)
+    string = "#{KEY_STEPS_VERSION}@#{Constants.replay_key_step}@#{steps_count}@#{steps.join('=')}"
+    LZString.compressToBase64(string)
 
+  # Returns { key_steps:, steps: } or null
   @string_to_key_steps: (string) ->
-    key_steps        = {}
-    string           = LZString.decompressFromBase64(string)
-    key_steps_string = string.split('@')[1]
+    string = LZString.decompressFromBase64(string)
+    parts  = (string || '').split('@')
 
-    step_interval     = parseInt(string.split('@')[0])
-    current_interval  = step_interval
+    return null if parts[0] != KEY_STEPS_VERSION
 
-    # If no "=", then there are no key-steps and we return empty object
-    return key_steps if key_steps_string.indexOf("=") == -1
+    step_interval = parseInt(parts[1])
+    key_steps     = {}
 
-    for key_step_string in key_steps_string.split('=')
-      key_step = {}
-      part_string = key_step_string.split('|')
-      for element, i in ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle',
-                         'torso', 'upper_leg', 'lower_leg', 'upper_arm', 'lower_arm']
-        value_string = part_string[i].split(',')
-        key_step[element] =
-          position:
-            x:              parseFloat(value_string[0])
-            y:              parseFloat(value_string[1])
-          angle:            parseFloat(value_string[2])
-          linear_velocity:
-            x:              parseFloat(value_string[3])
-            y:              parseFloat(value_string[4])
-          angular_velocity: parseFloat(value_string[5])
+    if parts[3]
+      for key_step_string, i in parts[3].split('=')
+        key_steps[(i + 1) * step_interval] = (parseFloat(value) for value in key_step_string.split(','))
 
-      key_steps[current_interval] = key_step
-      current_interval += step_interval
-
-    return key_steps
+    { key_steps: key_steps, steps: parseInt(parts[2]) }

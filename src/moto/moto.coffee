@@ -1,362 +1,411 @@
 AABB = planck.AABB
 
+# The bike of the player (or of a ghost): controls, entities, death and
+# rendering. The physics are in BikePhysics (port of the original X-Moto).
 class Moto
 
   constructor: (level, ghost = false) ->
-    @level  = level
-    @assets = level.assets
-    @world  = level.physics.world
-    @mirror = 1                    # 1 = right-oriented, -1 = left-oriented
-    @dead   = false
-    @ghost  = ghost
-    @rider  = new Rider(level, this)
-
-  destroy: ->
-    @rider.destroy()
-
-    # physics
-    @world.destroyBody(@body)
-    @world.destroyBody(@left_wheel)
-    @world.destroyBody(@right_wheel)
-    @world.destroyBody(@left_axle)
-    @world.destroyBody(@right_axle)
-
-    # graphics
-    @level.layers.static_level.removeChild(@body_sprite)
-    @level.layers.static_level.removeChild(@left_wheel_sprite)
-    @level.layers.static_level.removeChild(@right_wheel_sprite)
-    @level.layers.static_level.removeChild(@left_axle_sprite)
-    @level.layers.static_level.removeChild(@right_axle_sprite)
+    @level    = level
+    @assets   = level.assets
+    @ghost    = ghost
+    @dead     = false
+    @finished = false
+    @rider    = new Rider(level, this)
+    @touching = [] # entities touched during the last step
 
   load_assets: ->
-    parts = [ Constants.body, Constants.left_wheel, Constants.right_wheel,
-              Constants.left_axle, Constants.right_axle ]
-    for part in parts
-      if @ghost
-        @assets.moto.push(part.ghost_texture)
-      else
-        @assets.moto.push(part.texture)
+    for part, textures of Constants.textures
+      @assets.moto.push(if @ghost then textures.ghost else textures.player)
 
-    @rider.load_assets()
-
-  init: ->
-    @init_physics()
+  # position, direction: where the bike starts (the start of the level by default)
+  init: (position = @level.entities.player_start, direction = 1) ->
+    @init_physics(position, direction)
     @init_graphics()
 
-  init_physics: ->
-    @player_start = @level.entities.player_start
+  init_physics: (position, direction) ->
+    @physics  = new BikePhysics(@level.collision, position, direction)
+    @previous = @render_state() # state of the previous step (interpolation)
+    @current  = @previous
 
-    @body         = @create_body()
-    @left_wheel   = @create_wheel(Constants.left_wheel)
-    @right_wheel  = @create_wheel(Constants.right_wheel)
-    @left_axle    = @create_axle(Constants.left_axle)
-    @right_axle   = @create_axle(Constants.right_axle)
+  destroy: ->
+    quad.destroy() for quad in @quads
+    @rider.destroy()
 
-    @left_revolute_joint  = @create_revolute_joint(@left_axle,  @left_wheel)
-    @right_revolute_joint = @create_revolute_joint(@right_axle, @right_wheel)
-
-    @left_prismatic_joint  = @create_prismatic_joint(@left_axle,  Constants.left_suspension)
-    @right_prismatic_joint = @create_prismatic_joint(@right_axle, Constants.right_suspension)
-
-    @rider.init_physics()
-
-  init_graphics: ->
-    # Create and add sprites to the scene (from back to front)
-    for part in ['left_wheel', 'right_wheel', 'left_axle', 'right_axle', 'body']
-      if @ghost
-        asset_name = Constants[part].ghost_texture
-      else
-        asset_name = Constants[part].texture
-
-      @["#{part}_sprite"]       = PIXI.Sprite.from(@assets.get_url(asset_name))
-      @["#{part}_sprite"].label = part
-      @level.layers.static_level.addChild(@["#{part}_sprite"])
-
-    # Define body values
-    @body_sprite.width    = Constants.body.texture_size.x
-    @body_sprite.height   = Constants.body.texture_size.y
-    @body_sprite.anchor.x = 0.5
-    @body_sprite.anchor.y = 0.5
-
-    # Define wheels values
-    for wheel_name in ['left_wheel', 'right_wheel']
-      @["#{wheel_name}_sprite"].width    = 2 * Constants[wheel_name].radius
-      @["#{wheel_name}_sprite"].height   = 2 * Constants[wheel_name].radius
-      @["#{wheel_name}_sprite"].anchor.x = 0.5
-      @["#{wheel_name}_sprite"].anchor.y = 0.5
-
-    # Define axles values
-    for axle_name in ['left_axle', 'right_axle']
-      @["#{axle_name}_sprite"].anchor.x = 0.0
-      @["#{axle_name}_sprite"].anchor.y = 0.5
-
-    @rider.init_graphics()
-
+  # One step of physics (1/100s). input: up, down, left, right, space.
+  # The entities and the events of the step are managed by the GameScene
+  # (except for the ghosts, which only replay a run)
   move: (input = @level.input) ->
-    moto_acceleration = Constants.moto_acceleration
-    biker_force       = Constants.biker_force
+    @update_controller(input)
 
-    if not @dead
-      # Accelerate
-      if input.up
-        @left_wheel.applyTorque(- @mirror * moto_acceleration)
+    if @finished
+      @physics.update_change_dir() # the direction change still animates
+      @current  = @render_state()
+      @previous = @current
+      return
 
-      # Brakes
-      if input.down
-        # block wheels
-        @right_wheel.setAngularVelocity(0)
-        @left_wheel.setAngularVelocity(0)
+    @previous = @current
+    @physics.step(@level.scene.time)
+    @current  = @render_state()
 
-      # Back wheeling
-      if (input.left && @mirror == 1) || (input.right && @mirror == -1)
-        @wheeling(biker_force)
+    # the head touched the level: the rider dies at the end of the step
+    if @physics.head_touched
+      @physics.head_touched = false
+      if @ghost
+        @kill()
+      else
+        @level.scene.create_event(=> @level.scene.kill_player())
 
-      # Front wheeling
-      if (input.right && @mirror == 1) || (input.left && @mirror == -1)
-        biker_force = -biker_force * 0.8 # a bit less force for front wheeling
-        @wheeling(biker_force)
+  # The keys drive the controller when they are pressed or released, like the
+  # events of StatePlaying::handleInput: the last key pressed wins (ex. brake
+  # while accelerating, then release the brake to accelerate again).
+  update_controller: (input) ->
+    controller = @physics.controller
+    last       = @last_input || {}
 
-      if input.space
-        @flip()
+    # released keys
+    controller.set_throttle(0) if last.up    && !input.up
+    controller.set_brake(0)    if last.down  && !input.down
+    controller.set_pull(0)     if last.left  && !input.left
+    controller.set_pull(0)     if last.right && !input.right
 
-    if !input.up && !input.down
-      # Engine brake
-      v = @left_wheel.getAngularVelocity()
-      @left_wheel.applyTorque(if Math.abs(v) >= 0.2 then -v/10 else 0)
+    # pressed keys
+    controller.set_throttle(1) if !last.up    && input.up
+    controller.set_brake(1)    if !last.down  && input.down
+    controller.set_pull(-1)    if !last.right && input.right # clockwise
+    controller.set_pull(1)     if !last.left  && input.left  # counterclockwise
 
-      # Friction on right wheel
-      v = @right_wheel.getAngularVelocity()
-      @right_wheel.applyTorque(if Math.abs(v) >= 0.2 then -v/100 else 0)
+    controller.set_change_dir(true) if input.space
 
-    # Left wheel suspension
-    back_force = Constants.left_suspension.back_force
-    rigidity   = Constants.left_suspension.rigidity
-    @left_prismatic_joint.setMaxMotorForce(rigidity+Math.abs(rigidity*100*Math.pow(@left_prismatic_joint.getJointTranslation(), 2)))
-    @left_prismatic_joint.setMotorSpeed(-back_force*@left_prismatic_joint.getJointTranslation())
+    @last_input = { up: input.up, down: input.down, left: input.left, right: input.right }
 
-    # Right wheel suspension
-    back_force = Constants.right_suspension.back_force
-    rigidity   = Constants.right_suspension.rigidity
-    @right_prismatic_joint.setMaxMotorForce(rigidity+Math.abs(rigidity*100*Math.pow(@right_prismatic_joint.getJointTranslation(), 2)))
-    @right_prismatic_joint.setMotorSpeed(-back_force*@right_prismatic_joint.getJointTranslation())
+  kill: ->
+    return if @dead || @finished
+    @physics.kill()
+    @dead = true
+    @level.listeners.kill_moto(this) if !@ghost
+    @level.camera.player_dead(this)
 
-    # Drag (air resistance)
-    air_density        = Constants.air_density
-    object_penetration = 0.025
-    squared_speed      = Math.pow(@body.getLinearVelocity().x, 2)
-    drag_force         = air_density * squared_speed * object_penetration
-    @body.setLinearDamping(drag_force)
+  # Scene::resussitePlayer + setPlayerPosition (checkpoint): the same bike
+  # (gravity and forces of the script are kept)
+  revive_at: (position, direction) ->
+    if @dead
+      @dead                 = false
+      @physics.dead         = false
+      @physics.wheel_detach = false
+    @physics.teleport(position, direction)
+    @last_input = {}
+    @current    = @render_state()
+    @previous   = @current
 
-    # Limitation of wheel rotation speed (and by extension, of moto)
-    if @right_wheel.getAngularVelocity() > Constants.max_moto_speed
-      @right_wheel.setAngularVelocity(Constants.max_moto_speed)
-    else if @right_wheel.getAngularVelocity() < -Constants.max_moto_speed
-      @right_wheel.setAngularVelocity(-Constants.max_moto_speed)
+  win: ->
+    @finish()
+    @level.listeners.trigger_ends_and_restart(this)
 
-    if @left_wheel.getAngularVelocity() > Constants.max_moto_speed
-      @left_wheel.setAngularVelocity(Constants.max_moto_speed)
-    else if @left_wheel.getAngularVelocity() < -Constants.max_moto_speed
-      @left_wheel.setAngularVelocity(-Constants.max_moto_speed)
+  # The level changes the bike (Game.SetGravity, SetPlayerPosition,
+  # AddForceToPlayer): done on the player, and again on its ghosts
+  @apply_bike_event: (moto, type, args, time) ->
+    physics = moto.physics
 
-    # # Detection of drifting
-    # rotation_speed = -(@left_wheel.getAngularVelocity()*Math.PI/180)*2*Math.PI*Constants.left_wheel.radius
-    # linear_speed   = @left_wheel.getLinearVelocity().x/10
-    # if linear_speed > 0 and rotation_speed > 1.5*linear_speed
-    #   @level.particles.create()
+    switch type
+      when 'gravity'
+        physics.set_gravity(args[0], args[1])
+      when 'position'
+        if !moto.dead
+          physics.teleport({ x: args[0], y: args[1] }, args[2])
+          moto.last_input = {} # (the controller was emptied: the held keys are pressed again)
+          moto.current    = moto.render_state()
+          moto.previous   = moto.current
+      when 'force'
+        physics.add_body_force(time, args[0], args[1], args[2], args[3])
 
-  wheeling: (force) ->
-    moto_angle = @mirror * @body.getAngle()
+  # Scene::_UpdateEntities: entities touched by the head, the wheels or the
+  # body of the rider (from the state of the last step)
+  update_entities: ->
+    state = @physics.state
+    p     = @physics.p
+    head  = if @physics.dir == 1 then state.head else state.head2
 
-    @body.applyTorque(@mirror * force * 0.50)
+    # bounding box of the bike and its rider (+ 0.5m) to keep only the entities around
+    margin = 0.5
+    min_x  = Math.min(head.x - p.rider_head_size, state.front_wheel.x - p.bike_wheel_radius, state.rear_wheel.x - p.bike_wheel_radius) - margin
+    max_x  = Math.max(head.x + p.rider_head_size, state.front_wheel.x + p.bike_wheel_radius, state.rear_wheel.x + p.bike_wheel_radius) + margin
+    min_y  = Math.min(head.y - p.rider_head_size, state.front_wheel.y - p.bike_wheel_radius, state.rear_wheel.y - p.bike_wheel_radius) - margin
+    max_y  = Math.max(head.y + p.rider_head_size, state.front_wheel.y + p.bike_wheel_radius, state.rear_wheel.y + p.bike_wheel_radius) + margin
 
-    force_torso   = Math2D.rotate_point({x: @mirror * (-force), y: 0}, moto_angle, {x: 0, y: 0})
-    force_torso.y = @mirror * force_torso.y
-    @rider.torso.applyForce(force_torso, @rider.torso.getWorldCenter())
+    suffix = if @physics.dir == 1 then '' else '2'
+    body   = (state["#{name}#{suffix}"] for name in ['foot', 'knee', 'lower_body', 'shoulder', 'elbow', 'hand'])
 
-    force_leg   = Math2D.rotate_point({x: @mirror * force, y: 0}, moto_angle, {x: 0, y: 0})
-    force_leg.y = @mirror * force_leg.y
-    @rider.lower_leg.applyForce(force_leg, @rider.lower_leg.getWorldCenter())
+    touching = []
+    for entity in @level.entities.list when entity.alive && entity.size.r > 0
+      position = entity.position
+      r        = entity.size.r
+      continue if position.x + r < min_x || position.x - r > max_x || position.y + r < min_y || position.y - r > max_y
 
-  flip: ->
-    if !@dead
-      MotoFlipService.run(this)
+      touch = Moto.circle_touch_circle(position, r, head, p.rider_head_size) ||
+              Moto.circle_touch_circle(position, r, state.front_wheel, p.bike_wheel_radius) ||
+              Moto.circle_touch_circle(position, r, state.rear_wheel,  p.bike_wheel_radius) ||
+              @touch_body_except_head(entity, body)
+
+      if touch
+        touching.push(entity)
+        @level.scene.touch_entity(this, entity) if entity not in @touching
+
+    @touching = touching
+
+  # Scene::touchEntityBodyExceptHead
+  touch_body_except_head: (entity, points) ->
+    for i in [0...points.length - 1]
+      a = points[i]
+      b = points[i + 1]
+      hits = CollisionSystem.intersect_line_circle(Math.fround(entity.position.x), Math.fround(entity.position.y), Math.fround(entity.size.r), a.x, a.y, b.x, b.y)
+      return true if hits.length > 0
+
+    false
+
+  @circle_touch_circle: (c1, r1, c2, r2) ->
+    F  = Math.fround
+    dx = F(F(c2.x) - F(c1.x))
+    dy = F(F(c2.y) - F(c1.y))
+    r  = F(F(r1) + F(r2))
+    F(F(dx * dx) + F(dy * dy)) <= F(r * r)
+
+  # The end of the level is reached (or the end of the replay of a ghost):
+  # the bike doesn't move anymore
+  finish: ->
+    @finished = true
 
   sound_options: ->
-    position = @rider.torso.getPosition()
+    position = @physics.state.center
 
     return {
       filters: [@level.sounds.stereo_filter(position)]
       volume:  @level.sounds.volume(position)
     }
 
-  create_body: ->
-    position =
-      x: @player_start.x + @mirror * Constants.body.position.x
-      y: @player_start.y +           Constants.body.position.y
+  # Angular velocity of the engine wheel (rad/s, positive forward)
+  engine_speed: ->
+    if @physics.dir == 1 then -@physics.rear_wheel.avel else @physics.front_wheel.avel
 
-    vertices = Constants.body.vertices.map((vertex) => { x: @mirror * vertex.x, y: vertex.y })
+  # Velocity of the frame, in meters per second of the real time
+  velocity: ->
+    return { x: 0, y: 0 } if @finished
+    factor = Constants.physics.simulation_speed_factor
+    { x: @physics.frame.lvel_x * factor, y: @physics.frame.lvel_y * factor }
 
-    user_data =
-      name: 'moto'
-      type: if @ghost then 'ghost' else 'player'
-      moto: this
+  # Knee of the rider (the camera follows it after a death), between the last 2 steps or not
+  knee_position: (interpolated = false) ->
+    b = @current.rider.knee
+    return { x: b.x, y: b.y } if !interpolated
+    alpha = @level.physics.alpha ? 1
+    a     = @previous.rider.knee
+    { x: a.x + (b.x - a.x) * alpha, y: a.y + (b.y - a.y) * alpha }
 
-    @level.physics.create_polygon(vertices, position, 0, 'dynamic', user_data, {
-      density:            Constants.body.density
-      restitution:        Constants.body.restitution
-      friction:           Constants.body.friction
-      is_sensor:          !Constants.body.collisions
-      filter_group_index: -1 # parts of moto/rider don't collide with themselves
-    })
+  # Center of the frame, between the last 2 steps (like the drawing)
+  position: ->
+    alpha = @level.physics.alpha ? 1
+    a     = @previous.center
+    b     = @current.center
+    { x: a.x + (b.x - a.x) * alpha, y: a.y + (b.y - a.y) * alpha }
 
-  create_wheel: (part_constants) ->
-    position =
-      x: @player_start.x + @mirror * part_constants.position.x
-      y: @player_start.y +           part_constants.position.y
+  # RENDERING
 
-    user_data =
-      name: 'moto'
-      type: if @ghost then 'ghost' else 'player'
-      moto: this
+  init_graphics: ->
+    container = @level.layers.static_level
+    textures  = {}
+    for part, names of Constants.textures
+      textures[part] = PIXI.Texture.from(@assets.get_url(if @ghost then names.ghost else names.player))
 
-    @level.physics.create_circle(part_constants.radius, position, 0, 'dynamic', user_data, {
-      density:            part_constants.density
-      restitution:        part_constants.restitution
-      friction:           part_constants.friction
-      is_sensor:          !part_constants.collisions
-      filter_group_index: -1 # parts of moto/rider don't collide with themselves
-    })
+    # from back to front, like GameRenderer::_RenderBike
+    @front_wheel_quad = new TexturedQuad(textures.wheel, container, 'front_wheel')
+    @rear_wheel_quad  = new TexturedQuad(textures.wheel, container, 'rear_wheel')
+    @rear_quad        = new TexturedQuad(textures.rear,  container, 'swing_arm')
+    @front_quad       = new TexturedQuad(textures.front, container, 'fork')
+    @body_quad        = new TexturedQuad(textures.body,  container, 'body')
 
-  create_axle: (part_constants) ->
-    position =
-      x: @player_start.x + @mirror * part_constants.position.x
-      y: @player_start.y +           part_constants.position.y
+    @quads = [@front_wheel_quad, @rear_wheel_quad, @rear_quad, @front_quad, @body_quad]
 
-    vertices = part_constants.vertices.map((vertex) => { x: @mirror * vertex.x, y: vertex.y })
+    @rider.init_graphics(textures, container)
 
-    user_data =
-      name: 'moto'
-      type: if @ghost then 'ghost' else 'player'
-      moto: this
+  # Points needed to draw the bike and the rider, from the physics state
+  render_state: ->
+    s      = @physics.state
+    suffix = if @physics.dir == 1 then '' else '2'
 
-    @level.physics.create_polygon(vertices, position, 0, 'dynamic', user_data, {
-      density:            part_constants.density
-      restitution:        part_constants.restitution
-      friction:           part_constants.friction
-      is_sensor:          !part_constants.collisions
-      filter_group_index: -1 # parts of moto/rider don't collide with themselves
-    })
+    rider = {}
+    for name in ['foot', 'knee', 'lower_body', 'shoulder', 'elbow', 'hand', 'head']
+      point       = s["#{name}#{suffix}"]
+      rider[name] = { x: point.x, y: point.y }
 
-  create_revolute_joint: (axle, wheel) ->
-    # TODO? https://piqnt.com/planck.js/docs/api/interfaces/RevoluteJointOpt.html#interface-revolutejointopt
-    opts = {}
-      #maxMotorTorque: 10 # The maximum motor torque used to achieve the desired motor speed
-      #motorSpeed:      0 # The desired motor speed. Usually in radians per second.
-      #enableMotor: true  # A flag to enable the joint motor.
+    {
+      dir:                @physics.dir
+      change_dir_per:     @physics.change_dir_per
+      center:             { x: s.center.x,      y: s.center.y      }
+      front_wheel:        { x: s.front_wheel.x, y: s.front_wheel.y }
+      rear_wheel:         { x: s.rear_wheel.x,  y: s.rear_wheel.y  }
+      swing_anchor:       { x: s.swing_anchor.x,  y: s.swing_anchor.y  }
+      swing_anchor2:      { x: s.swing_anchor2.x, y: s.swing_anchor2.y }
+      front_anchor:       { x: s.front_anchor.x,  y: s.front_anchor.y  }
+      front_anchor2:      { x: s.front_anchor2.x, y: s.front_anchor2.y }
+      frame_angle:        Math.atan2(s.frame_rot[2],       s.frame_rot[0])
+      front_wheel_angle:  Math.atan2(s.front_wheel_rot[2], s.front_wheel_rot[0])
+      rear_wheel_angle:   Math.atan2(s.rear_wheel_rot[2],  s.rear_wheel_rot[0])
+      render_front:       !@physics.wheel_detach || @ghost # (X-Moto always draws the fork of ghosts)
+      rider:              rider
+    }
 
-    joint = new planck.RevoluteJoint(opts, axle, wheel, wheel.getWorldCenter())
+  # State between the last 2 steps of physics (alpha: 0 to 1)
+  interpolated_state: (alpha) ->
+    a = @previous
+    b = @current
+    return b if alpha >= 1 || a.dir != b.dir
 
-    @world.createJoint(joint)
+    lerp       = (u, v) -> u + (v - u) * alpha
+    lerp_point = (u, v) -> { x: lerp(u.x, v.x), y: lerp(u.y, v.y) }
+    lerp_angle = (u, v) ->
+      d = v - u
+      d -= 2 * Math.PI while d >  Math.PI
+      d += 2 * Math.PI while d < -Math.PI
+      u + d * alpha
 
-  create_prismatic_joint: (axle, part_constants) ->
-    angle = part_constants.angle
+    rider = {}
+    rider[name] = lerp_point(a.rider[name], b.rider[name]) for name of b.rider
 
-    axis  =
-      x: @mirror * angle.x
-      y: angle.y
-
-    opts =
-      enableLimit:      true
-      lowerTranslation: part_constants.lower_translation
-      upperTranslation: part_constants.upper_translation
-      enableMotor:      true
-      collideConnected: false
-
-    joint = new planck.PrismaticJoint(opts, @body, axle, axle.getWorldCenter(), axis)
-
-    @world.createJoint(joint)
+    {
+      dir:               b.dir
+      change_dir_per:    lerp(a.change_dir_per, b.change_dir_per)
+      center:            lerp_point(a.center,        b.center)
+      front_wheel:       lerp_point(a.front_wheel,   b.front_wheel)
+      rear_wheel:        lerp_point(a.rear_wheel,    b.rear_wheel)
+      swing_anchor:      lerp_point(a.swing_anchor,  b.swing_anchor)
+      swing_anchor2:     lerp_point(a.swing_anchor2, b.swing_anchor2)
+      front_anchor:      lerp_point(a.front_anchor,  b.front_anchor)
+      front_anchor2:     lerp_point(a.front_anchor2, b.front_anchor2)
+      frame_angle:       lerp_angle(a.frame_angle,       b.frame_angle)
+      front_wheel_angle: lerp_angle(a.front_wheel_angle, b.front_wheel_angle)
+      rear_wheel_angle:  lerp_angle(a.rear_wheel_angle,  b.rear_wheel_angle)
+      render_front:      b.render_front
+      rider:             rider
+    }
 
   update: ->
-    @aabb = @compute_aabb()
+    state = @interpolated_state(@level.physics.alpha ? 1)
+    @aabb = @compute_aabb(state)
 
-    if !Constants.debug_physics
-      visible = @visible()
+    visible = !Constants.debug_physics && @visible()
+    quad.set_visible(visible) for quad in @quads
+    @rider.set_visible(visible)
 
-      @update_wheel(@left_wheel,  Constants.left_wheel,  visible)
-      @update_wheel(@right_wheel, Constants.right_wheel, visible)
-      @update_axle( @left_axle,   Constants.left_axle,   visible)
-      @update_axle( @right_axle,  Constants.right_axle,  visible)
-      @update_body( @body,        Constants.body,        visible)
+    if visible
+      @draw(state)
+      @rider.draw(state)
 
-      @rider.update(visible)
+  # GameRenderer::_RenderBike
+  draw: (s) ->
+    r = Constants.physics.bike_wheel_radius
 
-  update_wheel: (part, part_constants, visible) ->
-    if part_constants.position.x < 0
-      wheel_sprite = @left_wheel_sprite
+    # wheels
+    front_center = @draw_wheel(@front_wheel_quad, s.front_wheel, s.front_wheel_angle, r)
+    rear_center  = @draw_wheel(@rear_wheel_quad,  s.rear_wheel,  s.rear_wheel_angle,  r)
+
+    # swing arm
+    if s.dir == 1
+      [sv, n] = Moto.axis(s.swing_anchor, rear_center)
+      p0 = Moto.add(s.rear_wheel,   n,  0.07, sv, -0.08)
+      p1 = Moto.add(s.swing_anchor, n,  0.07, sv,  0)
+      p2 = Moto.add(s.swing_anchor, n, -0.07, sv,  0)
+      p3 = Moto.add(s.rear_wheel,   n, -0.07, sv, -0.08)
     else
-      wheel_sprite = @right_wheel_sprite
+      [sv, n] = Moto.axis(s.swing_anchor2, front_center)
+      p0 = Moto.add(s.front_wheel,   n,  0.07, sv, -0.08)
+      p1 = Moto.add(s.swing_anchor2, n,  0.07, sv,  0)
+      p2 = Moto.add(s.swing_anchor2, n, -0.07, sv,  0)
+      p3 = Moto.add(s.front_wheel,   n, -0.07, sv, -0.08)
 
-    wheel_sprite.visible = visible
+    [p0, p1, p2, p3] = (@change_dir_position(s, p) for p in [p0, p1, p2, p3])
+    @rear_quad.section(p0, p1, p2, p3)
 
-    if visible
-      position = part.getPosition()
-      angle    = part.getAngle()
+    # front suspension
+    if s.dir == 1
+      [sv, n] = Moto.axis(s.front_anchor, front_center)
+      p0 = Moto.add(s.front_wheel,  n,  0.04, sv, -0.05)
+      p1 = Moto.add(s.front_anchor, n,  0.04, sv, -0.35)
+      p2 = Moto.add(s.front_anchor, n, -0.04, sv, -0.35)
+      p3 = Moto.add(s.front_wheel,  n, -0.04, sv, -0.05)
+    else
+      [sv, n] = Moto.axis(s.front_anchor2, rear_center)
+      p0 = Moto.add(s.rear_wheel,    n,  0.04, sv, -0.05)
+      p1 = Moto.add(s.front_anchor2, n,  0.04, sv, -0.35)
+      p2 = Moto.add(s.front_anchor2, n, -0.04, sv, -0.35)
+      p3 = Moto.add(s.rear_wheel,    n, -0.04, sv, -0.05)
 
-      wheel_sprite.x        = position.x
-      wheel_sprite.y        = -position.y
-      wheel_sprite.rotation = -angle
-      wheel_sprite.scale.x  = @mirror * Math.abs(wheel_sprite.scale.x)
+    [p0, p1, p2, p3] = (@change_dir_position(s, p) for p in [p0, p1, p2, p3])
+    @front_quad.set_visible(s.render_front)
+    @front_quad.section(p3, p0, p1, p2)
 
-  update_body: (part, part_constants, visible) ->
-    @body_sprite.visible = visible
+    # body (frame)
+    cos = Math.cos(s.frame_angle)
+    sin = Math.sin(s.frame_angle)
+    corner = (x, y) => @change_dir_position(s, { x: s.center.x + x * cos - y * sin, y: s.center.y + x * sin + y * cos })
+    p0 = corner(-1.0,  0.5)
+    p1 = corner( 1.0,  0.5)
+    p2 = corner( 1.0, -0.5)
+    p3 = corner(-1.0, -0.5)
 
-    if visible
-      position = part.getPosition()
-      angle    = part.getAngle()
+    if s.dir == 1
+      @body_quad.section(p3, p2, p1, p0)
+    else
+      @body_quad.section(p2, p3, p0, p1)
 
-      @body_sprite.x        = position.x
-      @body_sprite.y        = -position.y
-      @body_sprite.rotation = -angle
-      @body_sprite.scale.x  = @mirror * Math.abs(@body_sprite.scale.x)
+  # Draws a wheel, returns the center of its quad
+  draw_wheel: (quad, center, angle, r) ->
+    cos = Math.cos(angle)
+    sin = Math.sin(angle)
+    corner = (x, y) -> { x: center.x + x * cos - y * sin, y: center.y + x * sin + y * cos }
+    p0 = corner(-r,  r)
+    p1 = corner( r,  r)
+    p2 = corner( r, -r)
+    p3 = corner(-r, -r)
+    quad.section(p0, p1, p2, p3)
+    center
 
-  # The sprite of an axle (swing arm or fork) is stretched from the wheel to the frame
-  update_axle: (part, part_constants, visible) ->
-    side   = if part == @left_axle then 'left' else 'right'
-    sprite = @["#{side}_axle_sprite"]
-    sprite.visible = visible
+  # Normalized vector from b to a, and its normal
+  @axis: (a, b) ->
+    x = a.x - b.x
+    y = a.y - b.y
+    l = Math.sqrt(x * x + y * y) || 1
+    sv = { x: x / l, y: y / l }
+    [sv, { x: -sv.y, y: sv.x }]
 
-    if visible
-      anchor   = part_constants.texture_anchor
-      overhang = part_constants.texture_overhang
+  # point + n * a + sv * b
+  @add: (point, n, a, sv, b) ->
+    { x: point.x + n.x * a + sv.x * b, y: point.y + n.y * a + sv.y * b }
 
-      wheel  = @["#{side}_wheel"].getPosition()
-      frame  = Math2D.rotate_point({ x: @mirror * anchor.x, y: anchor.y }, @body.getAngle(), @body.getPosition())
-      length = Math2D.distance_between_points(wheel, frame)
+  # GameRenderer::calculateChangeDirPosition: mirror around the vertical axis
+  # of the frame while the bike changes direction
+  change_dir_position: (s, point) ->
+    return point if s.change_dir_per >= 1
 
-      sprite.width    = length + overhang
-      sprite.height   = part_constants.texture_thickness
-      sprite.x        =   wheel.x + (wheel.x - frame.x) * overhang / length
-      sprite.y        = -(wheel.y + (wheel.y - frame.y) * overhang / length)
-      sprite.rotation = -(Math2D.angle_between_points(frame, wheel) - @mirror * Math.PI/2)
-      sprite.scale.x  = -@mirror * Math.abs(sprite.scale.x) # (textures are upside down)
+    c   = s.center
+    s1x = -Math.sin(s.frame_angle)
+    s1y =  Math.cos(s.frame_angle)
+    px  = point.x - c.x
+    py  = point.y - c.y
+    d   = px * s1x + py * s1y
+    s2x = px - s1x * d
+    s2y = py - s1y * d
+    k   = 2.0 * (s.change_dir_per - 1.0)
+
+    { x: px + s2x * k + c.x, y: py + s2y * k + c.y }
 
   # estimation of aabb of moto + rider (based on wheels and head)
-  compute_aabb: ->
-    # lower position of wheels or head (in case or looping)
-    lower1 = @left_wheel.getFixtureList().getAABB(0).lowerBound
-    lower2 = @right_wheel.getFixtureList().getAABB(0).lowerBound
-    lower3 = @rider.head.getFixtureList().getAABB(0).lowerBound
-
-    # upper position of wheels or head (in case or looping)
-    upper1 = @left_wheel.getFixtureList().getAABB(0).upperBound
-    upper2 = @right_wheel.getFixtureList().getAABB(0).upperBound
-    upper3 = @rider.head.getFixtureList().getAABB(0).upperBound
+  compute_aabb: (state) ->
+    r      = Constants.physics.bike_wheel_radius + 0.5
+    points = [state.front_wheel, state.rear_wheel].concat(point for name, point of state.rider)
 
     aabb = new AABB()
-    aabb.lowerBound.set(Math.min(lower1.x, lower2.x, lower3.x), Math.min(lower1.y, lower2.y, lower3.y))
-    aabb.upperBound.set(Math.max(upper1.x, upper2.x, upper3.x), Math.max(upper1.y, upper2.y, upper3.y))
-
-    return aabb
+    aabb.lowerBound.set(Math.min((p.x for p in points)...) - r, Math.min((p.y for p in points)...) - r)
+    aabb.upperBound.set(Math.max((p.x for p in points)...) + r, Math.max((p.y for p in points)...) + r)
+    aabb
 
   visible: ->
     AABB.testOverlap(@aabb, @level.camera.aabb)

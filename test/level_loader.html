@@ -30,8 +30,12 @@
     //   promise, or a throw out of $.xmoto — i.e. the level failed to load.
     // - console.error messages are collected as non-fatal "warnings" (the game uses
     //   them for e.g. "texture not found in theme"), they do NOT fail the level.
-    window.loadLevelForTest = function(filename, timeout) {
+    // steps: physics steps to run after the load (no input), to run the script
+    // of the level: its errors are returned in `scriptErrors` (they don't fail the level).
+    window.loadLevelForTest = function(filename, timeout, steps) {
       timeout = timeout || 20000;
+      steps   = steps || 0;
+      var scriptErrors = [];
 
       return new Promise(function(resolve) {
         var errors = [];
@@ -49,6 +53,10 @@
         var origErr = console.error;
         console.error = function() {
           var msg = Array.prototype.join.call(arguments, ' ');
+          if (msg.indexOf('XMoto script error') === 0) {
+            if (scriptErrors.indexOf(msg) === -1) scriptErrors.push(msg);
+            return;
+          }
           warningCounts[msg] = (warningCounts[msg] || 0) + 1;
           origErr.apply(console, arguments);
         };
@@ -67,6 +75,8 @@
             var n = warningCounts[msg];
             return n > 1 ? msg + ' (x' + n + ')' : msg;
           });
+          result.scriptErrors = scriptErrors;
+          result.scripted     = !!(window.level && window.level.script && window.level.script.code && window.level.script.code.trim());
           resolve(result);
         }
 
@@ -93,6 +103,19 @@
             settled = true;
             // Let a few frames of the update loop run to surface runtime errors too.
             setTimeout(function() {
+              // Then run the physics (and the script) without input
+              try {
+                var level = window.level;
+                if (steps && level) {
+                  window.cancelAnimationFrame(window.game_loop);
+                  for (var i = 0; i < steps / 10; i++) {
+                    level.time += 100;     // 10 steps of 1/100s
+                    level.physics.update();
+                  }
+                }
+              } catch (e) {
+                errors.push('simulation: ' + (e.message || e));
+              }
               finish({ ok: errors.length === 0, error: errors.length ? errors.join(' | ') : null });
             }, 400);
           }

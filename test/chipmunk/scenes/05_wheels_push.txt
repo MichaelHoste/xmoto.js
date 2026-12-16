@@ -1,0 +1,8131 @@
+space
+iterations 8
+hash 2 50
+gravity 0 -35.316
+static ground
+seg ground 1 -200 0 400 0 0 0.5 0 0
+seg ground 1 400 0 400 100 0 0.5 0 0
+body crate0 1 20 3 0 9 poly 4 -3 -3 -3 3 3 3 3 -3
+poly crate0 0 4 -3 -3 -3 3 3 3 3 -3 0.5 0 0
+body crate1 1 26.5 10 0 9 poly 4 -3 -3 -3 3 3 3 3 -3
+poly crate1 0 4 -3 -3 -3 3 3 3 3 -3 0.5 0 0
+body crate2 1 33 3 0 9 poly 4 -3 -3 -3 3 3 3 3 -3
+poly crate2 0 4 -3 -3 -3 3 3 3 3 -3 0.5 0 0
+body crate3 1 39.5 10 0 9 poly 4 -3 -3 -3 3 3 3 3 -3
+poly crate3 0 4 -3 -3 -3 3 3 3 3 -3 0.5 0 0
+body lift 1 100 30 0 30 poly 4 -10 -1 -10 1 10 1 10 -1
+poly lift 0 4 -10 -1 -10 1 10 1 10 -1 0.5 0 0
+static ab
+static af
+body wb 1 0 0 0 20 circle 3.5
+body wf 1 0 0 0 20 circle 3.5
+pin ab wb 0 0 0 0
+pin af wf 0 0 0 0
+circle wf 0 3.5 0 0 1 0.1 1
+circle wb 0 3.5 0 0 1 0.1 1
+place ab -1 0.35
+place wb -1 0.35
+place af 0.5 0.35
+place wf 0.5 0.35
+record wb wf crate0 crate1 crate2 crate3 lift
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.5149999856948853 0.3499999940395355
+follow ab -0.9850000143051147 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.5299999713897705 0.3499999940395355
+follow ab -0.9700000286102295 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.5450000166893005 0.3499999940395355
+follow ab -0.9549999833106995 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.5600000023841858 0.3499999940395355
+follow ab -0.9399999976158142 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.574999988079071 0.3499999940395355
+follow ab -0.925000011920929 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.5899999737739563 0.3499999940395355
+follow ab -0.9100000262260437 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.6050000190734863 0.3499999940395355
+follow ab -0.8949999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.6200000047683716 0.3499999940395355
+follow ab -0.8799999952316284 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.6349999904632568 0.3499999940395355
+follow ab -0.8650000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.6499999761581421 0.3499999940395355
+follow ab -0.8500000238418579 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.6650000214576721 0.3499999940395355
+follow ab -0.8349999785423279 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.6800000071525574 0.3499999940395355
+follow ab -0.8199999928474426 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.6949999928474426 0.3499999940395355
+follow ab -0.8050000071525574 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.7099999785423279 0.3499999940395355
+follow ab -0.7900000214576721 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.7250000238418579 0.3499999940395355
+follow ab -0.7749999761581421 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.7400000095367432 0.3499999940395355
+follow ab -0.7599999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.7549999952316284 0.3499999940395355
+follow ab -0.7450000047683716 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.7699999809265137 0.3499999940395355
+follow ab -0.7300000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.7850000262260437 0.3499999940395355
+follow ab -0.7149999737739563 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.800000011920929 0.3499999940395355
+follow ab -0.699999988079071 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.8149999976158142 0.3499999940395355
+follow ab -0.6850000023841858 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.8299999833106995 0.3499999940395355
+follow ab -0.6700000166893005 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.8450000286102295 0.3499999940395355
+follow ab -0.6549999713897705 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.8600000143051147 0.3499999940395355
+follow ab -0.6399999856948853 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.875 0.3499999940395355
+follow ab -0.625 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.8899999856948853 0.3499999940395355
+follow ab -0.6100000143051147 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.9049999713897705 0.3499999940395355
+follow ab -0.5950000286102295 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.9200000166893005 0.3499999940395355
+follow ab -0.5799999833106995 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.9350000023841858 0.3499999940395355
+follow ab -0.5649999976158142 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.949999988079071 0.3499999940395355
+follow ab -0.550000011920929 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.9649999737739563 0.3499999940395355
+follow ab -0.5350000262260437 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.9800000190734863 0.3499999940395355
+follow ab -0.5199999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 0.9950000047683716 0.3499999940395355
+follow ab -0.5049999952316284 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.0099999904632568 0.3499999940395355
+follow ab -0.49000000953674316 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.024999976158142 0.3499999940395355
+follow ab -0.4749999940395355 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.0399999618530273 0.3499999940395355
+follow ab -0.46000000834465027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.0549999475479126 0.3499999940395355
+follow ab -0.4449999928474426 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.0700000524520874 0.3499999940395355
+follow ab -0.4300000071525574 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.0850000381469727 0.3499999940395355
+follow ab -0.41499999165534973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.100000023841858 0.3499999940395355
+follow ab -0.4000000059604645 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.1150000095367432 0.3499999940395355
+follow ab -0.38499999046325684 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.1299999952316284 0.3499999940395355
+follow ab -0.3700000047683716 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.1449999809265137 0.3499999940395355
+follow ab -0.35499998927116394 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.159999966621399 0.3499999940395355
+follow ab -0.3400000035762787 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.1749999523162842 0.3499999940395355
+follow ab -0.32499998807907104 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.190000057220459 0.3499999940395355
+follow ab -0.3100000023841858 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.2050000429153442 0.3499999940395355
+follow ab -0.29499998688697815 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.2200000286102295 0.3499999940395355
+follow ab -0.2800000011920929 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.2350000143051147 0.3499999940395355
+follow ab -0.26499998569488525 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.25 0.3499999940395355
+follow ab -0.25 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.2649999856948853 0.3499999940395355
+follow ab -0.23499999940395355 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.2799999713897705 0.3499999940395355
+follow ab -0.2199999988079071 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.2949999570846558 0.3499999940395355
+follow ab -0.20499999821186066 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.309999942779541 0.3499999940395355
+follow ab -0.1899999976158142 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.3250000476837158 0.3499999940395355
+follow ab -0.17499999701976776 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.340000033378601 0.3499999940395355
+follow ab -0.1599999964237213 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.3550000190734863 0.3499999940395355
+follow ab -0.14499999582767487 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.3700000047683716 0.3499999940395355
+follow ab -0.12999999523162842 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.3849999904632568 0.3499999940395355
+follow ab -0.11500000208616257 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.399999976158142 0.3499999940395355
+follow ab -0.10000000149011612 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.4149999618530273 0.3499999940395355
+follow ab -0.08500000089406967 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.4299999475479126 0.3499999940395355
+follow ab -0.07000000029802322 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.4450000524520874 0.3499999940395355
+follow ab -0.054999999701976776 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.4600000381469727 0.3499999940395355
+follow ab -0.03999999910593033 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.475000023841858 0.3499999940395355
+follow ab -0.02500000037252903 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.4900000095367432 0.3499999940395355
+follow ab -0.009999999776482582 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.5049999952316284 0.3499999940395355
+follow ab 0.004999999888241291 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.5199999809265137 0.3499999940395355
+follow ab 0.019999999552965164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.534999966621399 0.3499999940395355
+follow ab 0.03500000014901161 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.5499999523162842 0.3499999940395355
+follow ab 0.05000000074505806 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.565000057220459 0.3499999940395355
+follow ab 0.06499999761581421 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.5800000429153442 0.3499999940395355
+follow ab 0.07999999821186066 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.5950000286102295 0.3499999940395355
+follow ab 0.0949999988079071 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.6100000143051147 0.3499999940395355
+follow ab 0.10999999940395355 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.625 0.3499999940395355
+follow ab 0.125 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.6399999856948853 0.3499999940395355
+follow ab 0.14000000059604645 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.6549999713897705 0.3499999940395355
+follow ab 0.1550000011920929 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.6699999570846558 0.3499999940395355
+follow ab 0.17000000178813934 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.684999942779541 0.3499999940395355
+follow ab 0.1850000023841858 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.7000000476837158 0.3499999940395355
+follow ab 0.20000000298023224 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.715000033378601 0.3499999940395355
+follow ab 0.2150000035762787 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.7300000190734863 0.3499999940395355
+follow ab 0.23000000417232513 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.7450000047683716 0.3499999940395355
+follow ab 0.24500000476837158 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.7599999904632568 0.3499999940395355
+follow ab 0.25999999046325684 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.774999976158142 0.3499999940395355
+follow ab 0.2750000059604645 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.7899999618530273 0.3499999940395355
+follow ab 0.28999999165534973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.8049999475479126 0.3499999940395355
+follow ab 0.3050000071525574 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.8200000524520874 0.3499999940395355
+follow ab 0.3199999928474426 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.8350000381469727 0.3499999940395355
+follow ab 0.33500000834465027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.850000023841858 0.3499999940395355
+follow ab 0.3499999940395355 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.8650000095367432 0.3499999940395355
+follow ab 0.36500000953674316 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.8799999952316284 0.3499999940395355
+follow ab 0.3799999952316284 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.8949999809265137 0.3499999940395355
+follow ab 0.39500001072883606 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.909999966621399 0.3499999940395355
+follow ab 0.4099999964237213 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.9249999523162842 0.3499999940395355
+follow ab 0.42500001192092896 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.940000057220459 0.3499999940395355
+follow ab 0.4399999976158142 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.9550000429153442 0.3499999940395355
+follow ab 0.45500001311302185 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.9700000286102295 0.3499999940395355
+follow ab 0.4699999988079071 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 1.9850000143051147 0.3499999940395355
+follow ab 0.48500001430511475 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2 0.3499999940395355
+follow ab 0.5 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.015000104904175 0.3499999940395355
+follow ab 0.5149999856948853 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.0299999713897705 0.3499999940395355
+follow ab 0.5299999713897705 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.0450000762939453 0.3499999940395355
+follow ab 0.5450000166893005 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.059999942779541 0.3499999940395355
+follow ab 0.5600000023841858 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.075000047683716 0.3499999940395355
+follow ab 0.574999988079071 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.0899999141693115 0.3499999940395355
+follow ab 0.5899999737739563 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.1050000190734863 0.3499999940395355
+follow ab 0.6050000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.119999885559082 0.3499999940395355
+follow ab 0.6200000047683716 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.134999990463257 0.3499999940395355
+follow ab 0.6349999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.1500000953674316 0.3499999940395355
+follow ab 0.6499999761581421 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.1649999618530273 0.3499999940395355
+follow ab 0.6650000214576721 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.180000066757202 0.3499999940395355
+follow ab 0.6800000071525574 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.194999933242798 0.3499999940395355
+follow ab 0.6949999928474426 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.2100000381469727 0.3499999940395355
+follow ab 0.7099999785423279 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.2249999046325684 0.3499999940395355
+follow ab 0.7250000238418579 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.240000009536743 0.3499999940395355
+follow ab 0.7400000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.255000114440918 0.3499999940395355
+follow ab 0.7549999952316284 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.2699999809265137 0.3499999940395355
+follow ab 0.7699999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.2850000858306885 0.3499999940395355
+follow ab 0.7850000262260437 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.299999952316284 0.3499999940395355
+follow ab 0.800000011920929 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.315000057220459 0.3499999940395355
+follow ab 0.8149999976158142 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.3299999237060547 0.3499999940395355
+follow ab 0.8299999833106995 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.3450000286102295 0.3499999940395355
+follow ab 0.8450000286102295 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.359999895095825 0.3499999940395355
+follow ab 0.8600000143051147 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.375 0.3499999940395355
+follow ab 0.875 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.390000104904175 0.3499999940395355
+follow ab 0.8899999856948853 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.4049999713897705 0.3499999940395355
+follow ab 0.9049999713897705 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.4200000762939453 0.3499999940395355
+follow ab 0.9200000166893005 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.434999942779541 0.3499999940395355
+follow ab 0.9350000023841858 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.450000047683716 0.3499999940395355
+follow ab 0.949999988079071 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.4649999141693115 0.3499999940395355
+follow ab 0.9649999737739563 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.4800000190734863 0.3499999940395355
+follow ab 0.9800000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.494999885559082 0.3499999940395355
+follow ab 0.9950000047683716 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.509999990463257 0.3499999940395355
+follow ab 1.0099999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.5250000953674316 0.3499999940395355
+follow ab 1.024999976158142 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.5399999618530273 0.3499999940395355
+follow ab 1.0399999618530273 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.555000066757202 0.3499999940395355
+follow ab 1.0549999475479126 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.569999933242798 0.3499999940395355
+follow ab 1.0700000524520874 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.5850000381469727 0.3499999940395355
+follow ab 1.0850000381469727 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.5999999046325684 0.3499999940395355
+follow ab 1.100000023841858 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.615000009536743 0.3499999940395355
+follow ab 1.1150000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.630000114440918 0.3499999940395355
+follow ab 1.1299999952316284 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.6449999809265137 0.3499999940395355
+follow ab 1.1449999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.6600000858306885 0.3499999940395355
+follow ab 1.159999966621399 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.674999952316284 0.3499999940395355
+follow ab 1.1749999523162842 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.690000057220459 0.3499999940395355
+follow ab 1.190000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.7049999237060547 0.3499999940395355
+follow ab 1.2050000429153442 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.7200000286102295 0.3499999940395355
+follow ab 1.2200000286102295 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 2.734999895095825 0.3499999940395355
+follow ab 1.2350000143051147 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.75 0.3499999940395355
+follow ab 1.25 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.765000104904175 0.3499999940395355
+follow ab 1.2649999856948853 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.7799999713897705 0.3499999940395355
+follow ab 1.2799999713897705 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.7950000762939453 0.3499999940395355
+follow ab 1.2949999570846558 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.809999942779541 0.3499999940395355
+follow ab 1.309999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.825000047683716 0.3499999940395355
+follow ab 1.3250000476837158 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.8399999141693115 0.3499999940395355
+follow ab 1.340000033378601 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.8550000190734863 0.3499999940395355
+follow ab 1.3550000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.869999885559082 0.3499999940395355
+follow ab 1.3700000047683716 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.884999990463257 0.3499999940395355
+follow ab 1.3849999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.9000000953674316 0.3499999940395355
+follow ab 1.399999976158142 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.9149999618530273 0.3499999940395355
+follow ab 1.4149999618530273 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.930000066757202 0.3499999940395355
+follow ab 1.4299999475479126 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.944999933242798 0.3499999940395355
+follow ab 1.4450000524520874 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.9600000381469727 0.3499999940395355
+follow ab 1.4600000381469727 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.9749999046325684 0.3499999940395355
+follow ab 1.475000023841858 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 2.990000009536743 0.3499999940395355
+follow ab 1.4900000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.005000114440918 0.3499999940395355
+follow ab 1.5049999952316284 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.0199999809265137 0.3499999940395355
+follow ab 1.5199999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.0350000858306885 0.3499999940395355
+follow ab 1.534999966621399 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.049999952316284 0.3499999940395355
+follow ab 1.5499999523162842 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.065000057220459 0.3499999940395355
+follow ab 1.565000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.0799999237060547 0.3499999940395355
+follow ab 1.5800000429153442 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.0950000286102295 0.3499999940395355
+follow ab 1.5950000286102295 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.109999895095825 0.3499999940395355
+follow ab 1.6100000143051147 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.125 0.3499999940395355
+follow ab 1.625 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.140000104904175 0.3499999940395355
+follow ab 1.6399999856948853 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.1549999713897705 0.3499999940395355
+follow ab 1.6549999713897705 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.1700000762939453 0.3499999940395355
+follow ab 1.6699999570846558 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.184999942779541 0.3499999940395355
+follow ab 1.684999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.200000047683716 0.3499999940395355
+follow ab 1.7000000476837158 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.2149999141693115 0.3499999940395355
+follow ab 1.715000033378601 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.2300000190734863 0.3499999940395355
+follow ab 1.7300000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.244999885559082 0.3499999940395355
+follow ab 1.7450000047683716 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.259999990463257 0.3499999940395355
+follow ab 1.7599999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.2750000953674316 0.3499999940395355
+follow ab 1.774999976158142 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.2899999618530273 0.3499999940395355
+follow ab 1.7899999618530273 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.305000066757202 0.3499999940395355
+follow ab 1.8049999475479126 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.319999933242798 0.3499999940395355
+follow ab 1.8200000524520874 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.3350000381469727 0.3499999940395355
+follow ab 1.8350000381469727 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.3499999046325684 0.3499999940395355
+follow ab 1.850000023841858 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.365000009536743 0.3499999940395355
+follow ab 1.8650000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.380000114440918 0.3499999940395355
+follow ab 1.8799999952316284 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.3949999809265137 0.3499999940395355
+follow ab 1.8949999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.4100000858306885 0.3499999940395355
+follow ab 1.909999966621399 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.424999952316284 0.3499999940395355
+follow ab 1.9249999523162842 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.440000057220459 0.3499999940395355
+follow ab 1.940000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.4549999237060547 0.3499999940395355
+follow ab 1.9550000429153442 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.4700000286102295 0.3499999940395355
+follow ab 1.9700000286102295 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.484999895095825 0.3499999940395355
+follow ab 1.9850000143051147 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.5 0.3499999940395355
+follow ab 2 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.515000104904175 0.39711612462997437
+follow ab 2.015000104904175 0.39711612462997437
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.5299999713897705 0.4441857933998108
+follow ab 2.0299999713897705 0.4441857933998108
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.5450000762939453 0.4911624789237976
+follow ab 2.0450000762939453 0.4911624789237976
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.559999942779541 0.5379998683929443
+follow ab 2.059999942779541 0.5379998683929443
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.575000047683716 0.5846517086029053
+follow ab 2.075000047683716 0.5846517086029053
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.5899999141693115 0.6310719847679138
+follow ab 2.0899999141693115 0.6310719847679138
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.6050000190734863 0.6772148609161377
+follow ab 2.1050000190734863 0.6772148609161377
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.619999885559082 0.7230348587036133
+follow ab 2.119999885559082 0.7230348587036133
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.634999990463257 0.7684866786003113
+follow ab 2.134999990463257 0.7684866786003113
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.6500000953674316 0.8135254979133606
+follow ab 2.1500000953674316 0.8135254979133606
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.6649999618530273 0.8581068515777588
+follow ab 2.1649999618530273 0.8581068515777588
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.680000066757202 0.9021868109703064
+follow ab 2.180000066757202 0.9021868109703064
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.694999933242798 0.9457218647003174
+follow ab 2.194999933242798 0.9457218647003174
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.7100000381469727 0.9886689186096191
+follow ab 2.2100000381469727 0.9886689186096191
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.7249999046325684 1.030985713005066
+follow ab 2.2249999046325684 1.030985713005066
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.740000009536743 1.072630524635315
+follow ab 2.240000009536743 1.072630524635315
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.755000114440918 1.1135621070861816
+follow ab 2.255000114440918 1.1135621070861816
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.7699999809265137 1.1537401676177979
+follow ab 2.2699999809265137 1.1537401676177979
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.7850000858306885 1.1931250095367432
+follow ab 2.2850000858306885 1.1931250095367432
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.799999952316284 1.2316778898239136
+follow ab 2.299999952316284 1.2316778898239136
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.815000057220459 1.2693605422973633
+follow ab 2.315000057220459 1.2693605422973633
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.8299999237060547 1.3061360120773315
+follow ab 2.3299999237060547 1.3061360120773315
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.8450000286102295 1.3419678211212158
+follow ab 2.3450000286102295 1.3419678211212158
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.859999895095825 1.376820683479309
+follow ab 2.359999895095825 1.376820683479309
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.875 1.4106601476669312
+follow ab 2.375 1.4106601476669312
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.890000104904175 1.4434529542922974
+follow ab 2.390000104904175 1.4434529542922974
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.9049999713897705 1.4751665592193604
+follow ab 2.4049999713897705 1.4751665592193604
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.9200000762939453 1.5057698488235474
+follow ab 2.4200000762939453 1.5057698488235474
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.934999942779541 1.5352325439453125
+follow ab 2.434999942779541 1.5352325439453125
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.950000047683716 1.5635254383087158
+follow ab 2.450000047683716 1.5635254383087158
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.9649999141693115 1.5906208753585815
+follow ab 2.4649999141693115 1.5906208753585815
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.9800000190734863 1.6164919137954712
+follow ab 2.4800000190734863 1.6164919137954712
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 3.994999885559082 1.641113042831421
+follow ab 2.494999885559082 1.641113042831421
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.010000228881836 1.6644600629806519
+follow ab 2.509999990463257 1.6644600629806519
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.025000095367432 1.6865097284317017
+follow ab 2.5250000953674316 1.6865097284317017
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.039999961853027 1.7072405815124512
+follow ab 2.5399999618530273 1.7072405815124512
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.054999828338623 1.7266318798065186
+follow ab 2.555000066757202 1.7266318798065186
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.070000171661377 1.7446647882461548
+follow ab 2.569999933242798 1.7446647882461548
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.085000038146973 1.7613211870193481
+follow ab 2.5850000381469727 1.7613211870193481
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.099999904632568 1.7765847444534302
+follow ab 2.5999999046325684 1.7765847444534302
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.114999771118164 1.790440559387207
+follow ab 2.615000009536743 1.790440559387207
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.130000114440918 1.8028746843338013
+follow ab 2.630000114440918 1.8028746843338013
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.144999980926514 1.8138751983642578
+follow ab 2.6449999809265137 1.8138751983642578
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.159999847412109 1.8234308958053589
+follow ab 2.6600000858306885 1.8234308958053589
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.175000190734863 1.8315324783325195
+follow ab 2.674999952316284 1.8315324783325195
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.190000057220459 1.8381720781326294
+follow ab 2.690000057220459 1.8381720781326294
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.204999923706055 1.843342900276184
+follow ab 2.7049999237060547 1.843342900276184
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.21999979019165 1.847040057182312
+follow ab 2.7200000286102295 1.847040057182312
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.235000133514404 1.849259853363037
+follow ab 2.734999895095825 1.849259853363037
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.25 1.850000023841858
+follow ab 2.75 1.850000023841858
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.264999866485596 1.849259853363037
+follow ab 2.765000104904175 1.849259853363037
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.28000020980835 1.847040057182312
+follow ab 2.7799999713897705 1.847040057182312
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.295000076293945 1.843342900276184
+follow ab 2.7950000762939453 1.843342900276184
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.309999942779541 1.8381720781326294
+follow ab 2.809999942779541 1.8381720781326294
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.324999809265137 1.8315324783325195
+follow ab 2.825000047683716 1.8315324783325195
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.340000152587891 1.8234308958053589
+follow ab 2.8399999141693115 1.8234308958053589
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.355000019073486 1.8138751983642578
+follow ab 2.8550000190734863 1.8138751983642578
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.369999885559082 1.8028746843338013
+follow ab 2.869999885559082 1.8028746843338013
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.385000228881836 1.790440559387207
+follow ab 2.884999990463257 1.790440559387207
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.400000095367432 1.7765847444534302
+follow ab 2.9000000953674316 1.7765847444534302
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.414999961853027 1.7613211870193481
+follow ab 2.9149999618530273 1.7613211870193481
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.429999828338623 1.7446647882461548
+follow ab 2.930000066757202 1.7446647882461548
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.445000171661377 1.7266318798065186
+follow ab 2.944999933242798 1.7266318798065186
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.460000038146973 1.7072405815124512
+follow ab 2.9600000381469727 1.7072405815124512
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.474999904632568 1.6865097284317017
+follow ab 2.9749999046325684 1.6865097284317017
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.489999771118164 1.6644600629806519
+follow ab 2.990000009536743 1.6644600629806519
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.505000114440918 1.641113042831421
+follow ab 3.005000114440918 1.641113042831421
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.519999980926514 1.6164919137954712
+follow ab 3.0199999809265137 1.6164919137954712
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.534999847412109 1.5906208753585815
+follow ab 3.0350000858306885 1.5906208753585815
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.550000190734863 1.5635254383087158
+follow ab 3.049999952316284 1.5635254383087158
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.565000057220459 1.5352325439453125
+follow ab 3.065000057220459 1.5352325439453125
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.579999923706055 1.5057698488235474
+follow ab 3.0799999237060547 1.5057698488235474
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.59499979019165 1.4751665592193604
+follow ab 3.0950000286102295 1.4751665592193604
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.610000133514404 1.4434529542922974
+follow ab 3.109999895095825 1.4434529542922974
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.625 1.4106601476669312
+follow ab 3.125 1.4106601476669312
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.639999866485596 1.376820683479309
+follow ab 3.140000104904175 1.376820683479309
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.65500020980835 1.3419678211212158
+follow ab 3.1549999713897705 1.3419678211212158
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.670000076293945 1.3061360120773315
+follow ab 3.1700000762939453 1.3061360120773315
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.684999942779541 1.2693605422973633
+follow ab 3.184999942779541 1.2693605422973633
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.699999809265137 1.2316778898239136
+follow ab 3.200000047683716 1.2316778898239136
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.715000152587891 1.1931250095367432
+follow ab 3.2149999141693115 1.1931250095367432
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.730000019073486 1.1537401676177979
+follow ab 3.2300000190734863 1.1537401676177979
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.744999885559082 1.1135621070861816
+follow ab 3.244999885559082 1.1135621070861816
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.760000228881836 1.072630524635315
+follow ab 3.259999990463257 1.072630524635315
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.775000095367432 1.030985713005066
+follow ab 3.2750000953674316 1.030985713005066
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.789999961853027 0.9886689186096191
+follow ab 3.2899999618530273 0.9886689186096191
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.804999828338623 0.9457218647003174
+follow ab 3.305000066757202 0.9457218647003174
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.820000171661377 0.9021868109703064
+follow ab 3.319999933242798 0.9021868109703064
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.835000038146973 0.8581068515777588
+follow ab 3.3350000381469727 0.8581068515777588
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.849999904632568 0.8135254979133606
+follow ab 3.3499999046325684 0.8135254979133606
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.864999771118164 0.7684866786003113
+follow ab 3.365000009536743 0.7684866786003113
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.880000114440918 0.7230348587036133
+follow ab 3.380000114440918 0.7230348587036133
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.894999980926514 0.6772148609161377
+follow ab 3.3949999809265137 0.6772148609161377
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.909999847412109 0.6310719847679138
+follow ab 3.4100000858306885 0.6310719847679138
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.925000190734863 0.5846517086029053
+follow ab 3.424999952316284 0.5846517086029053
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.940000057220459 0.5379998683929443
+follow ab 3.440000057220459 0.5379998683929443
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.954999923706055 0.4911624789237976
+follow ab 3.4549999237060547 0.4911624789237976
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.96999979019165 0.4441857933998108
+follow ab 3.4700000286102295 0.4441857933998108
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 4.985000133514404 0.39711612462997437
+follow ab 3.484999895095825 0.39711612462997437
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5 0.3499999940395355
+follow ab 3.5 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.014999866485596 0.3499999940395355
+follow ab 3.515000104904175 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.03000020980835 0.3499999940395355
+follow ab 3.5299999713897705 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.045000076293945 0.3499999940395355
+follow ab 3.5450000762939453 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.059999942779541 0.3499999940395355
+follow ab 3.559999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.074999809265137 0.3499999940395355
+follow ab 3.575000047683716 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.090000152587891 0.3499999940395355
+follow ab 3.5899999141693115 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.105000019073486 0.3499999940395355
+follow ab 3.6050000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.119999885559082 0.3499999940395355
+follow ab 3.619999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.135000228881836 0.3499999940395355
+follow ab 3.634999990463257 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.150000095367432 0.3499999940395355
+follow ab 3.6500000953674316 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.164999961853027 0.3499999940395355
+follow ab 3.6649999618530273 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.179999828338623 0.3499999940395355
+follow ab 3.680000066757202 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.195000171661377 0.3499999940395355
+follow ab 3.694999933242798 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.210000038146973 0.3499999940395355
+follow ab 3.7100000381469727 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.224999904632568 0.3499999940395355
+follow ab 3.7249999046325684 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.239999771118164 0.3499999940395355
+follow ab 3.740000009536743 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.255000114440918 0.3499999940395355
+follow ab 3.755000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.269999980926514 0.3499999940395355
+follow ab 3.7699999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.284999847412109 0.3499999940395355
+follow ab 3.7850000858306885 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.300000190734863 0.3499999940395355
+follow ab 3.799999952316284 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.315000057220459 0.3499999940395355
+follow ab 3.815000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.329999923706055 0.3499999940395355
+follow ab 3.8299999237060547 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.34499979019165 0.3499999940395355
+follow ab 3.8450000286102295 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.360000133514404 0.3499999940395355
+follow ab 3.859999895095825 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.375 0.3499999940395355
+follow ab 3.875 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.389999866485596 0.3499999940395355
+follow ab 3.890000104904175 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.40500020980835 0.3499999940395355
+follow ab 3.9049999713897705 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.420000076293945 0.3499999940395355
+follow ab 3.9200000762939453 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.434999942779541 0.3499999940395355
+follow ab 3.934999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.449999809265137 0.3499999940395355
+follow ab 3.950000047683716 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.465000152587891 0.3499999940395355
+follow ab 3.9649999141693115 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.480000019073486 0.3499999940395355
+follow ab 3.9800000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.494999885559082 0.3499999940395355
+follow ab 3.994999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.510000228881836 0.3499999940395355
+follow ab 4.010000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.525000095367432 0.3499999940395355
+follow ab 4.025000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.539999961853027 0.3499999940395355
+follow ab 4.039999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.554999828338623 0.3499999940395355
+follow ab 4.054999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.570000171661377 0.3499999940395355
+follow ab 4.070000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.585000038146973 0.3499999940395355
+follow ab 4.085000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.599999904632568 0.3499999940395355
+follow ab 4.099999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.614999771118164 0.3499999940395355
+follow ab 4.114999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.630000114440918 0.3499999940395355
+follow ab 4.130000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.644999980926514 0.3499999940395355
+follow ab 4.144999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.659999847412109 0.3499999940395355
+follow ab 4.159999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.675000190734863 0.3499999940395355
+follow ab 4.175000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.690000057220459 0.3499999940395355
+follow ab 4.190000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.704999923706055 0.3499999940395355
+follow ab 4.204999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.71999979019165 0.3499999940395355
+follow ab 4.21999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.735000133514404 0.3499999940395355
+follow ab 4.235000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.75 0.3499999940395355
+follow ab 4.25 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.764999866485596 0.3499999940395355
+follow ab 4.264999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.78000020980835 0.3499999940395355
+follow ab 4.28000020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.795000076293945 0.3499999940395355
+follow ab 4.295000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.809999942779541 0.3499999940395355
+follow ab 4.309999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.824999809265137 0.3499999940395355
+follow ab 4.324999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.840000152587891 0.3499999940395355
+follow ab 4.340000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.855000019073486 0.3499999940395355
+follow ab 4.355000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.869999885559082 0.3499999940395355
+follow ab 4.369999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.885000228881836 0.3499999940395355
+follow ab 4.385000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.900000095367432 0.3499999940395355
+follow ab 4.400000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.914999961853027 0.3499999940395355
+follow ab 4.414999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.929999828338623 0.3499999940395355
+follow ab 4.429999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.945000171661377 0.3499999940395355
+follow ab 4.445000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.960000038146973 0.3499999940395355
+follow ab 4.460000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.974999904632568 0.3499999940395355
+follow ab 4.474999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5.989999771118164 0.3499999940395355
+follow ab 4.489999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.005000114440918 0.3499999940395355
+follow ab 4.505000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.019999980926514 0.3499999940395355
+follow ab 4.519999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.034999847412109 0.3499999940395355
+follow ab 4.534999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.050000190734863 0.3499999940395355
+follow ab 4.550000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.065000057220459 0.3499999940395355
+follow ab 4.565000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.079999923706055 0.3499999940395355
+follow ab 4.579999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.09499979019165 0.3499999940395355
+follow ab 4.59499979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.110000133514404 0.3499999940395355
+follow ab 4.610000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.125 0.3499999940395355
+follow ab 4.625 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.139999866485596 0.3499999940395355
+follow ab 4.639999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.15500020980835 0.3499999940395355
+follow ab 4.65500020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.170000076293945 0.3499999940395355
+follow ab 4.670000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.184999942779541 0.3499999940395355
+follow ab 4.684999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.199999809265137 0.3499999940395355
+follow ab 4.699999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.215000152587891 0.3499999940395355
+follow ab 4.715000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.230000019073486 0.3499999940395355
+follow ab 4.730000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.244999885559082 0.3499999940395355
+follow ab 4.744999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.260000228881836 0.3499999940395355
+follow ab 4.760000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.275000095367432 0.3499999940395355
+follow ab 4.775000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.289999961853027 0.3499999940395355
+follow ab 4.789999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.304999828338623 0.3499999940395355
+follow ab 4.804999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.320000171661377 0.3499999940395355
+follow ab 4.820000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.335000038146973 0.3499999940395355
+follow ab 4.835000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.349999904632568 0.3499999940395355
+follow ab 4.849999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.364999771118164 0.3499999940395355
+follow ab 4.864999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.380000114440918 0.3499999940395355
+follow ab 4.880000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.394999980926514 0.3499999940395355
+follow ab 4.894999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.409999847412109 0.3499999940395355
+follow ab 4.909999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.425000190734863 0.3499999940395355
+follow ab 4.925000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.440000057220459 0.3499999940395355
+follow ab 4.940000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.454999923706055 0.3499999940395355
+follow ab 4.954999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.46999979019165 0.3499999940395355
+follow ab 4.96999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.485000133514404 0.3499999940395355
+follow ab 4.985000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.5 0.3499999940395355
+follow ab 5 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.514999866485596 0.3499999940395355
+follow ab 5.014999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.53000020980835 0.3499999940395355
+follow ab 5.03000020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.545000076293945 0.3499999940395355
+follow ab 5.045000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.559999942779541 0.3499999940395355
+follow ab 5.059999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.574999809265137 0.3499999940395355
+follow ab 5.074999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.590000152587891 0.3499999940395355
+follow ab 5.090000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.605000019073486 0.3499999940395355
+follow ab 5.105000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.619999885559082 0.3499999940395355
+follow ab 5.119999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.635000228881836 0.3499999940395355
+follow ab 5.135000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.650000095367432 0.3499999940395355
+follow ab 5.150000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.664999961853027 0.3499999940395355
+follow ab 5.164999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.679999828338623 0.3499999940395355
+follow ab 5.179999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.695000171661377 0.3499999940395355
+follow ab 5.195000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.710000038146973 0.3499999940395355
+follow ab 5.210000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.724999904632568 0.3499999940395355
+follow ab 5.224999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.739999771118164 0.3499999940395355
+follow ab 5.239999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.755000114440918 0.3499999940395355
+follow ab 5.255000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.769999980926514 0.3499999940395355
+follow ab 5.269999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.784999847412109 0.3499999940395355
+follow ab 5.284999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.800000190734863 0.3499999940395355
+follow ab 5.300000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.815000057220459 0.3499999940395355
+follow ab 5.315000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.829999923706055 0.3499999940395355
+follow ab 5.329999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.84499979019165 0.3499999940395355
+follow ab 5.34499979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.860000133514404 0.3499999940395355
+follow ab 5.360000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.875 0.3499999940395355
+follow ab 5.375 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.889999866485596 0.3499999940395355
+follow ab 5.389999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.90500020980835 0.3499999940395355
+follow ab 5.40500020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.920000076293945 0.3499999940395355
+follow ab 5.420000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.934999942779541 0.3499999940395355
+follow ab 5.434999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.949999809265137 0.3499999940395355
+follow ab 5.449999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.965000152587891 0.3499999940395355
+follow ab 5.465000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.980000019073486 0.3499999940395355
+follow ab 5.480000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 6.994999885559082 0.3499999940395355
+follow ab 5.494999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.010000228881836 0.3499999940395355
+follow ab 5.510000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.025000095367432 0.3499999940395355
+follow ab 5.525000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.039999961853027 0.3499999940395355
+follow ab 5.539999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.054999828338623 0.3499999940395355
+follow ab 5.554999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.070000171661377 0.3499999940395355
+follow ab 5.570000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.085000038146973 0.3499999940395355
+follow ab 5.585000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.099999904632568 0.3499999940395355
+follow ab 5.599999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.114999771118164 0.3499999940395355
+follow ab 5.614999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.130000114440918 0.3499999940395355
+follow ab 5.630000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.144999980926514 0.3499999940395355
+follow ab 5.644999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.159999847412109 0.3499999940395355
+follow ab 5.659999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.175000190734863 0.3499999940395355
+follow ab 5.675000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.190000057220459 0.3499999940395355
+follow ab 5.690000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.204999923706055 0.3499999940395355
+follow ab 5.704999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.21999979019165 0.3499999940395355
+follow ab 5.71999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.235000133514404 0.3499999940395355
+follow ab 5.735000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.25 0.3499999940395355
+follow ab 5.75 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.264999866485596 0.3499999940395355
+follow ab 5.764999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.28000020980835 0.3499999940395355
+follow ab 5.78000020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.295000076293945 0.3499999940395355
+follow ab 5.795000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.309999942779541 0.3499999940395355
+follow ab 5.809999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.324999809265137 0.3499999940395355
+follow ab 5.824999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.340000152587891 0.3499999940395355
+follow ab 5.840000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.355000019073486 0.3499999940395355
+follow ab 5.855000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.369999885559082 0.3499999940395355
+follow ab 5.869999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.385000228881836 0.3499999940395355
+follow ab 5.885000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.400000095367432 0.3499999940395355
+follow ab 5.900000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.414999961853027 0.3499999940395355
+follow ab 5.914999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.429999828338623 0.3499999940395355
+follow ab 5.929999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.445000171661377 0.3499999940395355
+follow ab 5.945000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.460000038146973 0.3499999940395355
+follow ab 5.960000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.474999904632568 0.3499999940395355
+follow ab 5.974999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.489999771118164 0.3499999940395355
+follow ab 5.989999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.505000114440918 0.3499999940395355
+follow ab 6.005000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.519999980926514 0.3499999940395355
+follow ab 6.019999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.534999847412109 0.3499999940395355
+follow ab 6.034999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.550000190734863 0.3499999940395355
+follow ab 6.050000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.565000057220459 0.3499999940395355
+follow ab 6.065000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.579999923706055 0.3499999940395355
+follow ab 6.079999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.59499979019165 0.3499999940395355
+follow ab 6.09499979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.610000133514404 0.3499999940395355
+follow ab 6.110000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.625 0.3499999940395355
+follow ab 6.125 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.639999866485596 0.3499999940395355
+follow ab 6.139999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.65500020980835 0.3499999940395355
+follow ab 6.15500020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.670000076293945 0.3499999940395355
+follow ab 6.170000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.684999942779541 0.3499999940395355
+follow ab 6.184999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.699999809265137 0.3499999940395355
+follow ab 6.199999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.715000152587891 0.3499999940395355
+follow ab 6.215000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.730000019073486 0.3499999940395355
+follow ab 6.230000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.744999885559082 0.3499999940395355
+follow ab 6.244999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.760000228881836 0.3499999940395355
+follow ab 6.260000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.775000095367432 0.3499999940395355
+follow ab 6.275000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.789999961853027 0.3499999940395355
+follow ab 6.289999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.804999828338623 0.3499999940395355
+follow ab 6.304999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.820000171661377 0.3499999940395355
+follow ab 6.320000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.835000038146973 0.3499999940395355
+follow ab 6.335000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.849999904632568 0.3499999940395355
+follow ab 6.349999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.864999771118164 0.3499999940395355
+follow ab 6.364999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.880000114440918 0.3499999940395355
+follow ab 6.380000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.894999980926514 0.3499999940395355
+follow ab 6.394999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.909999847412109 0.3499999940395355
+follow ab 6.409999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.925000190734863 0.3499999940395355
+follow ab 6.425000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.940000057220459 0.3499999940395355
+follow ab 6.440000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.954999923706055 0.3499999940395355
+follow ab 6.454999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.96999979019165 0.3499999940395355
+follow ab 6.46999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.985000133514404 0.3499999940395355
+follow ab 6.485000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8 0.3499999940395355
+follow ab 6.5 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.015000343322754 0.3499999940395355
+follow ab 6.514999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.029999732971191 0.3499999940395355
+follow ab 6.53000020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.045000076293945 0.3499999940395355
+follow ab 6.545000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.0600004196167 0.3499999940395355
+follow ab 6.559999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.074999809265137 0.3499999940395355
+follow ab 6.574999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.09000015258789 0.3499999940395355
+follow ab 6.590000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.104999542236328 0.3499999940395355
+follow ab 6.605000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.119999885559082 0.3499999940395355
+follow ab 6.619999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.135000228881836 0.3499999940395355
+follow ab 6.635000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.149999618530273 0.3499999940395355
+follow ab 6.650000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.164999961853027 0.3499999940395355
+follow ab 6.664999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.180000305175781 0.3499999940395355
+follow ab 6.679999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.194999694824219 0.3499999940395355
+follow ab 6.695000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.210000038146973 0.3499999940395355
+follow ab 6.710000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.225000381469727 0.3499999940395355
+follow ab 6.724999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.239999771118164 0.3499999940395355
+follow ab 6.739999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.255000114440918 0.3499999940395355
+follow ab 6.755000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.270000457763672 0.3499999940395355
+follow ab 6.769999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.28499984741211 0.3499999940395355
+follow ab 6.784999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.300000190734863 0.3499999940395355
+follow ab 6.800000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.3149995803833 0.3499999940395355
+follow ab 6.815000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.329999923706055 0.3499999940395355
+follow ab 6.829999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.345000267028809 0.3499999940395355
+follow ab 6.84499979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.359999656677246 0.3499999940395355
+follow ab 6.860000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.375 0.3499999940395355
+follow ab 6.875 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.390000343322754 0.3499999940395355
+follow ab 6.889999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.404999732971191 0.3499999940395355
+follow ab 6.90500020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.420000076293945 0.3499999940395355
+follow ab 6.920000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.4350004196167 0.3499999940395355
+follow ab 6.934999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.449999809265137 0.3499999940395355
+follow ab 6.949999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.46500015258789 0.3499999940395355
+follow ab 6.965000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.479999542236328 0.3499999940395355
+follow ab 6.980000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.494999885559082 0.3499999940395355
+follow ab 6.994999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.510000228881836 0.3499999940395355
+follow ab 7.010000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.524999618530273 0.3499999940395355
+follow ab 7.025000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.539999961853027 0.3499999940395355
+follow ab 7.039999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.555000305175781 0.3499999940395355
+follow ab 7.054999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.569999694824219 0.3499999940395355
+follow ab 7.070000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.585000038146973 0.3499999940395355
+follow ab 7.085000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.600000381469727 0.3499999940395355
+follow ab 7.099999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.614999771118164 0.3499999940395355
+follow ab 7.114999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.630000114440918 0.3499999940395355
+follow ab 7.130000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.645000457763672 0.3499999940395355
+follow ab 7.144999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.65999984741211 0.3499999940395355
+follow ab 7.159999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.675000190734863 0.3499999940395355
+follow ab 7.175000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.6899995803833 0.3499999940395355
+follow ab 7.190000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.704999923706055 0.3499999940395355
+follow ab 7.204999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.720000267028809 0.3499999940395355
+follow ab 7.21999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.734999656677246 0.3499999940395355
+follow ab 7.235000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.75 0.3499999940395355
+follow ab 7.25 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.765000343322754 0.3499999940395355
+follow ab 7.264999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.779999732971191 0.3499999940395355
+follow ab 7.28000020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.795000076293945 0.3499999940395355
+follow ab 7.295000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.8100004196167 0.3499999940395355
+follow ab 7.309999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.824999809265137 0.3499999940395355
+follow ab 7.324999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.84000015258789 0.3499999940395355
+follow ab 7.340000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.854999542236328 0.3499999940395355
+follow ab 7.355000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.869999885559082 0.3499999940395355
+follow ab 7.369999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.885000228881836 0.3499999940395355
+follow ab 7.385000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.899999618530273 0.3499999940395355
+follow ab 7.400000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.914999961853027 0.3499999940395355
+follow ab 7.414999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.930000305175781 0.3499999940395355
+follow ab 7.429999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.944999694824219 0.3499999940395355
+follow ab 7.445000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.960000038146973 0.3499999940395355
+follow ab 7.460000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.975000381469727 0.3499999940395355
+follow ab 7.474999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 8.989999771118164 0.3499999940395355
+follow ab 7.489999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.005000114440918 0.3499999940395355
+follow ab 7.505000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.020000457763672 0.3499999940395355
+follow ab 7.519999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.03499984741211 0.3499999940395355
+follow ab 7.534999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.050000190734863 0.3499999940395355
+follow ab 7.550000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.0649995803833 0.3499999940395355
+follow ab 7.565000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.079999923706055 0.3499999940395355
+follow ab 7.579999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.095000267028809 0.3499999940395355
+follow ab 7.59499979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.109999656677246 0.3499999940395355
+follow ab 7.610000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.125 0.3499999940395355
+follow ab 7.625 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.140000343322754 0.3499999940395355
+follow ab 7.639999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.154999732971191 0.3499999940395355
+follow ab 7.65500020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.170000076293945 0.3499999940395355
+follow ab 7.670000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.1850004196167 0.3499999940395355
+follow ab 7.684999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.199999809265137 0.3499999940395355
+follow ab 7.699999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.21500015258789 0.3499999940395355
+follow ab 7.715000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.229999542236328 0.3499999940395355
+follow ab 7.730000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.244999885559082 0.3499999940395355
+follow ab 7.744999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.260000228881836 0.3499999940395355
+follow ab 7.760000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.274999618530273 0.3499999940395355
+follow ab 7.775000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.289999961853027 0.3499999940395355
+follow ab 7.789999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.305000305175781 0.3499999940395355
+follow ab 7.804999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.319999694824219 0.3499999940395355
+follow ab 7.820000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.335000038146973 0.3499999940395355
+follow ab 7.835000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.350000381469727 0.3499999940395355
+follow ab 7.849999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.364999771118164 0.3499999940395355
+follow ab 7.864999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.380000114440918 0.3499999940395355
+follow ab 7.880000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.395000457763672 0.3499999940395355
+follow ab 7.894999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.40999984741211 0.3499999940395355
+follow ab 7.909999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.425000190734863 0.3499999940395355
+follow ab 7.925000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.4399995803833 0.3499999940395355
+follow ab 7.940000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.454999923706055 0.3499999940395355
+follow ab 7.954999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.470000267028809 0.3499999940395355
+follow ab 7.96999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 9.484999656677246 0.3499999940395355
+follow ab 7.985000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+place crate3 8 1
+follow af 9.5 0.3499999940395355
+follow ab 8 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.484999656677246 0.3499999940395355
+follow ab 7.985000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.470000267028809 0.3499999940395355
+follow ab 7.96999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.454999923706055 0.3499999940395355
+follow ab 7.954999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.4399995803833 0.3499999940395355
+follow ab 7.940000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.425000190734863 0.3499999940395355
+follow ab 7.925000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.40999984741211 0.3499999940395355
+follow ab 7.909999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.395000457763672 0.3499999940395355
+follow ab 7.894999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.380000114440918 0.3499999940395355
+follow ab 7.880000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.364999771118164 0.3499999940395355
+follow ab 7.864999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.350000381469727 0.3499999940395355
+follow ab 7.849999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.335000038146973 0.3499999940395355
+follow ab 7.835000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.319999694824219 0.3499999940395355
+follow ab 7.820000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.305000305175781 0.3499999940395355
+follow ab 7.804999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.289999961853027 0.3499999940395355
+follow ab 7.789999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.274999618530273 0.3499999940395355
+follow ab 7.775000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.260000228881836 0.3499999940395355
+follow ab 7.760000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.244999885559082 0.3499999940395355
+follow ab 7.744999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.229999542236328 0.3499999940395355
+follow ab 7.730000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.21500015258789 0.3499999940395355
+follow ab 7.715000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.199999809265137 0.3499999940395355
+follow ab 7.699999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.1850004196167 0.3499999940395355
+follow ab 7.684999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.170000076293945 0.3499999940395355
+follow ab 7.670000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.154999732971191 0.3499999940395355
+follow ab 7.65500020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.140000343322754 0.3499999940395355
+follow ab 7.639999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.125 0.3499999940395355
+follow ab 7.625 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.109999656677246 0.3499999940395355
+follow ab 7.610000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.095000267028809 0.3499999940395355
+follow ab 7.59499979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.079999923706055 0.3499999940395355
+follow ab 7.579999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.0649995803833 0.3499999940395355
+follow ab 7.565000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.050000190734863 0.3499999940395355
+follow ab 7.550000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.03499984741211 0.3499999940395355
+follow ab 7.534999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.020000457763672 0.3499999940395355
+follow ab 7.519999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 9.005000114440918 0.3499999940395355
+follow ab 7.505000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.989999771118164 0.3499999940395355
+follow ab 7.489999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.975000381469727 0.3499999940395355
+follow ab 7.474999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.960000038146973 0.3499999940395355
+follow ab 7.460000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.944999694824219 0.3499999940395355
+follow ab 7.445000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.930000305175781 0.3499999940395355
+follow ab 7.429999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.914999961853027 0.3499999940395355
+follow ab 7.414999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.899999618530273 0.3499999940395355
+follow ab 7.400000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.885000228881836 0.3499999940395355
+follow ab 7.385000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.869999885559082 0.3499999940395355
+follow ab 7.369999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.854999542236328 0.3499999940395355
+follow ab 7.355000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.84000015258789 0.3499999940395355
+follow ab 7.340000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.824999809265137 0.3499999940395355
+follow ab 7.324999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.8100004196167 0.3499999940395355
+follow ab 7.309999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.795000076293945 0.3499999940395355
+follow ab 7.295000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.779999732971191 0.3499999940395355
+follow ab 7.28000020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.765000343322754 0.3499999940395355
+follow ab 7.264999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.75 0.3499999940395355
+follow ab 7.25 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.734999656677246 0.3499999940395355
+follow ab 7.235000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.720000267028809 0.3499999940395355
+follow ab 7.21999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.704999923706055 0.3499999940395355
+follow ab 7.204999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.6899995803833 0.3499999940395355
+follow ab 7.190000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.675000190734863 0.3499999940395355
+follow ab 7.175000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.65999984741211 0.3499999940395355
+follow ab 7.159999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.645000457763672 0.3499999940395355
+follow ab 7.144999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.630000114440918 0.3499999940395355
+follow ab 7.130000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.614999771118164 0.3499999940395355
+follow ab 7.114999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.600000381469727 0.3499999940395355
+follow ab 7.099999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.585000038146973 0.3499999940395355
+follow ab 7.085000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.569999694824219 0.3499999940395355
+follow ab 7.070000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.555000305175781 0.3499999940395355
+follow ab 7.054999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.539999961853027 0.3499999940395355
+follow ab 7.039999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.524999618530273 0.3499999940395355
+follow ab 7.025000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.510000228881836 0.3499999940395355
+follow ab 7.010000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.494999885559082 0.3499999940395355
+follow ab 6.994999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.479999542236328 0.3499999940395355
+follow ab 6.980000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.46500015258789 0.3499999940395355
+follow ab 6.965000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.449999809265137 0.3499999940395355
+follow ab 6.949999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.4350004196167 0.3499999940395355
+follow ab 6.934999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.420000076293945 0.3499999940395355
+follow ab 6.920000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.404999732971191 0.3499999940395355
+follow ab 6.90500020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.390000343322754 0.3499999940395355
+follow ab 6.889999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.375 0.3499999940395355
+follow ab 6.875 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.359999656677246 0.3499999940395355
+follow ab 6.860000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.345000267028809 0.3499999940395355
+follow ab 6.84499979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.329999923706055 0.3499999940395355
+follow ab 6.829999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.3149995803833 0.3499999940395355
+follow ab 6.815000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.300000190734863 0.3499999940395355
+follow ab 6.800000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.28499984741211 0.3499999940395355
+follow ab 6.784999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.270000457763672 0.3499999940395355
+follow ab 6.769999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.255000114440918 0.3499999940395355
+follow ab 6.755000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.239999771118164 0.3499999940395355
+follow ab 6.739999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.225000381469727 0.3499999940395355
+follow ab 6.724999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.210000038146973 0.3499999940395355
+follow ab 6.710000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.194999694824219 0.3499999940395355
+follow ab 6.695000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.180000305175781 0.3499999940395355
+follow ab 6.679999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.164999961853027 0.3499999940395355
+follow ab 6.664999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.149999618530273 0.3499999940395355
+follow ab 6.650000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.135000228881836 0.3499999940395355
+follow ab 6.635000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.119999885559082 0.3499999940395355
+follow ab 6.619999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.104999542236328 0.3499999940395355
+follow ab 6.605000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.09000015258789 0.3499999940395355
+follow ab 6.590000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.074999809265137 0.3499999940395355
+follow ab 6.574999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.0600004196167 0.3499999940395355
+follow ab 6.559999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.045000076293945 0.3499999940395355
+follow ab 6.545000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.029999732971191 0.3499999940395355
+follow ab 6.53000020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8.015000343322754 0.3499999940395355
+follow ab 6.514999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 8 0.3499999940395355
+follow ab 6.5 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.985000133514404 0.3499999940395355
+follow ab 6.485000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.96999979019165 0.3499999940395355
+follow ab 6.46999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.954999923706055 0.3499999940395355
+follow ab 6.454999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.940000057220459 0.3499999940395355
+follow ab 6.440000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.925000190734863 0.3499999940395355
+follow ab 6.425000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.909999847412109 0.3499999940395355
+follow ab 6.409999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.894999980926514 0.3499999940395355
+follow ab 6.394999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.880000114440918 0.3499999940395355
+follow ab 6.380000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.864999771118164 0.3499999940395355
+follow ab 6.364999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.849999904632568 0.3499999940395355
+follow ab 6.349999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.835000038146973 0.3499999940395355
+follow ab 6.335000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.820000171661377 0.3499999940395355
+follow ab 6.320000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.804999828338623 0.3499999940395355
+follow ab 6.304999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.789999961853027 0.3499999940395355
+follow ab 6.289999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.775000095367432 0.3499999940395355
+follow ab 6.275000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.760000228881836 0.3499999940395355
+follow ab 6.260000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.744999885559082 0.3499999940395355
+follow ab 6.244999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.730000019073486 0.3499999940395355
+follow ab 6.230000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.715000152587891 0.3499999940395355
+follow ab 6.215000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.699999809265137 0.3499999940395355
+follow ab 6.199999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.684999942779541 0.3499999940395355
+follow ab 6.184999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.670000076293945 0.3499999940395355
+follow ab 6.170000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.65500020980835 0.3499999940395355
+follow ab 6.15500020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.639999866485596 0.3499999940395355
+follow ab 6.139999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.625 0.3499999940395355
+follow ab 6.125 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.610000133514404 0.3499999940395355
+follow ab 6.110000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.59499979019165 0.3499999940395355
+follow ab 6.09499979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.579999923706055 0.3499999940395355
+follow ab 6.079999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.565000057220459 0.3499999940395355
+follow ab 6.065000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.550000190734863 0.3499999940395355
+follow ab 6.050000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.534999847412109 0.3499999940395355
+follow ab 6.034999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.519999980926514 0.3499999940395355
+follow ab 6.019999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.505000114440918 0.3499999940395355
+follow ab 6.005000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.489999771118164 0.3499999940395355
+follow ab 5.989999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.474999904632568 0.3499999940395355
+follow ab 5.974999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.460000038146973 0.3499999940395355
+follow ab 5.960000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.445000171661377 0.3499999940395355
+follow ab 5.945000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.429999828338623 0.3499999940395355
+follow ab 5.929999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.414999961853027 0.3499999940395355
+follow ab 5.914999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.400000095367432 0.3499999940395355
+follow ab 5.900000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.385000228881836 0.3499999940395355
+follow ab 5.885000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.369999885559082 0.3499999940395355
+follow ab 5.869999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.355000019073486 0.3499999940395355
+follow ab 5.855000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.340000152587891 0.3499999940395355
+follow ab 5.840000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.324999809265137 0.3499999940395355
+follow ab 5.824999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.309999942779541 0.3499999940395355
+follow ab 5.809999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.295000076293945 0.3499999940395355
+follow ab 5.795000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.28000020980835 0.3499999940395355
+follow ab 5.78000020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 7.264999866485596 0.3499999940395355
+follow ab 5.764999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.25 0.3499999940395355
+follow ab 5.75 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.235000133514404 0.3499999940395355
+follow ab 5.735000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.21999979019165 0.3499999940395355
+follow ab 5.71999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.204999923706055 0.3499999940395355
+follow ab 5.704999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.190000057220459 0.3499999940395355
+follow ab 5.690000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.175000190734863 0.3499999940395355
+follow ab 5.675000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.159999847412109 0.3499999940395355
+follow ab 5.659999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.144999980926514 0.3499999940395355
+follow ab 5.644999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.130000114440918 0.3499999940395355
+follow ab 5.630000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.114999771118164 0.3499999940395355
+follow ab 5.614999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.099999904632568 0.3499999940395355
+follow ab 5.599999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.085000038146973 0.3499999940395355
+follow ab 5.585000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.070000171661377 0.3499999940395355
+follow ab 5.570000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.054999828338623 0.3499999940395355
+follow ab 5.554999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.039999961853027 0.3499999940395355
+follow ab 5.539999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.025000095367432 0.3499999940395355
+follow ab 5.525000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 7.010000228881836 0.3499999940395355
+follow ab 5.510000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.994999885559082 0.3499999940395355
+follow ab 5.494999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.980000019073486 0.3499999940395355
+follow ab 5.480000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.965000152587891 0.3499999940395355
+follow ab 5.465000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.949999809265137 0.3499999940395355
+follow ab 5.449999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.934999942779541 0.3499999940395355
+follow ab 5.434999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.920000076293945 0.3499999940395355
+follow ab 5.420000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.90500020980835 0.3499999940395355
+follow ab 5.40500020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.889999866485596 0.3499999940395355
+follow ab 5.389999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.875 0.3499999940395355
+follow ab 5.375 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.860000133514404 0.3499999940395355
+follow ab 5.360000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.84499979019165 0.3499999940395355
+follow ab 5.34499979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.829999923706055 0.3499999940395355
+follow ab 5.329999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.815000057220459 0.3499999940395355
+follow ab 5.315000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.800000190734863 0.3499999940395355
+follow ab 5.300000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.784999847412109 0.3499999940395355
+follow ab 5.284999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.769999980926514 0.3499999940395355
+follow ab 5.269999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.755000114440918 0.3499999940395355
+follow ab 5.255000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.739999771118164 0.3499999940395355
+follow ab 5.239999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.724999904632568 0.3499999940395355
+follow ab 5.224999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.710000038146973 0.3499999940395355
+follow ab 5.210000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.695000171661377 0.3499999940395355
+follow ab 5.195000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.679999828338623 0.3499999940395355
+follow ab 5.179999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.664999961853027 0.3499999940395355
+follow ab 5.164999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.650000095367432 0.3499999940395355
+follow ab 5.150000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.635000228881836 0.3499999940395355
+follow ab 5.135000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.619999885559082 0.3499999940395355
+follow ab 5.119999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.605000019073486 0.3499999940395355
+follow ab 5.105000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.590000152587891 0.3499999940395355
+follow ab 5.090000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.574999809265137 0.3499999940395355
+follow ab 5.074999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.559999942779541 0.3499999940395355
+follow ab 5.059999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.545000076293945 0.3499999940395355
+follow ab 5.045000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.53000020980835 0.3499999940395355
+follow ab 5.03000020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.514999866485596 0.3499999940395355
+follow ab 5.014999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.5 0.3499999940395355
+follow ab 5 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.485000133514404 0.3499999940395355
+follow ab 4.985000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.46999979019165 0.3499999940395355
+follow ab 4.96999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.454999923706055 0.3499999940395355
+follow ab 4.954999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.440000057220459 0.3499999940395355
+follow ab 4.940000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.425000190734863 0.3499999940395355
+follow ab 4.925000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.409999847412109 0.3499999940395355
+follow ab 4.909999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.394999980926514 0.3499999940395355
+follow ab 4.894999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.380000114440918 0.3499999940395355
+follow ab 4.880000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.364999771118164 0.3499999940395355
+follow ab 4.864999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.349999904632568 0.3499999940395355
+follow ab 4.849999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.335000038146973 0.3499999940395355
+follow ab 4.835000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.320000171661377 0.3499999940395355
+follow ab 4.820000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.304999828338623 0.3499999940395355
+follow ab 4.804999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.289999961853027 0.3499999940395355
+follow ab 4.789999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.275000095367432 0.3499999940395355
+follow ab 4.775000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.260000228881836 0.3499999940395355
+follow ab 4.760000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.244999885559082 0.3499999940395355
+follow ab 4.744999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.230000019073486 0.3499999940395355
+follow ab 4.730000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.215000152587891 0.3499999940395355
+follow ab 4.715000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.199999809265137 0.3499999940395355
+follow ab 4.699999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.184999942779541 0.3499999940395355
+follow ab 4.684999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.170000076293945 0.3499999940395355
+follow ab 4.670000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.15500020980835 0.3499999940395355
+follow ab 4.65500020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.139999866485596 0.3499999940395355
+follow ab 4.639999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.125 0.3499999940395355
+follow ab 4.625 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.110000133514404 0.3499999940395355
+follow ab 4.610000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.09499979019165 0.3499999940395355
+follow ab 4.59499979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.079999923706055 0.3499999940395355
+follow ab 4.579999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.065000057220459 0.3499999940395355
+follow ab 4.565000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.050000190734863 0.3499999940395355
+follow ab 4.550000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.034999847412109 0.3499999940395355
+follow ab 4.534999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.019999980926514 0.3499999940395355
+follow ab 4.519999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 6.005000114440918 0.3499999940395355
+follow ab 4.505000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.989999771118164 0.3499999940395355
+follow ab 4.489999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.974999904632568 0.3499999940395355
+follow ab 4.474999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.960000038146973 0.3499999940395355
+follow ab 4.460000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.945000171661377 0.3499999940395355
+follow ab 4.445000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.929999828338623 0.3499999940395355
+follow ab 4.429999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.914999961853027 0.3499999940395355
+follow ab 4.414999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.900000095367432 0.3499999940395355
+follow ab 4.400000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.885000228881836 0.3499999940395355
+follow ab 4.385000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.869999885559082 0.3499999940395355
+follow ab 4.369999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.855000019073486 0.3499999940395355
+follow ab 4.355000019073486 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.840000152587891 0.3499999940395355
+follow ab 4.340000152587891 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.824999809265137 0.3499999940395355
+follow ab 4.324999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.809999942779541 0.3499999940395355
+follow ab 4.309999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.795000076293945 0.3499999940395355
+follow ab 4.295000076293945 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.78000020980835 0.3499999940395355
+follow ab 4.28000020980835 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.764999866485596 0.3499999940395355
+follow ab 4.264999866485596 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.75 0.3499999940395355
+follow ab 4.25 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.735000133514404 0.3499999940395355
+follow ab 4.235000133514404 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.71999979019165 0.3499999940395355
+follow ab 4.21999979019165 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.704999923706055 0.3499999940395355
+follow ab 4.204999923706055 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.690000057220459 0.3499999940395355
+follow ab 4.190000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.675000190734863 0.3499999940395355
+follow ab 4.175000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.659999847412109 0.3499999940395355
+follow ab 4.159999847412109 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.644999980926514 0.3499999940395355
+follow ab 4.144999980926514 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.630000114440918 0.3499999940395355
+follow ab 4.130000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.614999771118164 0.3499999940395355
+follow ab 4.114999771118164 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.599999904632568 0.3499999940395355
+follow ab 4.099999904632568 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.585000038146973 0.3499999940395355
+follow ab 4.085000038146973 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.570000171661377 0.3499999940395355
+follow ab 4.070000171661377 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.554999828338623 0.3499999940395355
+follow ab 4.054999828338623 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.539999961853027 0.3499999940395355
+follow ab 4.039999961853027 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.525000095367432 0.3499999940395355
+follow ab 4.025000095367432 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.510000228881836 0.3499999940395355
+follow ab 4.010000228881836 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.494999885559082 0.3499999940395355
+follow ab 3.994999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.480000019073486 0.3499999940395355
+follow ab 3.9800000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.465000152587891 0.3499999940395355
+follow ab 3.9649999141693115 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.449999809265137 0.3499999940395355
+follow ab 3.950000047683716 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.434999942779541 0.3499999940395355
+follow ab 3.934999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.420000076293945 0.3499999940395355
+follow ab 3.9200000762939453 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.40500020980835 0.3499999940395355
+follow ab 3.9049999713897705 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.389999866485596 0.3499999940395355
+follow ab 3.890000104904175 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.375 0.3499999940395355
+follow ab 3.875 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.360000133514404 0.3499999940395355
+follow ab 3.859999895095825 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.34499979019165 0.3499999940395355
+follow ab 3.8450000286102295 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.329999923706055 0.3499999940395355
+follow ab 3.8299999237060547 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.315000057220459 0.3499999940395355
+follow ab 3.815000057220459 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.300000190734863 0.3499999940395355
+follow ab 3.799999952316284 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.284999847412109 0.3499999940395355
+follow ab 3.7850000858306885 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.269999980926514 0.3499999940395355
+follow ab 3.7699999809265137 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.255000114440918 0.3499999940395355
+follow ab 3.755000114440918 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.239999771118164 0.3499999940395355
+follow ab 3.740000009536743 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.224999904632568 0.3499999940395355
+follow ab 3.7249999046325684 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.210000038146973 0.3499999940395355
+follow ab 3.7100000381469727 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.195000171661377 0.3499999940395355
+follow ab 3.694999933242798 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.179999828338623 0.3499999940395355
+follow ab 3.680000066757202 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.164999961853027 0.3499999940395355
+follow ab 3.6649999618530273 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.150000095367432 0.3499999940395355
+follow ab 3.6500000953674316 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.135000228881836 0.3499999940395355
+follow ab 3.634999990463257 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.119999885559082 0.3499999940395355
+follow ab 3.619999885559082 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.105000019073486 0.3499999940395355
+follow ab 3.6050000190734863 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.090000152587891 0.3499999940395355
+follow ab 3.5899999141693115 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.074999809265137 0.3499999940395355
+follow ab 3.575000047683716 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.059999942779541 0.3499999940395355
+follow ab 3.559999942779541 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.045000076293945 0.3499999940395355
+follow ab 3.5450000762939453 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.03000020980835 0.3499999940395355
+follow ab 3.5299999713897705 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 850.0000000000001
+follow af 5.014999866485596 0.3499999940395355
+follow ab 3.515000104904175 0.3499999940395355
+step
+resetf crate0
+resetf crate1
+resetf crate2
+resetf crate3
+resetf lift
+force lift 0 1250
+follow af 5 0.3499999940395355
+follow ab 3.5 0.3499999940395355

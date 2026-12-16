@@ -1,12 +1,56 @@
 # AGENTS.md: XMoto.js
 
 HTML5 port of [XMoto](http://xmoto.tuxfamily.org/) that plays the original
-levels (XML). CoffeeScript, PixiJS 8 for rendering, Planck.js 1.5 (Box2D) for
-physics. The README covers usage, tests and deployment. This branch
-(`pixijs-planck`) is the version before Three.js.
+levels (XML). CoffeeScript, PixiJS 8 for rendering. The README covers usage,
+tests and deployment. This branch (`original-physics`) starts from
+`pixijs-planck` (the version before Three.js) and replaces the physics of the
+bike with a port of the original X-Moto physics.
 
 ## Workflow
 
 Never commit, push or deploy on your own. Leave the changes in the working
 tree: the user reviews them and says, for each feature, when to commit, push
 or deploy.
+
+## Physics of the bike
+
+- `src/moto/bike_physics.coffee` is a port of `PlayerLocalBiker`
+  (src/xmscene/BikePlayer.cpp of github.com/xmoto/xmoto), with the values of
+  `bin/Physics/original.xml` (`Constants.physics`). `src/moto/ode.coffee` is
+  the part of ODE (the version vendored by X-Moto) that it needs, and
+  `src/moto/collision_system.coffee` is X-Moto's `CollisionSystem`.
+- They reproduce the original to the last bit (32-bit floats with
+  `Math.fround` where X-Moto uses `float`, ODE's row order and random
+  shuffle). `yarn test:physics` compares them, step by step, with the
+  original code compiled in C++ (`test/physics/reference_simulator`). Run it
+  after any change in these 3 files.
+- Only the wheels touch the level (lines, solid on their left side: blocks are
+  clockwise). The rider doesn't push the bike: he is pulled by springs and
+  his head kills him. The world runs at 60% of the real time.
+- Planck.js only holds the static level now (debug drawing). The bike isn't
+  in it.
+- Replays: key steps are `BikePhysics.snapshot()`. Replays made with the
+  older physics are ignored.
+
+## Levels: scripts and features
+
+- `src/scripting/game_scene.coffee` is the port of the rules of X-Moto's
+  `Scene` (Scene.cpp): each step of 1/100s runs the game clock (with the
+  penalties), the zones and entities touched by the player, the script timers,
+  `Tick()`, the blocks/entities moved by the script, then the physics, then the
+  events of the step (deaths before wins: `execute_events`). Most `Game.*`
+  functions create such an event, like in X-Moto.
+- `src/lua/` is a Lua 5.1 interpreter (X-Moto opens base, math and table only).
+  `yarn test:lua` compares it with the real Lua 5.1 on snippets and on the 748
+  level scripts. `src/scripting/lua_game_api.coffee` is X-Moto's `LuaLibGame`.
+- Top-level names are shared by all the files (one scope): never assign a local
+  variable with the name of a top-level one of another file (ex. `F`, the
+  `Math.fround` alias). `src/chipmunk/` uses `F32`.
+- `src/chipmunk/` is the Chipmunk engine of X-Moto (physics blocks,
+  `src/level_elements/physics_blocks.coffee`), `yarn test:chipmunk` compares it
+  with the C version. `src/level_elements/particle_sources.coffee`: smoke,
+  fire, sparkles, stars and debris.
+- Ghosts don't run the script: what the script does to the bike of the player
+  (gravity, teleport, forces) is recorded in the replay (`bike_events`).
+- `node test/check_levels.js --scripted --steps=3000` runs every scripted level
+  for 30s and lists the script errors (`test/script_errors.txt`).

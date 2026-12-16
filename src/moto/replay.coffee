@@ -16,34 +16,38 @@ class Replay
       right_down:    []
       right_up:      []
       space_pressed: []
-    @key_steps = {}
+    @key_steps   = {}
+    @bike_events = [] # [step, type, args]: changes of the bike by the level (gravity...)
 
   clone: ->
     new_replay = new Replay(@level)
-    new_replay.success = @success
-    new_replay.steps   = @steps
+    new_replay.success     = @success
+    new_replay.steps       = @steps
+    new_replay.time        = @time
+    new_replay.bike_events = @bike_events.map((event) -> [event[0], event[1], event[2].slice(), event[3]])
 
     # Copy inputs
     for key in [ 'up_down', 'up_up', 'down_down', 'down_up', 'left_down',
                  'left_up', 'right_down', 'right_up', 'space_pressed' ]
       new_replay.inputs[key] = @inputs[key].slice() # copy array
 
-    # Copy key-steps
+    # Copy key-steps (snapshots of BikePhysics)
     for key, value of @key_steps
-      new_replay.key_steps[key] = {}
-      for part in ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle',
-                   'torso', 'upper_leg', 'lower_leg', 'upper_arm', 'lower_arm']
-        new_replay.key_steps[key][part] =
-          position:
-            x:              value[part].position.x
-            y:              value[part].position.y
-          angle:            value[part].angle
-          linear_velocity:
-            x:              value[part].linear_velocity.x
-            y:              value[part].linear_velocity.y
-          angular_velocity: value[part].angular_velocity
+      new_replay.key_steps[key] = value.slice()
 
     return new_replay
+
+  # The level changed the bike at this step (Game.SetGravity, SetPlayerPosition,
+  # AddForceToPlayer): the ghosts do the same
+  add_bike_event: (type, args, time) ->
+    @bike_events.push([@level.physics.steps, type, args, time])
+    @bike_events_by_step = null
+
+  bike_events_at: (step) ->
+    if !@bike_events_by_step
+      @bike_events_by_step = {}
+      (@bike_events_by_step[event[0]] ?= []).push(event) for event in @bike_events
+    @bike_events_by_step[step] || []
 
   add_step: ->
     @steps = @level.physics.steps
@@ -63,17 +67,8 @@ class Replay
       @inputs['space_pressed'].push(@steps)
 
   add_key_steps: ->
-    moto   = @level.moto
-    rider  = moto.rider
-
     if @steps % Constants.replay_key_step == 0
-      key_step = @key_steps[@steps.toString()] = {}
-
-      for part in ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle']
-        key_step[part] = @physics_values(moto[part])
-
-      for part in ['torso', 'upper_leg', 'lower_leg', 'upper_arm', 'lower_arm']
-        key_step[part] = @physics_values(rider[part])
+      @key_steps[@steps.toString()] = @level.moto.physics.snapshot()
 
   # TODO dichotomic search
   last: (input) ->
@@ -97,32 +92,28 @@ class Replay
   is_pressed: (key) ->
     @last("#{key}_pressed") == @level.physics.steps
 
+  # Returns false if the replay was made with another physics (not playable)
   load: (data) ->
-    splitted   = data.split("\n")
-    @inputs    = ReplayConversionService.string_to_inputs(splitted[0])
-    @key_steps = ReplayConversionService.string_to_key_steps(splitted[1])
-    @success   = true
-    return this
+    splitted  = data.split("\n")
+    key_steps = ReplayConversionService.string_to_key_steps(splitted[1])
+    return false if !key_steps
+
+    @inputs      = ReplayConversionService.string_to_inputs(splitted[0])
+    @key_steps   = key_steps.key_steps
+    @steps       = key_steps.steps
+    @bike_events = if splitted[2] then JSON.parse(LZString.decompressFromBase64(splitted[2])) else []
+    @success     = true
+    true
 
   save: ->
     inputs_string    = ReplayConversionService.inputs_to_string(@inputs)
-    key_steps_string = ReplayConversionService.key_steps_to_string(@key_steps)
+    key_steps_string = ReplayConversionService.key_steps_to_string(@key_steps, @steps)
     replay_string    = inputs_string + "\n" + key_steps_string
+    replay_string   += "\n" + LZString.compressToBase64(JSON.stringify(@bike_events)) if @bike_events.length
 
     $.post(@level.options.scores_path,
       level:  @level.infos.identifier
-      time:   @level.current_time
+      time:   @level.scene.time # hundredths (with the penalties of the level)
       steps:  @steps
       replay: replay_string
     )
-
-  physics_values: (object) ->
-    position:
-      x:              object.getPosition().x
-      y:              object.getPosition().y
-    angle:            object.getAngle()
-    linear_velocity:
-      x:              object.getLinearVelocity().x
-      y:              object.getLinearVelocity().y
-    angular_velocity: object.getAngularVelocity()
-

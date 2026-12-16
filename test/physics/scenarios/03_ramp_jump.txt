@@ -1,0 +1,19 @@
+# (3) Ramp jump: full throttle on flat, ramp up 10x3 m, gap (pit 8 m deep, 12 m
+# wide), landing slope; in the air a pull kick at 770 and a push kick at 778
+# (nose up then down). Lands on the landing slope around step 920, rides on. No death.
+bounds -20 -10 260 20
+start 0 0
+dir right
+gravity 0 -9.81
+steps 1300
+line -20 0 40 0 20
+line 40 0 50 3 20
+line 50 3 50 -5 20
+line 50 -5 62 -5 20
+line 62 -5 62 2 20
+line 62 2 75 0 20
+line 75 0 250 0 20
+input 1 1 0 0 0
+input 770 1 0 1 0
+input 778 1 0 -1 0
+input 781 1 0 0 0

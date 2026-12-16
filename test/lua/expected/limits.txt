@@ -1,0 +1,16 @@
+1000
+125250
+150
+false	level:9: C stack overflow
+bottom
+C stack overflow
+101
+false	level:17: C stack overflow
+x
+0 1 2 3 4 5 6 7 8 9
+55
+10000
+100000	100000
+100000
+50005000
+nil

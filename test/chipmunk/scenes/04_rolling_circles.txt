@@ -1,0 +1,4517 @@
+space
+iterations 8
+hash 2 40
+gravity 0 -35.316
+static ground
+seg ground 1 -80 60 -40 30 0 0.8 0.2 0
+seg ground 1 -40 30 0 20 0 0.8 0.2 0
+seg ground 1 0 20 20 24 0 0.8 0.2 0
+seg ground 1 20 24 30 20 0 0.8 0.2 0
+seg ground 1 30 20 120 10 0 0.8 0.2 0
+seg ground 1 120 10 120 60 0 0.8 0.2 0
+body c1 1 -70 66 0 9 circle 3
+circle c1 0 3 0 0 0.8 0.2 0
+body c2 1 -55 60 0 1 circle 1.5
+circle c2 0 1.5 0 0 0.8 0.5 0
+body c3 1 40 25 0 16.1 circle 4
+circle c3 0 4 0 0 1 0 0
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300
+step
+resetf c1
+resetf c2
+resetf c3
+torque c3 -300

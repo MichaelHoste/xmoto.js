@@ -1,0 +1,123 @@
+false	level:3: attempt to call global 'undefined_function' (a nil value)
+false	level:4: attempt to call field 'field' (a nil value)
+false	level:5: attempt to call method 'method' (a nil value)
+false	level:6: attempt to call local 'f' (a nil value)
+false	level:8: attempt to call upvalue 'up' (a nil value)
+false	level:9: attempt to call field '?' (a nil value)
+false	level:10: attempt to call field '?' (a nil value)
+false	level:11: attempt to index field 'b' (a nil value)
+false	level:12: attempt to call a nil value
+false	level:13: attempt to call local 'x' (a number value)
+false	level:14: attempt to call a string value
+false	level:15: attempt to index field 'x' (a nil value)
+false	level:16: attempt to index local 't' (a nil value)
+false	level:17: attempt to index global 'undefined_table' (a nil value)
+false	level:18: attempt to index global 'undefined_table' (a nil value)
+false	level:19: attempt to index upvalue 'up' (a nil value)
+false	level:20: attempt to index field 'a' (a nil value)
+false	level:21: attempt to index field '?' (a nil value)
+false	level:22: attempt to index local 's' (a string value)
+false	level:23: attempt to index a number value
+false	level:24: attempt to perform arithmetic on global 'undefined_global' (a nil value)
+false	level:25: attempt to perform arithmetic on field 'x' (a nil value)
+false	level:26: attempt to perform arithmetic on local 't' (a table value)
+false	level:27: attempt to perform arithmetic on global 'undefined_global' (a nil value)
+false	level:28: attempt to perform arithmetic on a table value
+false	level:29: attempt to get length of global 'undefined_global' (a nil value)
+false	level:30: attempt to get length of local 'n' (a number value)
+false	level:31: attempt to concatenate global 'undefined_global' (a nil value)
+false	level:32: attempt to concatenate field 'name' (a nil value)
+false	level:33: attempt to concatenate a table value
+false	level:34: attempt to concatenate a nil value
+false	level:35: attempt to concatenate local 'b' (a boolean value)
+false	level:36: attempt to compare number with string
+false	level:37: attempt to compare two table values
+false	level:38: attempt to compare nil with number
+false	level:39: attempt to compare string with number
+false	level:40: attempt to compare nil with number
+false	level:41: attempt to compare two boolean values
+false	level:42: attempt to compare two function values
+false	level:43: 'for' initial value must be a number
+false	level:44: 'for' limit must be a number
+false	level:45: 'for' step must be a number
+false	level:46: attempt to call a nil value
+false	level:47: attempt to call a number value
+false	level:48: attempt to call a table value
+false	level:49: bad argument #1 to 'pairs' (table expected, got nil)
+false	level:50: bad argument #1 to 'ipairs' (table expected, got no value)
+false	level:51: bad argument #1 to '(for generator)' (table expected, got nil)
+false	level:53: message
+false	message
+false	level:55: message
+false	level:56: level 2
+false	level:57: level 3
+false	nil
+false	nil
+false	level:60: 42
+false	42
+false	true
+true
+false	direct
+false	level:2: direct
+false	custom
+false	level:69: assertion failed!
+false	level:70: assert message
+false	level:71: 42
+false	level:72: bad argument #1 to 'assert' (value expected)
+1	3
+false	level:75: bad argument #1 to 'floor' (number expected, got no value)
+false	level:76: bad argument #1 to 'floor' (number expected, got string)
+false	level:77: bad argument #1 to 'floor' (number expected, got table)
+false	level:78: bad argument #1 to 'floor' (number expected, got nil)
+false	level:79: bad argument #1 to 'max' (number expected, got no value)
+false	level:80: bad argument #1 to 'insert' (table expected, got nil)
+false	level:81: wrong number of arguments to 'insert'
+false	level:82: bad argument #2 to 'insert' (number expected, got string)
+false	level:83: invalid value (table) at index 1 in table for 'concat'
+false	level:84: invalid value (nil) at index 3 in table for 'concat'
+false	attempt to compare string with number
+false	level:86: bad argument #2 to 'sort' (function expected, got number)
+false	level:87: bad argument #1 to 'setmetatable' (table expected, got number)
+false	level:88: bad argument #2 to 'setmetatable' (nil or table expected)
+false	level:89: bad argument #2 to 'setmetatable' (nil or table expected)
+false	level:90: bad argument #1 to 'getmetatable' (value expected)
+false	level:91: bad argument #1 to 'ipairs' (table expected, got no value)
+false	level:92: bad argument #1 to 'pairs' (table expected, got number)
+false	level:93: bad argument #1 to 'unpack' (table expected, got nil)
+false	level:94: bad argument #1 to 'select' (number expected, got no value)
+false	level:95: bad argument #1 to 'select' (number expected, got string)
+false	level:96: bad argument #2 to 'rawset' (value expected)
+false	level:97: bad argument #1 to 'tostring' (value expected)
+false	level:98: bad argument #1 to 'random' (interval is empty)
+false	level:99: bad argument #2 to 'random' (interval is empty)
+false	level:100: wrong number of arguments
+false	level:101: bad argument #1 to 'random' (number expected, got string)
+false	level:102: bad argument #1 to 'sqrt' (number expected, got no value)
+false	level:103: bad argument #1 to 'floor' (number expected, got nil)
+false	level:104: bad argument #1 to 'getn' (table expected, got number)
+false	level:105: 'setn' is obsolete
+false	level:106: bad argument #1 to 'next' (table expected, got nil)
+false	level:107: bad argument #1 to 'loadstring' (string expected, got no value)
+false	level:108: bad argument #2 to 'xpcall' (value expected)
+false	level:109: bad argument #1 to 'collectgarbage' (invalid option 'nope')
+false	level:110: bad argument #1 to 'pcall' (value expected)
+false	level:111: bad argument #2 to 'setfenv' (table expected, got number)
+false	level:112: bad argument #1 to 'getfenv' (invalid level)
+false	level:113: bad argument #1 to 'getfenv' (level must be non-negative)
+false	level:114: bad argument #1 to 'newproxy' (boolean or proxy expected)
+false	level:116: no field x
+false	level:117: no field x
+false	level:118: attempt to perform arithmetic on a nil value
+true	false	x
+false	bad argument #1 to '?' (value expected)
+2
+false	handled: level:123: boom
+true	1	2
+false	error in error handling
+false	table
+false	lvl
+false	level:128: lvl
+false	level:129: lvl
+false	lvl
+false	level:130: lvl
+ERROR: level:133: attempt to index local 't' (a nil value)

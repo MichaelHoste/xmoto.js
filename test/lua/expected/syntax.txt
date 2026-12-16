@@ -1,0 +1,160 @@
+chunk:1: unexpected symbol near '<eof>'
+chunk:1: unexpected symbol near '<eof>'
+chunk:1: '<name>' expected near '='
+chunk:1: unexpected symbol near '<eof>'
+chunk:1: unexpected symbol near ')'
+chunk:1: 'end' expected near '<eof>'
+chunk:1: 'end' expected near '<eof>'
+chunk:1: ',' expected near 'do'
+chunk:1: unexpected symbol near 'do'
+chunk:1: '<name>' expected near '1'
+chunk:1: <name> or '...' expected near 'end'
+chunk:1: <name> or '...' expected near ')'
+chunk:1: ')' expected near ','
+chunk:1: '<name>' expected near 'end'
+chunk:1: unexpected symbol near 'return'
+chunk:1: '<eof>' expected near 'print'
+chunk:1: no loop to break near '<eof>'
+chunk:1: no loop to break near 'end'
+chunk:1: no loop to break near 'end'
+chunk:1: '=' expected near '<eof>'
+chunk:1: '=' expected near 'y'
+chunk:1: unexpected symbol near '1'
+chunk:1: syntax error near '='
+chunk:1: unexpected symbol near '='
+chunk:1: syntax error near '='
+chunk:1: function arguments expected near '='
+chunk:1: unexpected symbol near ';'
+chunk:1: unexpected symbol near ';'
+chunk:1: unexpected symbol near ','
+chunk:1: '=' expected near '2'
+chunk:1: unexpected symbol near '}'
+chunk:1: unexpected symbol near '<eof>'
+chunk:1: unfinished string near '<eof>'
+chunk:1: unfinished string near '"line'
+chunk:1: escape sequence too large near ''esc '
+ok	true
+chunk:1: unfinished long string near '<eof>'
+ok	true
+chunk:1: nesting of [[...]] is deprecated near '['
+chunk:1: nesting of [[...]] is deprecated near '['
+ok	true
+chunk:1: invalid long string delimiter near '[='
+chunk:1: malformed number near '3x'
+chunk:1: malformed number near '3..4'
+chunk:1: malformed number near '0x'
+chunk:1: malformed number near '1e'
+chunk:1: malformed number near '1e+'
+chunk:1: malformed number near '.8p0'
+chunk:1: unexpected symbol near '~'
+ok	true
+chunk:1: unexpected symbol near '!'
+chunk:1: unexpected symbol near '@'
+chunk:1: unexpected symbol near '$'
+ok	true
+chunk:1: '<name>' expected near ':'
+chunk:1: '=' expected near 'label'
+chunk:1: unexpected symbol near '<'
+chunk:1: unexpected symbol near '/'
+chunk:1: unexpected symbol near '&'
+chunk:2: ambiguous syntax (function call x new statement) near '('
+chunk:2: ambiguous syntax (function call x new statement) near '('
+ok	true
+chunk:1: cannot use '...' outside a vararg function near '...'
+ok	true
+ok	true
+chunk:1: cannot use '...' outside a vararg function near '...'
+ok	true
+ok	true
+ok	true	function
+ok	true
+ok	true
+ok	true	1
+chunk:1: unexpected symbol near '<eof>'
+ok	true
+chunk:1: unexpected symbol near '.'
+ok	false	chunk:1: attempt to index global 'a' (a nil value)
+chunk:1: '(' expected near '.'
+ok	false	chunk:1: attempt to call global 'f' (a nil value)
+chunk:1: unexpected symbol near ','
+chunk:1: unexpected symbol near ';'
+ok	false	chunk:1: attempt to index global 'a' (a nil value)
+chunk:1: unexpected symbol near '.1'
+chunk:1: '<name>' expected near '1'
+chunk:1: function arguments expected near '<eof>'
+chunk:1: function arguments expected near '.'
+ok	true
+ok	true
+chunk:1: unexpected symbol near '+'
+chunk:1: unexpected symbol near '<eof>'
+chunk:1: '<eof>' expected near 'end'
+chunk:1: '<eof>' expected near 'until'
+chunk:1: '<eof>' expected near 'else'
+chunk:1: '<eof>' expected near 'elseif'
+chunk:1: unexpected symbol near 'then'
+chunk:1: unexpected symbol near 'in'
+chunk:1: '<eof>' expected near 'end'
+chunk:1: '<eof>' expected near 'end'
+chunk:4: unexpected symbol near '='
+chunk:9: ')' expected (to close '(' at line 6) near '<eof>'
+chunk:3: ')' expected (to close '(' at line 1) near '<eof>'
+chunk:4: '}' expected (to close '{' at line 1) near '<eof>'
+chunk:4: 'end' expected (to close 'function' at line 1) near '<eof>'
+chunk:3: 'end' expected (to close 'while' at line 1) near '<eof>'
+chunk:3: 'end' expected (to close 'for' at line 1) near '<eof>'
+chunk:3: unexpected symbol near '<eof>'
+ok	true
+ok	true
+ok	true
+chunk:1: unexpected symbol near '#'
+ok	true
+ok	true
+ok	true
+ok	true
+ok	true
+ok	false	chunk:1: attempt to index global 'c' (a nil value)
+ok	true
+ok	true
+ok	true
+ok	true
+ok	true
+chunk:1: malformed number near '0xG'
+nil	[string "x ="]:1: unexpected symbol near '<eof>'
+nil	[string "name"]:1: unexpected symbol near '<eof>'
+nil	name:1: unexpected symbol near '<eof>'
+nil	file.lua:1: unexpected symbol near '<eof>'
+nil	[string "first line..."]:3: unexpected symbol near '<eof>'
+nil	[string "a very long chunk name that is longer than the limit of the ide..."]:1: unexpected symbol near '<eof>'
+nil	...ng file name that is longer than the limit of the identifiers in lua.lua:1: unexpected symbol near '<eof>'
+false	[string "error("runtime")"]:1: runtime
+false	rt:1: runtime
+false	[string "a chunk"]:2: attempt to index local 't' (a nil value)
+false	...le/that/is/very/long/and/longer/than/sixty/chars.lua:2: attempt to index local 't' (a nil value)
+3
+function
+nil	level:145: reader function must return a string
+nil	level:146: reader error
+nil	[string "loaded"]:1: unexpected symbol near '<eof>'
+ok	true
+chunk:1: chunk has too many syntax levels
+ok	true
+ok	true
+chunk:1: chunk has too many syntax levels
+ok	true
+ok	true
+chunk:1: chunk has too many syntax levels
+chunk:1: chunk has too many syntax levels
+chunk:1: chunk has too many syntax levels
+chunk:1: chunk has too many syntax levels
+ok	true	199
+ok	true
+chunk:201: main function has more than 200 local variables
+ok	true
+chunk:1: main function has more than 200 local variables
+chunk:1: function at line 1 has more than 200 local variables
+ok	true
+chunk:1: function at line 1 has more than 60 upvalues
+ok	true
+chunk:1: main function has more than 200 local variables
+ok	true
+ok	true

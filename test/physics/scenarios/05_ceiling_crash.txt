@@ -1,0 +1,18 @@
+# (5) Crash: full throttle on flat into a low ceiling block (bottom face at
+# y=2.1, from x=30 to 45; the head is at ~2.22 with radius 0.18). The head
+# hits the ceiling's left face at full speed -> death (killPlayer at the end
+# of that step: body detach, hinge limits, controls stopped), wheel detach
+# (dead and speed > 40), then ~600 steps of ragdoll under/after the ceiling.
+bounds -20 -10 200 20
+start 0 0
+dir right
+gravity 0 -9.81
+steps 1100
+line -20 0 200 0 20
+# ceiling block (solid walked clockwise): bottom face right->left,
+# left face bottom->top, top face, right face top->bottom
+line 45 2.1 30 2.1 20
+line 30 2.1 30 4 20
+line 30 4 45 4 20
+line 45 4 45 2.1 20
+input 1 1 0 0 0

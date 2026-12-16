@@ -34,8 +34,9 @@ class EngineSound
     @build_graph()
 
     # Autoplay policy: unlock once after the first user gesture.
-    unlock = =>
-      @ctx.resume() if @ctx.state == 'suspended'
+    ctx    = @ctx # (shared: still there when the level is left)
+    unlock = ->
+      ctx.resume() if ctx.state == 'suspended'
     document.addEventListener('keydown',   unlock, { once: true })
     document.addEventListener('pointerdown', unlock, { once: true })
 
@@ -107,6 +108,15 @@ class EngineSound
     noise.loop = true
     noise.start()
     noise.connect(@noise_filter)
+    @noise = noise
+
+  # The level is left: its voices stop (the AudioContext is shared)
+  destroy: ->
+    return if !@ctx
+    voice.osc.stop() for voice in @voices
+    @noise.stop()
+    @compressor.disconnect()
+    @ctx = null
 
   make_noise_buffer: ->
     ctx  = @ctx
@@ -120,6 +130,7 @@ class EngineSound
   # Called once per frame (from Sounds.update) with live inputs.
   update: (rpm01, throttle01) ->
     ctx = @ctx
+    return if !ctx
 
     unless @running
       return if ctx.state == 'suspended' # still waiting for a user gesture
@@ -181,5 +192,5 @@ class EngineSound
     volume  = @coast_vol + thr * (@throttle_vol - @coast_vol)
     volume += chug + rumble
     volume *= (1 + wobble * 0.6)
-    volume  = 0 if @level.moto.dead # engine cuts on crash
+    volume  = 0 if @level.camera.active_object().dead # engine cuts on crash
     @master.gain.setTargetAtTime(volume, now, 0.03)

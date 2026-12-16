@@ -1,0 +1,30 @@
+nil	nil	nil	nil	nil	nil	nil	nil	nil
+table	table	table	table	true	Lua 5.1
+false	level:4: attempt to index global 'string' (a nil value)
+false	level:5: attempt to index global 'os' (a nil value)
+false	level:6: attempt to index global 'io' (a nil value)
+false	level:7: attempt to index global 'string' (a nil value)
+abs acos asin atan atan2 ceil cos cosh deg exp floor fmod frexp huge ldexp log log10 max min mod modf pi pow rad random randomseed sin sinh sqrt tan tanh
+concat foreach foreachi getn insert maxn remove setn sort
+assert collectgarbage error gcinfo getfenv getmetatable ipairs load loadstring newproxy next pairs pcall print rawequal rawget rawset select setfenv setmetatable tonumber tostring type unpack xpcall
+number	number	0	0	false
+1	1	1	1
+2
+3	3	nil
+true	true	true	true	true
+inner
+nil
+true
+false	'setfenv' cannot change environment of given object
+true
+from global
+from env
+maker env
+via _G
+nil
+userdata	table
+proxy x	7
+proxy y	true
+userdata	nil
+false	level:65: attempt to index upvalue 'p3' (a userdata value)
+nil

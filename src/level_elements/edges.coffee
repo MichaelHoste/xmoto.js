@@ -189,8 +189,10 @@ class Edges
     if !Constants.debug_physics
       block_visible = @block.graphics.visible
 
+      moved = @block.dynamic_state?.moved # (its aabb is not up to date)
+
       for polygon in @polygons
-        polygon.graphics.visible = block_visible && @visible(polygon)
+        polygon.graphics.visible = block_visible && (moved || @visible(polygon))
 
   parse_color: (xml_material, channel) ->
     value = $(xml_material).attr("color_#{channel}")

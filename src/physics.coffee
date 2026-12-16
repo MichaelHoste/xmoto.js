@@ -10,9 +10,8 @@ class Physics
   # --
   # Use Gaffer's fixed timestep: https://gafferongames.com/post/fix_your_timestep/
   # with @alpha (0 <= α <= 1) to interpolate graphics positions for smoother rendering at any FPS
-  STEPS_PER_SEC       = 100 # Like Trackmania, ideal for round 0.01 increment of replay time
-  VELOCITY_ITERATIONS = 8   # Default 8 | => increasing may improve stability (less wobbly) but more stable physics objects could help too, with less computation
-  POSITION_ITERATIONS = 3   # Default 3 /
+  STEPS_PER_SEC       = 100 # Like Trackmania and X-Moto, ideal for round 0.01 increment of replay time
+  MAX_STEPS_PER_FRAME = 10  # StateScene::update of X-Moto
 
   RECTANGLE_THICKNESS = 0.01 # 1cm
 
@@ -34,11 +33,11 @@ class Physics
     @options = level.options
     @camera  = level.camera
 
-    planck.Settings.linearSlop = 0.0025 # Force Planck.js double default precision between wheel and ground (to avoid seing space between them)
+    planck.Settings.linearSlop = 0.0025 # Double default precision of Planck.js (shapes of the level)
 
     @world = new planck.World(
       x:  0,
-      y: -Constants.gravity
+      y: -Constants.physics.world_gravity
     )
 
     @physics_drawing_service = new PhysicsDrawingService(@level.debug_ctx, @world)
@@ -53,9 +52,10 @@ class Physics
     player_ghost = @level.ghosts.player
 
     # save replay if better (local + server)
-    if replay.success
-      time = (replay.steps / STEPS_PER_SEC).toFixed(2).replace('.', ':')
-      if !player_ghost || player_ghost.replay.steps > replay.steps
+    if replay.success && !replay.no_saving
+      replay.time = @level.scene.time # game time: steps + penalties of the script
+      time        = (replay.time / STEPS_PER_SEC).toFixed(2).replace('.', ':')
+      if !player_ghost || (player_ghost.replay.time ? player_ghost.replay.steps) > replay.time
         @save_replay_and_init_ghosts(replay)
         console.log("WIN : you improved your personal score : #{time} (#{replay.steps} steps)")
       else
@@ -77,17 +77,34 @@ class Physics
       @level.ghosts.player.init()
 
   update: ->
+    steps_now = 0
+
     while @level.time - @last_step_ms > @step_ms
+      # Like X-Moto, at most 10 steps per frame: after that, the time is lost
+      # (ex. after a pause of the browser) instead of being played blindly
+      if steps_now >= MAX_STEPS_PER_FRAME
+        @last_step_ms = @level.time
+        break
+
+      steps_now     += 1
       @steps        += 1
       @last_step_ms += @step_ms
 
-      @level.moto.move()
+      # Scene::updateLevel of X-Moto. The bikes have their own physics
+      # (BikePhysics), the Planck.js world only holds the static level (debug drawing).
+      @level.particle_sources.update_physics(@level.scene.time) # (every other step, like X-Moto)
+      @level.scene.before_players()
       @level.ghosts.move()
+      @level.moto.move()
+      @level.physics_blocks?.update_wheels([@level.moto])
+
+      moto = @level.moto
+      if @level.options.playable && moto.physics.wheel_spin && !moto.finished
+        @level.particle_sources.wheel_spin(moto.physics.wheel_spin_point, @level.scene.time)
+
+      @level.scene.execute_events()
       @level.replay.add_step()
       @level.camera.move()
-
-      # Cf. top of file and https://piqnt.com/planck.js/docs/world/simulation.html#simulating-the-world
-      @world.step(1 / STEPS_PER_SEC, VELOCITY_ITERATIONS, POSITION_ITERATIONS)
 
       @level.input.space = false # Space can't stay pressed (used for `.move` and `.add_step`)
 
@@ -96,15 +113,16 @@ class Physics
         @level.need_to_restart = false
 
     # For Gaffer's fixed timestep: leftover time not yet consumed by a full physics step (0.0 <= alpha <= 1.0).
-    # Could be used in moto.update() and rider.update() to adjust the position/angle of sprite
-    # based on previous and current physics data (without updating the physics object!)
-    # It would allow the game to go through 120fps with only 60 physics steps
+    # The bikes are drawn between their last 2 steps (Moto.interpolated_state)
     delta_ms = @level.time - @last_step_ms
     @alpha   = Math.max(0, Math.min(1, delta_ms / @step_ms))
 
   # Draw physics representation in debug context
   draw: ->
     @physics_drawing_service.draw()
+
+    motos = [@level.moto].concat(ghost.moto for ghost in @level.ghosts.all_ghosts() when ghost.replay)
+    @physics_drawing_service.draw_moto(moto) for moto in motos when moto.physics
 
   # Full circle that is entirely filled
   create_circle: (radius, position, angle = 0, type = 'static', user_data = {}, opts = {}) ->

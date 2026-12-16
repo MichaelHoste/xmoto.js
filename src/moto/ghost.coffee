@@ -1,3 +1,6 @@
+# the snapshot says the rider is dead (see BikePhysics.snapshot)
+key_step_dead = (key_step) -> key_step[key_step.length - 4] == 1
+
 class Ghost
 
   constructor: (level, replay, transparent = true) ->
@@ -16,7 +19,17 @@ class Ghost
 
   move: ->
     @move_with_input()    # every steps
+
+    # what the level did to the bike of the player at this step (except for the
+    # followed ghost of a watched replay: the script plays with it)
+    if @moto != @level.scene.player()
+      for [step, type, args, time] in @replay.bike_events_at(@level.physics.steps)
+        Moto.apply_bike_event(@moto, type, args, time ? @level.scene.time)
+
     @move_with_key_step() # only when key step
+
+    # The run of the replay ends here (it was the end of the level)
+    @moto.finish() if @replay.success && @level.physics.steps >= @replay.steps
 
   move_with_input: ->
     current_input =
@@ -30,24 +43,12 @@ class Ghost
 
   move_with_key_step: ->
     key_step = @replay.key_steps[@level.physics.steps]
-    if key_step
-      for part in ['body', 'left_wheel', 'right_wheel', 'left_axle', 'right_axle']
-        @set_part_position(@moto, part, key_step)
-
-      for part in ['torso', 'upper_leg', 'lower_leg', 'upper_arm', 'lower_arm']
-        @set_part_position(@moto.rider, part, key_step)
+    if key_step && !@moto.finished
+      revived = @moto.dead && !key_step_dead(key_step)
+      @moto.physics.restore(key_step)
+      @moto.dead       = @moto.physics.dead
+      @moto.last_input = {} if revived # the controller was emptied by the death: the held keys are pressed again
+      @moto.current = @moto.render_state()
 
   update: ->
     @moto.update()
-
-  set_part_position: (entity, part, key_step) ->
-    entity[part].setPosition(
-      x: key_step[part].position.x
-      y: key_step[part].position.y
-    )
-    entity[part].setAngle(key_step[part].angle)
-    entity[part].setLinearVelocity(
-      x: key_step[part].linear_velocity.x
-      y: key_step[part].linear_velocity.y
-    )
-    entity[part].setAngularVelocity(key_step[part].angular_velocity)

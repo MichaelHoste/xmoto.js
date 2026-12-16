@@ -1,0 +1,20 @@
+double	single	long	with ]] inside	first newline skipped
+true	ABC7	x	q	'	"	\
+1	1	2	a
+b
+2	6	true	é
+true	false	true	true	true	true	true
+5	hello world	true
+line 1
+line 2]] still
+	22
+a
+b
+c
+12345
+true	12x
+10	1e+300	0.33333333333333	-0.33333333333333
+2
+after comment
+short comment above
+after level-1 comment

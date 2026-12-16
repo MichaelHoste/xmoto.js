@@ -1,0 +1,3214 @@
+space
+iterations 8
+hash 2 40
+gravity 0 -35.316
+static ground
+seg ground 1 -200 0 200 0 0 0.6 0 0
+static hook
+body bob 1 40 56 0.3 20 poly 4 -3 -3 -3 3 3 3 3 -3
+poly bob 0 4 -3 -3 -3 3 3 3 3 -3 0.6 0.1 0
+pin hook bob 0 56 0 0
+body b1 1 -2 4 0 10 poly 4 -4 -4 -4 4 4 4 4 -4
+poly b1 0 4 -4 -4 -4 4 4 4 4 -4 0.6 0 0
+body b2 1 -1 12.5 0 10 poly 4 -4 -4 -4 4 4 4 4 -4
+poly b2 0 4 -4 -4 -4 4 4 4 4 -4 0.6 0 0
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2
+step
+resetf bob
+resetf b1
+resetf b2

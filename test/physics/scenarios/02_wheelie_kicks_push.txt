@@ -1,0 +1,29 @@
+# (2) Flat ground: throttle, then hold pull 55 steps (wheelie up to ~0.7 rad;
+# while held only one kick, the next would come 0.6 s later), push kick to
+# come down, then repeated short pull kicks, pull->push reversal (immediate
+# kick, no 0.6 s wait), push kicks with the throttle released (stoppie to
+# ~-1 rad), pull kick, throttle again. Survives (no death).
+bounds -20 -10 300 20
+start 0 0
+dir right
+gravity 0 -9.81
+steps 1000
+line -20 0 300 0 20
+input 1 1 0 0 0
+input 120 1 0 1 0
+input 175 1 0 -1 0
+input 180 1 0 0 0
+input 300 1 0 1 0
+input 303 1 0 0 0
+input 340 1 0 1 0
+input 343 1 0 0 0
+input 362 1 0 -1 0
+input 364 1 0 0 0
+input 480 1 0 1 0
+input 483 1 0 -1 0
+input 486 1 0 0 0
+input 560 0 0 -1 0
+input 562 0 0 0 0
+input 600 0 0 1 0
+input 602 0 0 0 0
+input 700 1 0 0 0

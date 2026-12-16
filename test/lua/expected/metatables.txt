@@ -1,0 +1,26 @@
+V(4,6)	V(-2,-2)	11	V(2,4)	V(3,6)
+div	mod	pow	div	mod	pow
+V(-1,-2)	0	3
+V(1,2)V(3,4)	V(1,2)!	!V(1,2)	1V(1,2)	V(1,2)12
+false	true	false	false
+true	true	false	false
+called	1	10	20
+missing z	1
+V(1,2)	true
+hello inst	derived	base	nil
+5	4	2
+nil	42
+false	true	false	false
+true	true	false	false
+false	level:62: attempt to compare two table values
+2
+locked
+false	cannot change a protected metatable
+nil	nil	nil
+NAMED	NAMED
+42
+false	'tostring' must return a string to 'print'
+0	2	true	1
+false	level:82: attempt to call upvalue 'notcallable' (a table value)
+yes
+ERROR: level:88: loop in gettable

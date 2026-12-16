@@ -8,6 +8,7 @@ class Theme
     @edges    = {} # in /Effects/  folder
     @textures = {} # in /Textures/ folder
     @sounds   = {} # in /Sounds/   folder
+    @musics   = {} # in /Musics/   folder
 
     $.ajax({
       type:     "GET",
@@ -76,7 +77,14 @@ class Theme
       @sounds[name] =
         file:  $(xml_sound).attr('file')
 
+    for xml_music in $(xml).find('music')
+      @musics[$(xml_music).attr('name').toLowerCase()] =
+        file: $(xml_music).attr('file')
+
     @callback()
+
+  music_params: (name) ->
+    @musics[name.toLowerCase()]
 
   sprite_params: (name) ->
     @sprites[name.toLowerCase()]

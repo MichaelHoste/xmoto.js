@@ -1,0 +1,6421 @@
+space
+iterations 8
+hash 2 60
+gravity 0 -35.316
+static ground
+seg ground 1 -200 0 200 0 0 0.5 0 0
+seg ground 1 -200 80 -200 0 0 0.5 0 0
+body box0 1 0 5.2 0 30 poly 4 -5 -5 -5 5 5 5 5 -5
+poly box0 0 4 -5 -5 -5 5 5 5 5 -5 0.5 0 0
+body box1 1 1.7 15.600000000000001 0 30 poly 4 -5 -5 -5 5 5 5 5 -5
+poly box1 0 4 -5 -5 -5 5 5 5 5 -5 0.5 0 0
+body box2 1 3.4 26 0 30 poly 4 -5 -5 -5 5 5 5 5 -5
+poly box2 0 4 -5 -5 -5 5 5 5 5 -5 0.5 0 0
+body box3 1 5.1 36.400000000000006 0 30 poly 4 -5 -5 -5 5 5 5 5 -5
+poly box3 0 4 -5 -5 -5 5 5 5 5 -5 0.5 0 0
+body box4 1 6.8 46.800000000000004 0 30 poly 4 -5 -5 -5 5 5 5 5 -5
+poly box4 0 4 -5 -5 -5 5 5 5 5 -5 0.5 0 0
+body box5 1 8.5 57.2 0 30 poly 4 -5 -5 -5 5 5 5 5 -5
+poly box5 0 4 -5 -5 -5 5 5 5 5 -5 0.5 0 0
+body ball 1 9 90 0 5 circle 2.5
+circle ball 0 2.5 0 0 0.5 0.3 0
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball
+step
+resetf box0
+resetf box1
+resetf box2
+resetf box3
+resetf box4
+resetf box5
+resetf ball

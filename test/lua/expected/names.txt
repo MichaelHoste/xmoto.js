@@ -1,0 +1,73 @@
+false	level:4: attempt to perform arithmetic on upvalue 'up_nil' (a nil value)
+false	level:5: attempt to index field 'x' (a nil value)
+false	level:6: attempt to call field 'x' (a nil value)
+false	level:7: attempt to concatenate upvalue 'up_t' (a table value)
+false	level:8: attempt to concatenate upvalue 'up_t' (a table value)
+false	level:9: attempt to get length of upvalue 'up_nil' (a nil value)
+false	level:10: attempt to index upvalue 'up_nil' (a nil value)
+false	level:11: attempt to index field '?' (a nil value)
+false	level:12: attempt to perform arithmetic on field '?' (a nil value)
+false	level:13: attempt to concatenate field '?' (a nil value)
+false	level:14: attempt to concatenate field 'key' (a nil value)
+false	level:15: attempt to call field '?' (a nil value)
+false	level:16: attempt to call a nil value
+false	level:17: attempt to call a nil value
+false	level:18: attempt to perform arithmetic on a nil value
+false	level:19: attempt to perform arithmetic on a nil value
+false	level:20: attempt to perform arithmetic on field 'x' (a nil value)
+false	level:21: attempt to concatenate global 'nil_g' (a nil value)
+false	level:22: attempt to concatenate global 'nil_g' (a nil value)
+false	level:23: attempt to concatenate global 'nil_g1' (a nil value)
+false	level:24: attempt to concatenate global 'nil_g2' (a nil value)
+false	level:25: attempt to concatenate local 'l' (a nil value)
+false	level:26: attempt to concatenate a table value
+false	level:27: attempt to concatenate a table value
+false	level:28: attempt to perform arithmetic on a nil value
+false	level:29: attempt to perform arithmetic on a nil value
+false	level:30: attempt to index local 'a' (a nil value)
+false	level:31: attempt to call field 'f' (a number value)
+false	level:32: attempt to call method 'm' (a nil value)
+false	level:33: attempt to call method 'm' (a nil value)
+false	level:34: attempt to index global 'nil_g' (a nil value)
+false	level:35: attempt to index global 'nil_g' (a nil value)
+false	level:36: attempt to call method 'm' (a nil value)
+false	level:37: attempt to index field 'g' (a nil value)
+false	level:38: attempt to index local 's' (a string value)
+false	level:39: attempt to index local 'n' (a number value)
+false	level:40: attempt to index local 'b' (a boolean value)
+false	level:41: attempt to index local 'fn' (a function value)
+false	level:42: attempt to call field 'nope' (a nil value)
+false	level:43: attempt to index field 'floor' (a function value)
+false	level:44: attempt to call field 'nope' (a nil value)
+false	level:45: attempt to call field 'nope' (a nil value)
+false	level:46: attempt to call field 'nope' (a nil value)
+false	level:47: attempt to call field '?' (a nil value)
+false	level:48: attempt to compare table with number
+false	level:49: attempt to compare two table values
+false	level:50: attempt to compare table with number
+false	level:51: attempt to compare number with string
+false	level:52: attempt to compare two nil values
+false	level:53: attempt to compare two boolean values
+false	level:54: attempt to compare two function values
+false	level:55: attempt to index a number value
+false	level:56: attempt to index a number value
+false	level:57: attempt to index a string value
+false	level:58: attempt to call local 't' (a table value)
+false	level:59: attempt to perform arithmetic on global 'nil_g' (a nil value)
+false	level:60: bad argument #1 to 'pairs' (table expected, got nil)
+false	level:61: bad argument #1 to 'ipairs' (table expected, got nil)
+false	level:62: bad argument #1 to 'unpack' (table expected, got nil)
+false	level:63: bad argument #1 to 'ins' (table expected, got nil)
+false	level:64: bad argument #1 to 'insert' (table expected, got nil)
+true
+false	level:66: calling 'floor' on bad self (number expected, got table)
+false	level:67: calling 'floor' on bad self (number expected, got table)
+false	level:68: bad argument #1 to 'floor' (number expected, got no value)
+false	level:69: bad argument #1 to 'floor' (number expected, got no value)
+false	level:70: attempt to perform arithmetic on a nil value
+true	false	attempt to call a nil value
+false	bad argument #1 to '?' (value expected)
+false	attempt to call a nil value
+false	attempt to call a table value
+true	called	5
+-0	-0	0	0	-0

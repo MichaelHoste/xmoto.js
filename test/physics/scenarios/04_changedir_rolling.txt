@@ -1,0 +1,20 @@
+# (4) Change of direction while rolling: throttle right, changedir at 80 while
+# rolling + brake (stoppie), throttle the other way (left) from 170, coast
+# from 330, changedir again at 700 while rolling left, throttle right from
+# 800: the drive wheel brakes the bike, then it wheelies over backwards
+# (death at step 973, then ragdoll).
+bounds -100 -10 100 20
+start 0 0
+dir right
+gravity 0 -9.81
+steps 1200
+line -100 0 100 0 20
+input 1 1 0 0 0
+input 80 0 1 0 1
+input 81 0 1 0 0
+input 150 0 0 0 0
+input 170 1 0 0 0
+input 330 0 0 0 0
+input 700 0 0 0 1
+input 701 0 0 0 0
+input 800 1 0 0 0

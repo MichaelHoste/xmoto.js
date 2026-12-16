@@ -8,6 +8,9 @@
 //   node test/check_levels.js --limit=50      # quick subset (first 50)
 //   node test/check_levels.js --filter=l101   # only files whose name contains "l101"
 //   node test/check_levels.js --timeout=30000 # per-level timeout (ms)
+//   node test/check_levels.js --steps=3000    # then run 3000 physics steps (30s, no input)
+//                                             # and report the errors of the Lua scripts
+//   node test/check_levels.js --scripted      # only the levels with a script
 //
 // Requires the dev server running (node server.js → http://localhost:3001).
 // Prints a summary to stdout and writes the failing levels to test/failing_levels.txt
@@ -22,10 +25,11 @@ const BASE     = process.env.XMOTO_URL || 'http://localhost:3001';
 const PAGE_URL = BASE + '/test/level_loader.html';
 
 function parseArgs() {
-  const args = { workers: 6, limit: 0, timeout: 20000, filter: '' };
+  const args = { workers: 6, limit: 0, timeout: 20000, filter: '', steps: 0, scripted: false };
   for (const arg of process.argv.slice(2)) {
     const m = arg.match(/^--([^=]+)=(.*)$/);
     if (m) args[m[1]] = /^\d+$/.test(m[2]) ? Number(m[2]) : m[2];
+    else if (arg.startsWith('--')) args[arg.slice(2)] = true;
   }
   return args;
 }
@@ -36,6 +40,7 @@ async function main() {
   const levelsDir = path.join(__dirname, '..', 'data', 'Levels');
   let files = fs.readdirSync(levelsDir).filter((f) => f.endsWith('.lvl')).sort();
   if (args.filter) files = files.filter((f) => f.includes(args.filter));
+  if (args.scripted) files = files.filter((f) => /<script/.test(fs.readFileSync(path.join(levelsDir, f), 'latin1')));
   if (args.limit)  files = files.slice(0, args.limit);
 
   if (files.length === 0) { console.error('No level files matched.'); process.exit(2); }
@@ -90,7 +95,7 @@ async function main() {
     const loadOne = async (file) => {
       // Fresh page load per level → fresh WebGL context, no leak/bleed between levels.
       await page.goto(PAGE_URL, { waitUntil: 'load', timeout: 30000 });
-      return page.evaluate(([f, t]) => window.loadLevelForTest(f, t), [file, args.timeout]);
+      return page.evaluate(([f, t, s]) => window.loadLevelForTest(f, t, s), [file, args.timeout, args.steps]);
     };
 
     let file;
@@ -108,6 +113,9 @@ async function main() {
 
       results.push(Object.assign({ file }, res));
       done++;
+      if (res.scriptErrors && res.scriptErrors.length) {
+        logLine(`  ✗ ${file}  (script)\n` + res.scriptErrors.map((w) => `    - ${w}`).join('\n'));
+      }
       if (!res.ok) {
         logLine(`  ✗ ${file}  —  ${res.error}`);
       } else if (res.warnings && res.warnings.length) {
@@ -126,6 +134,13 @@ async function main() {
   results.sort((a, b) => a.file.localeCompare(b.file));
   const failures = results.filter((r) => !r.ok);
   const warned   = results.filter((r) => r.ok && r.warnings && r.warnings.length);
+  const scripted = results.filter((r) => r.scripted);
+  const script_failures = results.filter((r) => r.scriptErrors && r.scriptErrors.length);
+
+  fs.writeFileSync(
+    path.join(__dirname, 'script_errors.txt'),
+    script_failures.map((r) => `${r.file}\t${r.scriptErrors.join(' | ')}`).join('\n') + (script_failures.length ? '\n' : '')
+  );
 
   fs.writeFileSync(
     path.join(__dirname, 'failing_levels.txt'),
@@ -138,6 +153,7 @@ async function main() {
 
   clearProgressLine();
   console.log(`\nDone. ${results.length} checked — ${failures.length} failed, ${warned.length} loaded with warnings.`);
+  if (scripted.length) console.log(`Scripts: ${scripted.length} levels with a script, ${script_failures.length} with script errors (test/script_errors.txt)`);
   console.log('Failures written to test/failing_levels.txt');
   console.log('Warnings written to test/warning_levels.txt');
   process.exit(failures.length ? 1 : 0);

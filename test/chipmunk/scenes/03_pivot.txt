@@ -1,0 +1,4216 @@
+space
+iterations 8
+hash 3 50
+gravity 0 -35.316
+static ground
+seg ground 1 -100 40 100 -10 0 0.7 0 0
+seg ground 1 100 -10 200 -10 0 0.7 0 0
+body p1 1 -20 70 0 5 poly 4 -6 -2 -6 2 6 2 6 -2
+poly p1 0 4 -6 -2 -6 2 6 2 6 -2 0.7 0 2
+body p2 1 -8 70 0 5 poly 4 -6 -2 -6 2 6 2 6 -2
+poly p2 0 4 -6 -2 -6 2 6 2 6 -2 0.7 0 2
+pivot p1 p2 -14 70
+body door 1 60 60 0 30 poly 4 -2 -10 -2 10 2 10 2 -10
+poly door 0 4 -2 -10 -2 10 2 10 2 -10 0.7 0 0
+pivot ground door 60 70
+body heavy 1 60 20 0 5e15 poly 4 -3 -3 -3 3 3 3 3 -3
+poly heavy 0 4 -3 -3 -3 3 3 3 3 -3 0.7 0 0
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+torque door 4000
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy
+step
+resetf p1
+resetf p2
+resetf door
+resetf heavy

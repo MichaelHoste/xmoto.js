@@ -6,14 +6,7 @@ class Constants
   @debug             = false # Panel on the right to debug everything
   @debug_physics     = false # "Ugly" mode to debug physics
   @debug_culling     = false # Debug culling of sprites
-  @hooking           = false # Hooking is a special trick in XMoto that allow the bike
-                             # to "hook" on blocks (http://www.youtube.com/watch?v=ebCgtnm_1m0)
-                             # (no collisions and no kill except for head)
-  @gravity           =  9.81 # Default gravity of the game
-  @max_moto_speed    = 70.00 # Max rotation speed of the wheels. Limit the max speed of the moto
-  @air_density       =  0.02 # Friction of air
-  @moto_acceleration =  9.00 # Acceleration of moto
-  @biker_force       = 11.00 # Force of biker when he rotates the moto
+  @music             = true  # music of the levels (<music name=""/>, Game.PlayMusic)
 
   # REPLAYS
 
@@ -23,272 +16,85 @@ class Constants
 
   # DISPLAY
 
-  @automatic_scale = true # camera zoom and dezoom when moto speed changes         (can be both)
+  @automatic_scale = true # camera zooms out at high speed (X-Moto's active zoom)        (can be both)
   @manual_scale    = true # camera zoom and dezoom when player scrolls up and down (can be both)
-  @default_scale   =      # default zoom of the camera
-    x:  70.0
-    y: -70.0
+  @default_scale   =      # default zoom of the camera (pixels per meter): like X-Moto on a
+    x:  72.0             # 600px-high screen (zoom 0.24: the screen is 2/0.24 = 8.33m high)
+    y: -72.0
 
-  # MOTO PARTS
+  # PHYSICS OF THE BIKE AND THE RIDER
+  # Values of the original X-Moto (bin/Physics/original.xml), see BikePhysics.
 
-  @body =
-    density:     1.5
-    restitution: 0.5
-    friction:    1.0
-    position:
-      x: 0.0
-      y: 1.0
-    vertices: [
-      { x:  0.40, y: -0.30 }
-      { x:  0.50, y:  0.40 }
-      { x: -0.75, y:  0.16 }
-      { x: -0.35, y: -0.30 }
-    ]
-    collisions: true
-    texture:       'playerbikerbody.png'
-    ghost_texture: 'ghostbikerbody.png'
-    texture_size:
-      x: 2.0
-      y: 1.0
+  @physics =
+    world_erp:                       0.3
+    world_cfm:                       0.000001
+    world_gravity:                   9.81
+    simulation_speed_factor:         0.6    # the world runs at 60% of the real time
+    simulation_step_iterations:      10
+    bike_wheel_radius:               0.35
+    bike_wheel_base:                 1.4
+    bike_wheel_mass:                 10.0
+    bike_wheel_roll_resistance:      1.0
+    bike_wheel_roll_resistance_max:  20.0
+    bike_wheel_roll_velocity_max:    60.0   # max rotation speed of the engine wheel (rad/s)
+    bike_wheelblock_grip:            20.0   # grip of the blocks (<physics grip=""> of a block, 20 by default)
+    rider_elbow_x:                  -0.1
+    rider_elbow_y:                   0.6
+    rider_hand_x:                    0.3
+    rider_hand_y:                    0.45
+    rider_shoulder_x:               -0.2
+    rider_shoulder_y:                1.1
+    rider_lowerbody_x:              -0.3
+    rider_lowerbody_y:               0.4
+    rider_knee_x:                    0.3
+    rider_knee_y:                    0.2
+    rider_foot_x:                    0.0
+    rider_foot_y:                   -0.37
+    rider_head_size:                 0.18
+    rider_neck_length:               0.22
+    bike_rear_suspension_anchor_x:  -0.11
+    bike_rear_suspension_anchor_y:  -0.3
+    bike_front_suspension_anchor_x:  0.4
+    bike_front_suspension_anchor_y:  0.4
+    bike_suspensions_spring:         21000
+    bike_suspensions_damp:           205000
+    rider_spring:                    100000
+    rider_damp:                      300000
+    inertial_length:                 1.2
+    inertial_height:                 1.8
+    rider_attitude_torque:           10000  # left/right keys
+    rider_attitude_defactor:         0.75
+    mass_elevation:                  0.9    # height of the center of the frame above the ground
+    engine_rpm_min:                  700
+    engine_rpm_max:                  8000
+    engine_power_max:                1400
+    depth_factor:                    2.0
+    dead_wheel_detach_speed:         40.0   # km/h
+    bike_brake_factor:               80.0
+    engine_damp:                     0.4
+    bike_frame_mass:                 90.0
+    rider_torso_mass:                5.0
+    rider_upperleg_mass:             5.0
+    rider_lowerleg_mass:             5.0
+    rider_upperarm_mass:             5.0
+    rider_lowerarm_mass:             5.0
+    rider_foot_mass:                 5.0
+    rider_hand_mass:                 5.0
+    rider_anchors_erp:               0.3
+    rider_anchors_cfm:               0.03
 
-  @left_wheel =
-    radius:      0.35
-    density:     1.5
-    restitution: 0.3
-    friction:    1.0
-    position:
-      x: -0.70
-      y:  0.48
-    collisions: true
-    texture:       'playerbikerwheel.png'
-    ghost_texture: 'ghostbikerwheel.png'
+  # TEXTURES OF THE BIKE AND THE RIDER (theme)
 
-  @right_wheel =
-    radius:      0.35
-    density:     1.5
-    restitution: 0.3
-    friction:    1.0
-    position:
-      x: 0.70
-      y: 0.48
-    collisions: true
-    texture:       'playerbikerwheel.png'
-    ghost_texture: 'ghostbikerwheel.png'
-
-  @left_axle =
-    density:     1.0
-    restitution: 0.5
-    friction:    1.0
-    position:
-      x: 0.0
-      y: 1.0
-    vertices: [
-      { x: -0.10, y: -0.30 }
-      { x: -0.25, y: -0.30 }
-      { x: -0.80, y: -0.58 }
-      { x: -0.65, y: -0.58 }
-    ]
-    collisions: true
-    texture:       'rear1.png'
-    ghost_texture: 'rear_ghost.png'
-    texture_anchor: # end on the frame, relative to the center of the body
-      x: -0.11
-      y: -0.30
-    texture_thickness: 0.14
-    texture_overhang:  0.08 # length past the center of the wheel
-
-  @right_axle =
-    density:     1.5
-    restitution: 0.5
-    friction:    1.0
-    position:
-      x: 0.0
-      y: 1.0
-    vertices: [
-      { x: 0.58, y: -0.02 }
-      { x: 0.48, y: -0.02 }
-      { x: 0.66, y: -0.58 }
-      { x: 0.76, y: -0.58 }
-    ]
-    collisions: true
-    texture:       'front1.png'
-    ghost_texture: 'front_ghost.png'
-    texture_anchor:
-      x: 0.52
-      y: 0.025
-    texture_thickness: 0.07
-    texture_overhang:  0.045
-
-  # RIDER PARTS
-
-  @head =
-    density:     0.4
-    restitution: 0.9
-    friction:    1.0
-    position:
-      x: -0.17
-      y:  2.32
-    radius:     0.18
-    collisions: true
-
-  @torso =
-    density:     0.4
-    restitution: 0.9
-    friction:    1.0
-    position:
-      x: -0.23
-      y:  1.93
-    angle: -8.1 * Math.PI/180
-    vertices: [
-      { x:  0.10, y: -0.58 }
-      { x:  0.12, y:  0.16 }
-      { x: -0.19, y:  0.23 }
-      { x: -0.17, y: -0.58 }
-    ]
-    collisions: true
-    texture:       'playertorso.png'
-    ghost_texture: 'ghosttorso.png'
-    texture_size:
-      x: 0.48
-      y: 1.27
-
-  @lower_leg =
-    density:     0.4
-    restitution: 0.0
-    friction:    1.0
-    position:
-      x:  0.16
-      y:  0.94
-    angle: -24.8 * Math.PI/180
-    vertices: [
-      { x:  0.22, y: -0.35 }
-      { x:  0.22, y: -0.29 }
-      { x:  0.00, y: -0.21 }
-      { x:  0.02, y:  0.35 }
-      { x: -0.18, y:  0.35 }
-      { x: -0.15, y: -0.35 }
-    ]
-    collisions: true
-    texture:       'playerlowerleg.png'
-    ghost_texture: 'ghostlowerleg.png'
-    texture_size:
-      x: 0.43
-      y: 0.70
-
-  @upper_leg =
-    density:     0.4
-    restitution: 0.9
-    friction:    1.0
-    position:
-      x: -0.07
-      y:  1.30
-    angle: -16.6 * Math.PI/180
-    vertices: [
-      { x:  0.40, y: -0.15 }
-      { x:  0.40, y:  0.08 }
-      { x: -0.40, y:  0.15 }
-      { x: -0.40, y: -0.09 }
-    ]
-    collisions: true
-    texture:       'playerupperleg.png'
-    ghost_texture: 'ghostupperleg.png'
-    texture_size:
-      x: 0.77
-      y: 0.30
-
-  @lower_arm =
-    density:     0.4
-    restitution: 0.9
-    friction:    1.0
-    position:
-      x:  0.08
-      y:  1.52
-    angle: -20.6 * Math.PI/180
-    vertices: [
-      { x:  0.30, y: -0.08 }
-      { x:  0.30, y:  0.04 }
-      { x: -0.32, y:  0.08 }
-      { x: -0.32, y: -0.07 }
-    ]
-    collisions: true
-    texture:       'playerlowerarm.png'
-    ghost_texture: 'ghostlowerarm.png'
-    texture_size:
-      x: 0.57
-      y: 0.22
-
-  @upper_arm =
-    density:     0.4
-    restitution: 0.9
-    friction:    1.0
-    position:
-      x: -0.16
-      y:  1.87
-    angle: 11.3 * Math.PI/180
-    vertices: [
-      { x:  0.08, y: -0.34 }
-      { x:  0.08, y:  0.26 }
-      { x: -0.10, y:  0.30 }
-      { x: -0.09, y: -0.34 }
-    ]
-    collisions: true
-    texture:       'playerupperarm.png'
-    ghost_texture: 'ghostupperarm.png'
-    texture_size:
-      x: 0.22
-      y: 0.65
-
-  # MOTO JOINTS
-
-  @left_suspension =
-    angle:
-      x: 0.0,
-      y: 1.0
-    lower_translation: -0.03
-    upper_translation:  0.20
-    back_force:         3.00
-    rigidity:           8.00
-
-  @right_suspension =
-    angle:
-      x: -0.2
-      y:  1.0
-    lower_translation: -0.01
-    upper_translation:  0.20
-    back_force:         3.00
-    rigidity:           4.00
-
-  # RIDER JOINTS
-
-  @ankle =
-    position:
-      x:  0.00
-      y:  0.63
-
-  @wrist =
-    position:
-      x:  0.30
-      y:  1.45
-
-  @knee =
-    position:
-      x:  0.30
-      y:  1.20
-
-  @elbow =
-    position:
-      x: -0.10
-      y:  1.60
-
-  @shoulder =
-    position:
-      x: -0.20
-      y:  2.10
-
-  @hip =
-    position:
-      x: -0.30
-      y:  1.40
+  @textures =
+    body:      { player: 'playerbikerbody.png',  ghost: 'ghostbikerbody.png'  }
+    wheel:     { player: 'playerbikerwheel.png', ghost: 'ghostbikerwheel.png' }
+    rear:      { player: 'rear1.png',            ghost: 'rear_ghost.png'      }
+    front:     { player: 'front1.png',           ghost: 'front_ghost.png'     }
+    torso:     { player: 'playertorso.png',      ghost: 'ghosttorso.png'      }
+    upper_leg: { player: 'playerupperleg.png',   ghost: 'ghostupperleg.png'   }
+    lower_leg: { player: 'playerlowerleg.png',   ghost: 'ghostlowerleg.png'   }
+    upper_arm: { player: 'playerupperarm.png',   ghost: 'ghostupperarm.png'   }
+    lower_arm: { player: 'playerlowerarm.png',   ghost: 'ghostlowerarm.png'   }
 
   # GROUND
 
@@ -296,14 +102,3 @@ class Constants
     density:     1.0
     restitution: 0.2
     friction:    1.2
-
-  # CHAIN REACTION OF SOME ATTRIBUTES
-
-  @chain_reaction: ->
-    # If hooking == true, no collisions !
-    if @hooking == true
-      for element in ['body', 'left_axle', 'right_axle', 'torso',
-                      'lower_leg', 'upper_leg', 'lower_arm', 'upper_arm']
-        Constants[element].collisions = false
-
-  @chain_reaction()

@@ -1,0 +1,14 @@
+# (8) Low grip: the bike starts on a grip-2 floor (contact mu = 2 instead of
+# 20; mu is the Coulomb factor of the friction row, dContactApprox1_1).
+# Full throttle: the rear wheel spins up to the 60 rad/s limit while the
+# bike accelerates slowly; at x=25 the floor becomes grip 20 again.
+# Coast from step 750 on the grip-20 part.
+bounds -20 -10 120 20
+start 0 0
+dir right
+gravity 0 -9.81
+steps 1000
+line -20 0 25 0 2
+line 25 0 120 0 20
+input 1 1 0 0 0
+input 750 0 0 0 0

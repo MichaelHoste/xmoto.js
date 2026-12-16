@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>XMoto.js - particles</title>
+  <style>
+    body { background: #333; color: #ddd; font-family: sans-serif; margin: 10px; }
+    #stage { display: block; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <!-- Standalone test of src/level_elements/particle_sources.coffee (compiled
+       in the browser), with a fake level: a smoke, a fire and a sparkle source,
+       stars and wheel debris on demand. Served by the server of the repository:
+       http://localhost:3001/test/particles/ -->
+  <div>
+    <button id="stars">Strawberry (stars)</button>
+    <label><input type="checkbox" id="debris"> Wheel spin (debris)</label>
+    <button id="reset">Reset</button>
+    <span id="info"></span>
+  </div>
+  <canvas id="stage"></canvas>
+
+  <script src="../../lib/pixi-8.18.1.min.js"></script>
+  <script src="../../lib/planck-1.5.0.js"></script>
+  <script src="../../node_modules/coffeescript/lib/coffeescript-browser-compiler-legacy/coffeescript.js"></script>
+  <script>
+    (async function() {
+      const source = await (await fetch('../../src/level_elements/particle_sources.coffee')).text();
+      (0, eval)(CoffeeScript.compile(source, { bare: true }) + '\nwindow.ParticleSources = ParticleSources;');
+
+      const SCALE  = 80 // pixels per meter
+      const WIDTH  = 960
+      const HEIGHT = 540
+
+      const app = new PIXI.Application()
+      await app.init({ canvas: document.getElementById('stage'), width: WIDTH, height: HEIGHT, background: 0x6b8fc4 })
+
+      // Layers like Layers#assemble_layers: world in meters, sprites at (x, -y)
+      const world = new PIXI.Container()
+      world.scale.set(SCALE)
+      world.position.set(WIDTH / 2, HEIGHT / 2 + 1.5 * SCALE)
+      app.stage.addChild(world)
+
+      const layers = {
+        static_background: new PIXI.Container(),
+        static_level:      new PIXI.Container(),
+        static_foreground: new PIXI.Container(),
+      }
+      for (const name in layers) { layers[name].label = name; world.addChild(layers[name]) }
+
+      // ground and a block in front of the sources: the back particles are behind it
+      const ground = new PIXI.Graphics().rect(-8, 0, 16, 4).fill(0x5b4630).rect(-0.6, -0.3, 1.2, 0.3).fill(0x8a6d4a)
+      layers.static_level.addChild(ground)
+
+      const entities = [
+        { id: 'smoke',   typeid: 'ParticleSource', position: { x: -3.5, y: 0.3 }, size: { r: 0.4 }, params: { type: 'Smoke' },   alive: true },
+        { id: 'fire',    typeid: 'ParticleSource', position: { x:  0.0, y: 0.1 }, size: { r: 0.4 }, params: { type: 'Fire' },    alive: true },
+        { id: 'sparkle', typeid: 'ParticleSource', position: { x:  3.5, y: 0.5 }, size: { r: 0.4 }, params: { type: 'Sparkle' }, alive: true },
+        { id: 'front',   typeid: 'ParticleSource', position: { x:  1.5, y: 0.1 }, size: { r: 0.4 }, params: { type: 'Fire', z: '1' }, alive: true },
+      ]
+
+      const star = { file_base: 'Star', file_extension: 'png', frames_count: 16, delay: 0.05, size: {}, center: {} }
+      const resources = {}
+
+      const level = {
+        time:     0,
+        options:  { playable: true },
+        layers:   layers,
+        entities: { list: entities },
+        replacements: { sprites: {} },
+        scene:    { time: 0 },
+        camera:   { aabb: new planck.AABB(planck.Vec2(-WIDTH / 2 / SCALE, -2), planck.Vec2(WIDTH / 2 / SCALE, HEIGHT / SCALE - 2)) },
+        assets: {
+          effects: [], anims: [],
+          theme:   { sprite_params: (name) => name.toLowerCase() == 'star' ? star : undefined },
+          get_url: (name) => resources[name],
+        },
+      }
+
+      const ps = new ParticleSources(level)
+      ps.load_assets()
+      for (const file of level.assets.effects) resources[file] = `../../data/Textures/Effects/${file}`
+      for (const file of level.assets.anims)   resources[file] = `../../data/Textures/Anims/${file}`
+      await PIXI.Assets.load(Object.values(resources))
+      ps.init()
+      window.ps = ps
+
+      document.getElementById('stars').onclick = () => ps.spawn_stars({ x: (Math.random() - 0.5) * 6, y: 2 })
+      document.getElementById('reset').onclick = () => { level.scene.time = 0; ps.reset() }
+
+      // Steps of 1/100s like Physics#update
+      let start = null, last_step = 0
+      // (window.frame(time) to drive it by hand when the page is hidden)
+      window.app   = app
+      window.frame = (now) => {
+        start ??= now
+        level.time = now - start
+
+        while (level.time - last_step > 10) {
+          last_step += 10
+          ps.update_physics(level.scene.time) // before the time increases
+          level.scene.time += 1
+          if (document.getElementById('debris').checked)
+            ps.wheel_spin({ x: -1.5 + Math.sin(level.scene.time / 50) * 0.2, y: 0 })
+        }
+
+        ps.render(0)
+        document.getElementById('info').textContent = `time ${level.scene.time}, particles ${ps.count}`
+      }
+      app.ticker.add(() => window.frame(performance.now()))
+    })()
+  </script>
+</body>
+</html>

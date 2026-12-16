@@ -32,8 +32,7 @@ override_constants_by_url_params = (params) ->
             array[array_key] = parseFloat(value)
       else
         array = array[array_key]
-
-  Constants.chain_reaction()
+        break if !array? || typeof array != 'object' # unknown constant (ex. old link): ignored
 
 display_constants = ->
   # display all the keys with direct link

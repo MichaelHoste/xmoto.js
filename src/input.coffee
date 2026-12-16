@@ -42,7 +42,13 @@ class Input
     document.onkeydown = keydown
 
   keydown: (event) =>
-    switch(event.which || event.keyCode)
+    code = event.which || event.keyCode
+
+    # keys of the script of the level (Game.SetKeyHook): letters and digits
+    if (code >= 48 && code <= 57) || (code >= 65 && code <= 90)
+      @level.scene.key_pressed(String.fromCharCode(code)) if !event.originalEvent?.repeat
+
+    switch(code)
       when 38
         @up = true
       when 40
@@ -52,18 +58,18 @@ class Input
       when 39
         @right = true
       when 32
-        @space = true
+        @space = true if !event.originalEvent?.repeat # one direction change per press
       when 13 # enter
         @level.need_to_restart = true
+      when 8 # backspace: back to the last checkpoint
+        if !$(':input').is(':focus')
+          @level.scene.play_to_checkpoint()
+          event.preventDefault()
       when 70 # f
         if !$(':input').is(':focus')
           if !event.ctrlKey && !event.metaKey && !event.altKey
             @level.toggle_fullscreen()
             event.preventDefault()
-      when 69 # e
-        if !$(':input').is(':focus')
-          if !event.ctrlKey && !event.metaKey && !event.altKey
-            @level.moto.rider.eject()
       when 67 # c
         url = document.URL
         url = if url.substr(url.length-1) != '/' then "#{url}/capture" else "#{url}capture"

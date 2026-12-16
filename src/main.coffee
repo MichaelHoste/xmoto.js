@@ -16,6 +16,8 @@ $.xmoto = (level_filename, options = {}) ->
     })
 
     window.cancelAnimationFrame(window.game_loop)
+    window.xmoto_level?.destroy() # the previous level (its music, sounds, keys)
+    window.xmoto_level = null
 
     bind_render_to_dom(renderer, options)
     main_loop(level_filename, renderer, options)
@@ -83,8 +85,10 @@ $.xmoto = (level_filename, options = {}) ->
     stats_ms  = bind_stats_ms(container_selector)  if Constants.debug
 
     level = new Level(renderer, options)
+    window.xmoto_level = level
 
     level.load_from_file(level_filename, =>
+      return if window.xmoto_level != level # another level was asked during the loading
       level.init(renderer)
 
       update = (time) =>

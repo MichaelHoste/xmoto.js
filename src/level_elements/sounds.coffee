@@ -39,23 +39,68 @@ class Sounds
     @assets.theme.sound_params(name)
 
   load_assets: ->
-    @assets.sounds.push('WilhelmScream.ogg') # custom one for eject
+    # sounds of the theme played by the script of the level
+    for name in @level.script.sound_names()
+      sound = @assets.theme.sound_params(name)
+      @list[name.toLowerCase()] = sound if sound
 
     for name, sound of @list
       @assets.sounds.push(sound.file)
 
+  # Game.PlaySound(name, volume)
+  play_script_sound: (name, volume = 1.0) ->
+    sound = @list[name.toLowerCase()] || @list[name]
+    if !sound
+      console.warn("XMoto warning: PlaySound(\"#{name}\") failed: sound not found.")
+      return
+    Sounds.play(sound.file.replace(/\.[^.]+$/, ''), { volume: Math.max(0, Math.min(1, volume)) })
+
+  # Music of the level (<music name=""/> or Game.PlayMusic): '' or 'None' stops it
+  play_music: (name) ->
+    return if @music && name == @music_name
+    @music_name = name
+    @stop_music()
+
+    return if @destroyed || !Constants.music || !name || name.toLowerCase() == 'none'
+
+    music = @assets.theme.music_params(name)
+    if !music
+      console.warn("XMoto warning: PlayMusic(\"#{name}\") failed: music not found.")
+      return
+
+    @music = PIXI.sound.Sound.from(
+      url:      "#{@assets.data_path}/Textures/Musics/#{music.file}"
+      preload:  true
+      loop:     true
+      volume:   0.5
+      autoPlay: true
+    )
+  # The level is left (another one is loaded): its music and engine stop
+  destroy: ->
+    @destroyed = true
+    @stop_music()
+    @engine.destroy()
+
+  stop_music: ->
+    return if !@music
+    @music.stop() # (before the end of the loading, it cancels the autoPlay)
+    @music.destroy()
+    @music = null
+
   init: ->
     @engine.init()
+    @play_music(@level.infos.music) if !@music
 
   update: ->
     @update_engine()
 
-  # Drives the procedural motor with the live rear-wheel speed and throttle (the "up" key).
+  # Drives the procedural motor with the speed of the engine wheel and the throttle
+  # of the bike that is followed by the camera
   update_engine: ->
-    moto        = @level.moto
-    rpm         = Math.abs(moto.left_wheel.getAngularVelocity())
-    rpm_norm    = Math.min(1, rpm / Constants.max_moto_speed)
-    throttle    = if moto.dead then 0 else (if @level.input.up then 1 else 0)
+    moto        = @level.camera.active_object()
+    rpm         = Math.abs(moto.engine_speed())
+    rpm_norm    = Math.min(1, rpm / Constants.physics.bike_wheel_roll_velocity_max)
+    throttle    = if moto.dead || moto.finished || moto.physics.controller.drive <= 0 then 0 else 1
 
     @engine.update(rpm_norm, throttle)
 
@@ -100,6 +145,7 @@ class Sounds
 
   # Play a sound of the theme, or the one that replaces it in this level (ex. 'PickUpStrawberry')
   play_theme_sound: (name, options) ->
+    return if !@list[name]
     file = @list[name].file
     Sounds.play(file.replace(/\.[^.]+$/, ''), options) # PixiJS names the sounds by file, without extension
 

@@ -1,0 +1,20 @@
+false	level:5: attempt to index local 't' (a nil value)
+false	level:9: attempt to perform arithmetic on a nil value
+false	level:13: attempt to call local 'f' (a nil value)
+false	level:20: attempt to index field 'a' (a nil value)
+false	level:26: attempt to index local 't' (a nil value)
+false	level:32: attempt to perform arithmetic on a nil value
+false	level:38: attempt to concatenate a table value
+false	level:43: attempt to compare table with number
+false	level:47: 'for' limit must be a number
+false	level:51: attempt to perform arithmetic on a nil value
+false	level:56: attempt to call method 'method' (a nil value)
+false	level:61: attempt to index local 'obj' (a nil value)
+false	level:64: msg
+false	level:70: attempt to perform arithmetic on global 'undefined_a' (a nil value)
+false	level:74: attempt to get length of field 'x' (a nil value)
+false	level:77: attempt to perform arithmetic on global 'nil_global' (a nil value)
+false	level:81: table index is nil
+false	level:85: table index is nil
+false	level:90: attempt to concatenate a nil value
+false	level:92: bad argument #1 to 'floor' (number expected, got nil)

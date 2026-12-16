@@ -1,0 +1,15 @@
+# (7) Idle: the bike settles on flat ground with no input; after 20 still
+# frames (|v| < 0.02 for both wheels and the frame) X-Moto's own sleep
+# disables the 3 bike bodies (the rider bodies stay enabled). Throttle at
+# 300 wakes it up, coast, brake 400-520, then idle again until 900 (sleeps
+# again once still).
+bounds -20 -10 60 20
+start 0 0
+dir right
+gravity 0 -9.81
+steps 900
+line -20 0 60 0 20
+input 300 1 0 0 0
+input 340 0 0 0 0
+input 400 0 1 0 0
+input 520 0 0 0 0

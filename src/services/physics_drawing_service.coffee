@@ -117,3 +117,41 @@ class PhysicsDrawingService
     @ctx.moveTo(anchor_b.x, anchor_b.y)
     @ctx.lineTo(joint.getBodyB().getPosition().x, joint.getBodyB().getPosition().y)
     @ctx.stroke()
+
+  # Bike and rider of BikePhysics, like the "ugly mode" of X-Moto
+  draw_moto: (moto) ->
+    physics = moto.physics
+    s       = physics.state
+    p       = physics.p
+    suffix  = if physics.dir == 1 then '' else '2'
+
+    @ctx.strokeStyle = "rgba(#{BODY_COLORS.awake},1)"
+    @ctx.fillStyle   = "rgba(#{BODY_COLORS.awake},#{FILL_ALPHA})"
+
+    # wheels (with a cross to see the rotation)
+    for [center, rot] in [[s.front_wheel, s.front_wheel_rot], [s.rear_wheel, s.rear_wheel_rot]]
+      @ctx.beginPath()
+      @ctx.arc(center.x, center.y, p.bike_wheel_radius, 0, 2 * Math.PI)
+      @ctx.fill()
+      @ctx.stroke()
+
+      for [x, y] in [[1, 0], [0, 1]]
+        r = p.bike_wheel_radius
+        @ctx.beginPath()
+        @ctx.moveTo(center.x - r * (x * rot[0] + y * rot[1]), center.y - r * (x * rot[2] + y * rot[3]))
+        @ctx.lineTo(center.x + r * (x * rot[0] + y * rot[1]), center.y + r * (x * rot[2] + y * rot[3]))
+        @ctx.stroke()
+
+    # frame: wheels to their suspension anchor
+    @ctx.strokeStyle = "rgba(#{JOINT_COLOR},1)"
+    @draw_polyline([s.rear_wheel,  s["swing_anchor#{suffix}"], s["front_anchor#{suffix}"], s.front_wheel], false, JOINT_COLOR)
+
+    # rider
+    points = (s["#{name}#{suffix}"] for name in ['foot', 'knee', 'lower_body', 'shoulder', 'elbow', 'hand'])
+    @draw_polyline(points, false, BODY_COLORS.kinematic)
+
+    head = s["head#{suffix}"]
+    @ctx.beginPath()
+    @ctx.strokeStyle = "rgba(#{BODY_COLORS.kinematic},1)"
+    @ctx.arc(head.x, head.y, p.rider_head_size, 0, 2 * Math.PI)
+    @ctx.stroke()

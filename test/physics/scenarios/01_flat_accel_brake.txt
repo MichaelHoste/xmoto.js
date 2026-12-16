@@ -1,0 +1,14 @@
+# (1) Flat ground: full throttle for 300 steps, then full brake.
+# At that speed the locked wheels (grip 20) make the bike nose over:
+# stoppie, flip, death by the head at step 408, then ragdoll.
+bounds -20 -10 200 20
+start 0 0
+dir right
+gravity 0 -9.81
+steps 900
+# floor: collidable side = left of (x1,y1)->(x2,y2), normal (-vy, vx),
+# so a floor goes from left to right
+line -20 0 200 0 20
+input 1 1 0 0 0
+input 301 0 1 0 0
+input 600 0 0 0 0
