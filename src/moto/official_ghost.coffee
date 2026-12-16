@@ -40,12 +40,9 @@ class ReplayBikePhysics
     first   = @peek_state()
     @buffer = [first, first, first, first] # 50% of the states before the time, 50% after
 
-    # (the rider of the other direction stays where it was, like in X-Moto)
-    @state = Object.assign({}, first)
-    for name in ['hand', 'foot', 'elbow', 'shoulder', 'lower_body', 'knee', 'head']
-      @state["#{name}2"] ?= first[name]
-      @state[name]       ?= first["#{name}2"]
-    @dir        = first.dir || 1
+    @state = {}
+    @dir   = first.dir || 1
+    @set_state(first)
     @engine_rpm = first.engine_rpm
 
     @front_wheel = { avel: 0 }
@@ -69,10 +66,10 @@ class ReplayBikePhysics
 
   # FileGhost::updateToTime (time: the time of the scene, in hundredths)
   step: (time) ->
+    @guessed = false # (replay check) the state is guessed: direction change or teleportation
     @update_change_dir()
     previous_dir    = @dir
     previous_center = @state.center
-    previous_wheels = [@state.rear_wheel, @state.front_wheel]
     b               = @buffer
 
     if @eof && b[3].game_time <= time
@@ -108,7 +105,7 @@ class ReplayBikePhysics
     @change_dir_per = 0.0 if previous_dir != @dir
     @teleported     = false
     @update_velocities(previous_center)
-    @update_live_velocity(previous_wheels) if @all_states
+    @update_live_velocity() if @all_states
 
   # Between the 2 states around the time, if it doesn't look like a teleportation
   interpolate: (time) ->
@@ -118,22 +115,25 @@ class ReplayBikePhysics
     distance = F(Math.sqrt(F(F(dx * dx) + F(dy * dy))))
     can      = b[2].game_time - b[1].game_time < INTERPOLATION_MAXIMUM_TIME && distance < INTERPOLATION_MAXIMUM_SPACE && !@teleported
 
-    return if !can || b[2].game_time - b[1].game_time <= 0
-
+    # (replay check) a teleportation of the script between the 2 states:
+    # before it, the bike goes on (from the 2 states before); after it, the
+    # state after (a teleportation is a big move: X-Moto doesn't interpolate)
     teleport = @teleports.find((t) -> t > b[1].game_time && t <= b[2].game_time)
     if teleport?
-      # before the teleportation: the bike goes on (from the 2 states before);
-      # after it: the state after
       if time < teleport
         @set_state(ReplayBikePhysics.extrapolate(b[0], b[1], time))
+        @guessed = true
       else
         @set_state(b[2])
       return
 
+    return if !can || b[2].game_time - b[1].game_time <= 0
+
     # (replay check) the direction changes between the 2 states: the state
     # before goes on until the middle of the interval, then the state after
     if @all_states && b[1].dir != b[2].dir
-      if time - b[1].game_time <= (b[2].game_time - b[1].game_time) / 2
+      @guessed = true
+      if time - b[1].game_time < (b[2].game_time - b[1].game_time) / 2
         @set_state(if b[0].dir == b[1].dir then ReplayBikePhysics.extrapolate(b[0], b[1], time) else b[1])
       else
         @set_state(if b[3].dir == b[2].dir then ReplayBikePhysics.extrapolate(b[3], b[2], time) else b[2])
@@ -158,6 +158,26 @@ class ReplayBikePhysics
     Object.assign(@state, state)
     @dir        = state.dir if state.dir
     @engine_rpm = state.engine_rpm ? @engine_rpm
+    @mirror_other_rider()
+
+  # The replays only have the rider of the direction of the bike. X-Moto
+  # simulates both: the other one stays on the bike, almost the mirror of the
+  # first one around the frame (the zones are touched by HeadP, the head of
+  # the rider facing right, even when the bike faces left)
+  OTHER_RIDER = ['head', 'hand', 'elbow', 'shoulder', 'lower_body', 'knee', 'foot']
+
+  mirror_other_rider: ->
+    s      = @state
+    r      = s.frame_rot
+    c      = s.center
+    [from, to] = if @dir == 1 then ['', '2'] else ['2', '']
+    for name in OTHER_RIDER when s[name + from]
+      p  = s[name + from]
+      dx = p.x - c.x
+      dy = p.y - c.y
+      lx = r[0] * dx + r[2] * dy
+      ly = r[1] * dx + r[3] * dy
+      s[name + to] = { x: c.x - r[0] * lx + r[1] * ly, y: c.y - r[2] * lx + r[3] * ly }
 
   # For the sounds and the camera: the speed of the frame and of the engine wheel
   update_velocities: (previous_center) ->
@@ -180,14 +200,17 @@ class ReplayBikePhysics
   linear_velocity: ->
     @velocity
 
-  # (replay check) the speed of a bike that is played (BikePhysics.linear_velocity),
-  # for the scripts (Game.GetPlayerVelocity)
-  update_live_velocity: (previous_wheels) ->
-    [rear, front] = previous_wheels
-    s  = @state
-    dx = F(F(s.rear_wheel.x + s.front_wheel.x) - F(rear.x + front.x))
-    dy = F(F(s.rear_wheel.y + s.front_wheel.y) - F(rear.y + front.y))
-    speed     = F(3.6 * 100 * F(Math.sqrt(F(F(dx * dx) + F(dy * dy)))))
+  # (replay check) the speed of a bike that is played, for the scripts
+  # (Game.GetPlayerVelocity): like BikePhysics.linear_velocity (both wheels,
+  # km/h) but over the interval between the 2 states around the time, less
+  # noisy than between 2 steps (the positions of the replay are rounded)
+  update_live_velocity: ->
+    b  = @buffer
+    dt = b[2].game_time - b[1].game_time
+    return if dt <= 0 || @teleport_between(b[1], b[2])
+    dx = (b[2].rear_wheel.x + b[2].front_wheel.x) - (b[1].rear_wheel.x + b[1].front_wheel.x)
+    dy = (b[2].rear_wheel.y + b[2].front_wheel.y) - (b[1].rear_wheel.y + b[1].front_wheel.y)
+    speed     = F(3.6 * 100 * Math.sqrt(dx * dx + dy * dy) / dt)
     @velocity = if speed > 500 then 0 else speed
 
   # The level moves the bike: the replay already contains it
@@ -213,8 +236,9 @@ class ReplayBikePhysics
     else
       ReplayBikePhysics.interpolate_linear(b, t)
 
-  # The state b moved to the time, at the speed of the frame between a and b
-  # (a can be after b), whatever the direction: all its points move with the frame
+  # The state b moved to the time (a can be after b): each point at its own
+  # speed between a and b, or at the speed of the frame if the direction
+  # changes between them (the rider isn't the same)
   @extrapolate: (a, b, time) ->
     p = Object.assign({}, b)
     return p if b.game_time == a.game_time
@@ -222,7 +246,11 @@ class ReplayBikePhysics
     dx = (b.center.x - a.center.x) * k
     dy = (b.center.y - a.center.y) * k
     for name, value of b when value? && value.x? && value.y?
-      p[name] = { x: value.x + dx, y: value.y + dy }
+      own_speed = a.dir == b.dir || name in ['center', 'rear_wheel', 'front_wheel'] # (the bike: whatever the direction)
+      if own_speed && a[name]?.x?
+        p[name] = { x: value.x + (value.x - a[name].x) * k, y: value.y + (value.y - a[name].y) * k }
+      else
+        p[name] = { x: value.x + dx, y: value.y + dy }
     p
 
   RIDER       = ['head', 'hand', 'elbow', 'shoulder', 'lower_body', 'knee', 'foot', 'swing_anchor', 'front_anchor']

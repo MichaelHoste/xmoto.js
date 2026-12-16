@@ -49,6 +49,7 @@ class Moto
     @previous = @current
     @physics.step(@level.scene.time)
     @current  = @render_state()
+    @script_hooks() if this == @level.scene.player()
 
     # the head touched the level: the rider dies at the end of the step
     if @physics.head_touched
@@ -122,6 +123,26 @@ class Moto
       when 'force'
         physics.add_body_force(time, args[0], args[1], args[2], args[3])
 
+  # The hooks of PlayerLocalBiker for the script (SceneOnBikerHooks): a wheel
+  # starts or stops touching the level (during the physics in X-Moto), a
+  # somersault is done (after the physics, if the rider is alive)
+  script_hooks: ->
+    scene   = @level.scene
+    physics = @physics
+
+    if physics.front_contacts? # (not the bikes that follow a replay)
+      for [wheel, contacts] in [[1, physics.front_contacts], [2, physics.rear_contacts]]
+        touching = contacts > 0
+        if touching != (@wheels_touching?[wheel] ? false)
+          @wheels_touching ?= {}
+          @wheels_touching[wheel] = touching
+          scene.wheel_touches(wheel, touching)
+
+    return if @dead
+    @somersaults ?= new SomersaultCounter()
+    counterclock = @somersaults.update(physics.state.frame_rot)
+    scene.somersault_done(counterclock) if counterclock?
+
   # Scene::_UpdateEntities: entities touched by the head, the wheels or the
   # body of the rider (from the state of the last step)
   update_entities: ->
@@ -140,7 +161,7 @@ class Moto
     body   = (state["#{name}#{suffix}"] for name in ['foot', 'knee', 'lower_body', 'shoulder', 'elbow', 'hand'])
 
     touching = []
-    for entity in @level.entities.list when entity.alive && entity.size.r > 0
+    for entity in @level.entities.list when entity.alive # (even of size 0: X-Moto touches them, ex. flowers with r="0.0")
       position = entity.position
       r        = entity.size.r
       continue if position.x + r < min_x || position.x - r > max_x || position.y + r < min_y || position.y - r > max_y
@@ -414,3 +435,51 @@ class Moto
 
   visible: ->
     AABB.testOverlap(@aabb, @level.camera.aabb)
+
+
+# SomersaultCounter (src/xmoto/SomersaultCounter.cpp): counts the turns of the
+# frame. update returns true (counterclockwise) or false when a somersault is
+# done, else undefined
+class SomersaultCounter
+
+  PI = Math.fround(3.14159)
+
+  constructor: ->
+    @initialized = false
+    @last        = 0
+    @current     = 0
+    @min         = 0
+    @max         = 0
+
+  # PlayerLocalBiker::getAngle
+  @angle: (frame_rot) ->
+    angle = Math.acos(frame_rot[0])
+    angle = 2 * PI - angle if frame_rot[2] < 0
+    angle
+
+  update: (frame_rot) ->
+    angle = SomersaultCounter.angle(frame_rot)
+    if !@initialized
+      @last        = angle
+      @initialized = true
+      return undefined
+
+    diff = @last - angle
+    # break the circle
+    if diff >= PI / 2.0
+      diff -= 2.0 * PI
+    else if diff <= -PI / 2.0
+      diff += 2.0 * PI
+
+    # only if the angle changed enough (else @last stays the same)
+    return undefined if diff < 0.05 && diff > -0.05
+
+    @current += diff
+    @min   = Math.min(@min, @current)
+    @max   = Math.max(@max, @current)
+    done   = @max - @min >= 2 * PI
+    @min   = @max = @current = 0 if done
+    @last  = angle
+
+    # (X-Moto counts it as clockwise, and tells the script it's counterclock)
+    if done then diff > 0.0 else undefined

@@ -396,6 +396,25 @@ class GameScene
       else
         i++
 
+  # HOOKS OF THE BIKE (SceneOnBikerHooks): the script is called at once
+
+  # wheel: 1 (front), 2 (rear)
+  wheel_touches: (wheel, touching) ->
+    return if !@play_events()
+    @call_hook("OnWheel#{wheel}Touchs", (if touching then 1 else 0))
+    @call_hook("OnWheel#{wheel}TouchsBy", (if touching then 1 else 0), 0)
+
+  somersault_done: (counterclock) ->
+    return if !@play_events()
+    @call_hook('OnSomersault', (if counterclock then 1 else 0))
+    @call_hook('OnSomersaultBy', (if counterclock then 1 else 0), 0)
+
+  call_hook: (name, args...) ->
+    try
+      @call(name, args...)
+    catch error
+      @fail("failed to invoke (void) #{name}(): #{error.message}")
+
   # KEYS (Game.SetKeyHook): called when the key is pressed
   key_pressed: (key) ->
     player = @player()

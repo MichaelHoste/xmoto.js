@@ -110,7 +110,7 @@ function compareEvents(original, ours) {
 }
 
 function describe(e) {
-  const values = Object.keys(e).filter((k) => !['time', 'type'].includes(k) && e[k] !== undefined)
+  const values = Object.keys(e).filter((k) => !['time', 'type', 'gap', 'wheels_gap', 'rider_gap'].includes(k) && e[k] !== undefined && e[k] !== null)
     .map((k) => `${k}=${typeof e[k] === 'number' ? Math.round(e[k] * 1000) / 1000 : JSON.stringify(e[k])}`);
   return `${(e.time / 100).toFixed(2)}s ${e.type}${values.length ? ' ' + values.join(' ') : ''}`;
 }
@@ -165,9 +165,23 @@ async function main() {
   fs.writeFileSync(path.join(__dirname, 'report.txt'), lines.join('\n') + '\n');
 
   console.log(`\nDone. ${results.length} replays: ${ok.length} identical, ${near.length} within ${NEAR / 100}s, ` +
-    `${keys.length} with keys (not checkable), ${differ.length} different, ${failed.length} failed`);
+    `${keys.length} not checkable (keys, wheels, random), ${differ.length} different, ${failed.length} failed`);
   console.log('Details in test/replays/report.txt');
   process.exit(differ.length || failed.length ? 1 : 0);
+}
+
+// The precision of the positions of the replays: 1cm for the wheels, 4cm for
+// the rider (rebuilt from 8-bit positions around the frame)
+const WHEELS_PRECISION = 0.01;
+const RIDER_PRECISION  = 0.04;
+const known = (g) => g !== undefined && g !== null;
+// not touched, but closer than the precision
+function missedWithin(wheels, rider) {
+  return (known(wheels) && wheels <= WHEELS_PRECISION) || (known(rider) && rider <= RIDER_PRECISION);
+}
+// touched, but not deeper than the precision
+function touchedWithin(wheels, rider) {
+  return (!known(wheels) || wheels >= -WHEELS_PRECISION) && (!known(rider) || rider >= -RIDER_PRECISION);
 }
 
 function report(r, args) {
@@ -180,7 +194,25 @@ function report(r, args) {
   const rp   = r.replay;
   // (the entities destroyed by the check are reported apart)
   const isForced = (e) => e.type === 'EntityDestroyed' && (r.forced || []).some((f) => f.id === e.id && f.time === e.time);
-  const cmp  = compareEvents(rp.events.filter((e) => !isForced(e)), r.recorded);
+  // (and the strawberries taken by the check, a few steps after the original)
+  const byCheck = (e) => e.type === 'EntityDestroyed' && (r.forced || []).some((f) => f.id === e.id && e.time >= f.time && e.time <= f.time + 6);
+  const cmp  = compareEvents(rp.events.filter((e) => !isForced(e)), r.recorded.filter((e) => !byCheck(e)));
+  // a strawberry taken earlier or later than the original, but by a touch
+  // within the precision of the replay (the bike skims it): precision
+  const skimmed = (p) => {
+    if (p.original.type !== 'EntityDestroyed' || !p.ours.taken) return false;
+    if (p.diff < 0) { // taken earlier: by a touch not deeper than the precision
+      const t = (r.touches || []).find((t) => t.id === p.ours.id && Math.abs(t.time - p.ours.time) <= 1);
+      return !!t && touchedWithin(t.wheels_gap, t.rider_gap);
+    }
+    // taken later: the bike was as close as the precision when the original took it
+    const o = (r.originalGaps || []).find((g) => g.id === p.original.id && g.time === p.original.time);
+    return !!o && missedWithin(o.wheels_gap, o.rider_gap);
+  };
+  cmp.skimmed = cmp.pairs.filter((p) => Math.abs(p.diff) > NEAR && skimmed(p));
+  cmp.pairs   = cmp.pairs.filter((p) => !(Math.abs(p.diff) > NEAR && skimmed(p)));
+  cmp.approx  = cmp.approx.concat(cmp.skimmed);
+
   const diffs = cmp.pairs.map((p) => Math.abs(p.diff));
   const exact = diffs.filter((d) => d === 0).length;
   const close = diffs.filter((d) => d > 0 && d <= NEAR).length;
@@ -198,37 +230,51 @@ function report(r, args) {
   const eventsSame = cmp.missing.length === 0 && cmp.extra.length === 0 && far.length === 0;
   const fuzzy = cmp.approx.length + cmp.repeated.length;
 
+  // Precision of the replays: a strawberry missed by less than 1cm, a wrecker
+  // touched by less than 4cm where the original didn't die (the head and the
+  // body are rebuilt from 8-bit positions: less precise than the wheels; the
+  // record holders often skim the wreckers)
+  const PRECISION       = 0.01;
+  const GRAZE_PRECISION = 0.04;
+  const forced   = r.forced || [];
+  const missedBy = (e) => missedWithin(e.wheels_gap, e.rider_gap);
+  const grazes   = (r.grazes || []).map((g) => Object.assign({}, g, { depth: Math.max(0, ...g.wreckers.map((w) => -w.gap)) }));
+  // (the original finished, XMoto.js didn't: by how much the bike missed the flower)
+  const FLOWER_PRECISION = 0.02;
+  const missedFlower = rp.finished && !r.finished && !r.dead && r.endGap !== null && r.endGap !== undefined && r.endGap <= FLOWER_PRECISION;
+  const endFine  = endOk || endNear || missedFlower;
+  // (during a direction change or just before a teleportation, the positions
+  // of the rider are guessed: a wrecker touched then is within the precision)
+  const real     = forced.some((e) => !missedBy(e)) || grazes.some((g) => g.depth > GRAZE_PRECISION && !g.guessed) || !endFine || !eventsSame;
+
   // the keys pressed are not in the replays: what the script does with them
   // (Game.SetKeyHook) can't be checked
-  // a strawberry missed by less than 1cm: the precision of the positions of the replay
-  const PRECISION = 0.01;
-  const forced = r.forced || [];
-  const missedBy = (e) => e.gap !== undefined && e.gap !== null && e.gap <= PRECISION;
-  r.status = forced.some((e) => !missedBy(e)) ? (r.keyHooks ? 'keys' : 'different')
-           : forced.length && (endOk || endNear) && eventsSame ? 'near'
-           : forced.length ? (r.keyHooks ? 'keys' : 'different')
-           : endOk && eventsSame && close === 0 && fuzzy === 0 ? 'same'
-           : (endOk || endNear) && eventsSame ? 'near'
-           : r.keyHooks && (endOk || endNear || !rp.finished) ? 'keys'
-           : 'different';
+  // (nor whether the wheels touch the level: OnWheel1Touchs, OnWheel2Touchs)
+  // (nor the random numbers of the script: math.random, seeded at random by X-Moto)
+  const unknown  = r.keyHooks ? 'keys' : r.wheelHooks ? 'the contacts of the wheels' : r.random ? 'random numbers' : null;
+  r.status = real ? (unknown ? 'keys' : 'different')
+           : endOk && close === 0 && fuzzy === 0 && !forced.length && !grazes.length ? 'same'
+           : 'near';
 
   const mark = { same: '✓', near: '≈', keys: '⌨', different: '✗' }[r.status];
   const finish = rp.finished ? `${(rp.finish_time / 100).toFixed(2)}s` : 'unfinished';
   const endText = !rp.finished ? (r.finished ? 'XMoto.js wins' : 'not finished either')
-                : end === null ? (r.dead ? 'XMoto.js: dead' : 'XMoto.js: not finished')
+                : end === null ? (r.dead ? 'XMoto.js: dead' : missedFlower ? `XMoto.js missed the flower by ${Math.round(r.endGap * 1000)}mm (the precision of the replay)` : 'XMoto.js: not finished' + (r.endGap !== null && r.endGap !== undefined ? ` (${Math.round(r.endGap * 1000)}mm from the flower)` : ''))
                 : end === 0 ? 'same finish' : `finish ${end > 0 ? '+' : ''}${end / 100}s`;
 
   const lines = [`${mark} ${r.file} ${r.levelId} (${r.level}) by ${rp.player}, ${finish}: ${endText}, ` +
     `events ${exact}/${rp.events.length} same time` + (close ? `, ${close} within ${NEAR / 100}s` : '') +
     (far.length ? `, ${far.length} later/earlier` : '') + (cmp.missing.length ? `, ${cmp.missing.length} missing` : '') +
     (cmp.extra.length ? `, ${cmp.extra.length} extra` : '') +
-    (cmp.approx.length ? `, ${cmp.approx.length} with close values` : '') +
+    (cmp.approx.length > cmp.skimmed.length ? `, ${cmp.approx.length - cmp.skimmed.length} with close values` : '') +
+    (cmp.skimmed.length ? `, ${cmp.skimmed.length} strawberr${cmp.skimmed.length > 1 ? 'ies' : 'y'} skimmed (taken at another time: the precision of the replay)` : '') +
     (cmp.repeated.length ? `, ${cmp.repeated.length} repeated once more/less` : '') +
     (forced.length ? `, ${forced.length} destroyed by the check (not by the level)` : '') +
-    (r.status === 'keys' ? ' (the script uses keys: not checkable)' : '')];
+    (r.status === 'keys' ? ` (the script uses ${unknown}: not checkable)` : '')];
   for (const e of forced) {
-    const gap = e.gap === undefined || e.gap === null ? '' : missedBy(e) ? ` (missed by ${Math.round(e.gap * 1000)}mm: the precision of the replay)` : ` (${Math.round(e.gap * 1000)}mm away)`;
-    lines.push(`    not destroyed: ${describe(Object.assign({}, e, { gap: undefined }))}${gap}`);
+    const g   = Math.min(known(e.wheels_gap) ? e.wheels_gap : Infinity, known(e.rider_gap) ? e.rider_gap : Infinity);
+    const gap = !isFinite(g) ? '' : missedBy(e) ? ` (missed by ${Math.round(g * 1000)}mm: the precision of the replay)` : ` (${Math.round(g * 1000)}mm away)`;
+    lines.push(`    not destroyed: ${describe(Object.assign({}, e, { gap: undefined, wheels_gap: undefined, rider_gap: undefined }))}${gap}`);
   }
 
   if (r.status !== 'same' || args.verbose) {
@@ -241,6 +287,14 @@ function report(r, args) {
       for (const e of cmp.repeated) lines.push(`    repeated: ${describe(e)}`);
     }
     if (args.verbose) for (const p of cmp.pairs.filter((p) => p.diff !== 0 && Math.abs(p.diff) <= NEAR)) lines.push(`    time ${p.diff > 0 ? '+' : ''}${p.diff / 100}s: ${describe(p.original)}`);
+  }
+  if (grazes.length) {
+    const deepest = grazes.reduce((x, y) => (y.depth > x.depth ? y : x));
+    lines[0] += `, touches a wrecker the original survived (${grazes.length} step(s), deepest ${Math.round(deepest.depth * 1000)}mm at ${(deepest.time / 100).toFixed(2)}s: ${deepest.wreckers.map((w) => w.id).join(', ')}${deepest.guessed ? ', rider turning: guessed positions' : ''})`;
+  }
+  if (r.death) {
+    const w = r.death.wreckers.map((e) => `${e.id} (${e.gap < 0 ? 'overlap ' + Math.round(-e.gap * 1000) + 'mm' : Math.round(e.gap * 1000) + 'mm away'})`).join(', ');
+    lines.push(`    died at ${(r.death.time / 100).toFixed(2)}s: ${w || 'killed by the script'}`);
   }
   for (const e of r.scriptErrors || []) lines.push(`    script: ${e}`);
 

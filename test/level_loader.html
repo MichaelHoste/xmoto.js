@@ -159,33 +159,88 @@
               // hundredths later (ex. a touch on the edge, just before a
               // teleportation) is destroyed, to go on with the same level:
               // it's reported (forced)
+              // Distance between the bike (wheels, head, body segments) and an
+              // entity (negative: they overlap)
+              // (gaps of the wheels and of the rider: the rider is less precise in the replays)
+              var bikeGaps = function(target, st) {
+                st = st || moto.physics.state;
+                var p = moto.physics.p, dir = st.dir || moto.physics.dir;
+                var head = dir == 1 ? st.head : st.head2;
+                var gap = function(point, r) { return Math.hypot(point.x - target.position.x, point.y - target.position.y) - target.size.r - r; };
+                var wheels = Math.min(gap(st.front_wheel, p.bike_wheel_radius), gap(st.rear_wheel, p.bike_wheel_radius));
+                var g = gap(head, p.rider_head_size);
+                var sfx = dir == 1 ? '' : '2';
+                var body = ['foot', 'knee', 'lower_body', 'shoulder', 'elbow', 'hand'].map(function(n) { return st[n + sfx]; });
+                for (var j = 0; j + 1 < body.length; j++) {
+                  var a = body[j], b = body[j + 1];
+                  if (!a || !b) continue;
+                  var vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy;
+                  var u = l2 ? Math.max(0, Math.min(1, ((target.position.x - a.x) * vx + (target.position.y - a.y) * vy) / l2)) : 0;
+                  g = Math.min(g, gap({ x: a.x + u * vx, y: a.y + u * vy }, 0));
+                }
+                return { wheels: wheels, rider: g };
+              };
+              var bikeGap = function(target, st) {
+                var g = bikeGaps(target, st);
+                return Math.min(g.wheels, g.rider);
+              };
+
+              // What kills the bike: the wreckers it touches (and how deep).
+              // The record holders often skim the wreckers: when the replay
+              // goes on, a wrecker touched by the bike that follows it is
+              // reported (grazes, with how deep it touches) and the run goes on
+              var death = null, grazes = [];
+              var kill_player = scene.kill_player.bind(scene);
+              scene.kill_player = function() {
+                if (death || moto.dead) return;
+                var wreckers = moto.touching.filter(function(e) { return e.typeid === 'Wrecker'; })
+                                            .map(function(e) { return { id: e.id, gap: bikeGap(e, before) }; }); // (touched with the state of the step before)
+                var replay_goes_on = replay.finished || scene.time < last - 5;
+                if (wreckers.length && replay_goes_on) {
+                  grazes.push({ time: scene.time, wreckers: wreckers, guessed: !!before.guessed });
+                  return;
+                }
+                death = { time: scene.time, wreckers: wreckers };
+                kill_player();
+              };
+
+              // how deep the bike touches each strawberry it takes (with the
+              // state of the step before, like the touches of the scene)
+              var touches = [];
+              var touch_entity = scene.touch_entity.bind(scene);
+              scene.touch_entity = function(m, entity) {
+                if (entity.typeid === 'Strawberry') {
+                  var gs = before ? bikeGaps(entity, before) : null;
+                  touches.push({ id: entity.id, time: scene.time, wheels_gap: gs && gs.wheels, rider_gap: gs && gs.rider });
+                }
+                touch_entity(m, entity);
+              };
+
               var last = replay.states[replay.states.length - 1].game_time;
               var destroyed = replay.events.filter(function(e) { return e.type === 'EntityDestroyed'; });
               var next = 0, forced = [];
+              var before = null, endGap = Infinity;
               while (scene.time < last + 200 && !moto.finished && !moto.dead) {
+                before = $.extend(true, {}, moto.physics.state, { dir: moto.physics.dir, guessed: moto.physics.guessed });
                 level.time += 10;
                 level.physics.update();
 
-                // closest gap between the bike (wheels, head) and the entities
-                // that the replay destroys about now
-                var st = moto.physics.state, p = moto.physics.p;
-                var head = moto.physics.dir == 1 ? st.head : st.head2;
+                // at the end, closest gap between the bike and the flowers
+                if (scene.time >= last - 10) {
+                  level.entities.list.forEach(function(en) {
+                    if (en.typeid === 'EndOfLevel' && en.alive) endGap = Math.min(endGap, bikeGap(en, before));
+                  });
+                }
+
+                // closest gap between the bike (wheels, head, body) and the
+                // entities that the replay destroys about now
                 for (var k = next; k < destroyed.length && destroyed[k].time <= scene.time + 10; k++) {
                   var target = level.entities.find(destroyed[k].id);
                   if (!target) continue;
-                  var gap = function(point, r) { return Math.hypot(point.x - target.position.x, point.y - target.position.y) - target.size.r - r; };
-                  var g = Math.min(gap(st.front_wheel, p.bike_wheel_radius), gap(st.rear_wheel, p.bike_wheel_radius), gap(head, p.rider_head_size));
-                  // the body: segments foot, knee, lower body, shoulder, elbow, hand
-                  var sfx = moto.physics.dir == 1 ? '' : '2';
-                  var body = ['foot', 'knee', 'lower_body', 'shoulder', 'elbow', 'hand'].map(function(n) { return st[n + sfx]; });
-                  for (var j = 0; j + 1 < body.length; j++) {
-                    var a = body[j], b = body[j + 1];
-                    if (!a || !b) continue;
-                    var vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy;
-                    var u = l2 ? Math.max(0, Math.min(1, ((target.position.x - a.x) * vx + (target.position.y - a.y) * vy) / l2)) : 0;
-                    g = Math.min(g, gap({ x: a.x + u * vx, y: a.y + u * vy }, 0));
-                  }
-                  destroyed[k].gap = Math.min(destroyed[k].gap === undefined ? Infinity : destroyed[k].gap, g);
+                  var gs = bikeGaps(target, before);
+                  destroyed[k].gap         = Math.min(destroyed[k].gap === undefined ? Infinity : destroyed[k].gap, gs.wheels, gs.rider);
+                  destroyed[k].wheels_gap  = Math.min(destroyed[k].wheels_gap === undefined ? Infinity : destroyed[k].wheels_gap, gs.wheels);
+                  destroyed[k].rider_gap   = Math.min(destroyed[k].rider_gap === undefined ? Infinity : destroyed[k].rider_gap, gs.rider);
                 }
 
                 while (next < destroyed.length && destroyed[next].time <= scene.time - 5) {
@@ -213,9 +268,17 @@
               scriptErrors: scriptErrors,
               finished:     moto.finished,
               dead:         moto.dead,
+              death:        typeof death !== 'undefined' ? death : null,
+              grazes:       typeof grazes !== 'undefined' ? grazes : [],
+              endGap:       typeof endGap !== 'undefined' && isFinite(endGap) ? endGap : null,
+              touches:      typeof touches !== 'undefined' ? touches : [],
+              // how close the bike was to each strawberry around the time the original took it
+              originalGaps: typeof destroyed !== 'undefined' ? destroyed.map(function(e) { return { id: e.id, time: e.time, wheels_gap: isFinite(e.wheels_gap) ? e.wheels_gap : null, rider_gap: isFinite(e.rider_gap) ? e.rider_gap : null }; }) : [],
               end_time:     moto.end_time,
               recorded:     scene.recorded,
               keyHooks:     /SetKeyHook/.test(level.script.code || ''),
+              wheelHooks:   /function\s+OnWheel[12]Touchs/.test(level.script.code || ''),
+              random:       /math\.random/.test(level.script.code || ''),
               forced:       typeof forced !== 'undefined' ? forced : [],
               replay:       { level_id: replay.level_id, player: replay.player, finished: replay.finished,
                               finish_time: replay.finish_time, events: replay.events, version: replay.version }
