@@ -181,9 +181,9 @@ have them read by X-Moto):
 
 #### World records of each level
 
-Each level shows its world record of xmoto.org (holder and time), with buttons
-to watch it or to race against it (`?level=189&record=watch` or
-`&record=race` in the URL). The records are a copy of the replays of
+The list of levels shows the world record of xmoto.org of each level (holder
+and time): its play button watches it, Open (or a double-click) races against
+it (`?level=189&record=watch` or `&record=race` in the URL). The records are a copy of the replays of
 xmoto.org, in `records/` (not in git, ~175 MB):
 
     node test/replays/download_world_records.js   # from X-Moto's cache of the high-scores list

@@ -84,15 +84,17 @@ or deploy.
 - World records: `records/` (not in git, kept by deploy.sh, uploaded apart
   with rsync) holds the world-record replays of xmoto.org and
   `records/records.json` (level file => player, time, replay), from
-  `node test/replays/download_world_records.js`. index.html shows them above
-  the game (#record: watch, race), `?level=N&record=watch|race`.
+  `node test/replays/download_world_records.js`. The list of levels and the
+  time panel show them, `?level=N&record=watch|race`.
 - index.html: drop a .rpl on the page (shift: watch it), or `?rpl=url`
   (`&watch=true`). `data/Levels/levels.json` (level id => file) and
   `data/Levels/levels_list.json` (number and name of each level) come from
   `node test/replays/build_levels_index.js` (run it after adding levels).
 - The list of levels (`level_picker.js`, the button under the game): filter
-  by name or number, the world record of each level, double-click (Enter)
-  races the record, the watch button (Shift+Enter) watches it. index.html
+  by name or number, the best time of the player and the world record of
+  each level. Double-click, Enter or Open (the see-through footer) races the
+  record; the play button before a time watches that run (Shift+Enter: the
+  world record). index.html
   keeps the level in the URL (`?level=N&record=watch|race`). While the list
   is open it keeps the keys (the game listens to the whole page).
 - The runs of the player are recorded as X-Moto replays

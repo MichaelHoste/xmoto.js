@@ -1,14 +1,15 @@
 // The list of levels of index.html: filter by name (or number), with the best
 // time of the player and the world record of each level. A click selects a
-// level, a double-click (or Enter) races its world record (plays it alone if
-// there is none), the watch button (or Shift+Enter) watches the record.
+// level, a double-click (or Enter, or Open) races its world record (plays it
+// alone if there is none). The play button before a time watches that run
+// (Shift+Enter: the world record).
 //
 //   var picker = new LevelPicker({
 //     levels:      [[number, name], ...],          // data/Levels/levels_list.json
 //     records:     { 'l1.lvl': { player, time } }, // records/records.json
 //     bests:       { 'l1.lvl': { time } },         // (optional) the best times of the player (LocalRecords)
 //     format_time: function(hundredths) { ... },
-//     choose:      function(file, mode) { ... },   // mode: 'play', 'race' or 'watch'
+//     choose:      function(file, mode) { ... },   // mode: 'play', 'race', 'watch' or 'watch-best' (the best run of the player)
 //     opened:      function() { ... }              // (optional) the list is shown
 //   })
 //   picker.set_current('l1.lvl')
@@ -20,7 +21,7 @@
   var ICONS = {
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
     close:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>',
-    watch:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l7.5-4.5z" fill="currentColor"/></svg>',
+    watch:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
     sort:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>'
   };
 
@@ -117,17 +118,14 @@
         '<div class="lp-list" id="lp-list" role="listbox" aria-label="Levels"></div>' +
         '<div class="lp-empty">No level matches this filter</div>' +
         '<div class="lp-footer">' +
-          '<span class="lp-hint"><span class="lp-key">Double-click</span> or <span class="lp-key">Enter</span> to race the record <span class="lp-sep">·</span> <span class="lp-key">Shift+Enter</span> to watch it</span>' +
-          '<span class="lp-actions">' +
-            '<button class="lp-button lp-play" type="button" title="Play the selected level alone">Play alone</button>' +
-            '<button class="lp-button lp-button-primary lp-race" type="button" title="Race against the world record of the selected level">&#9873; Race the record</button>' +
-          '</span>' +
+          '<button class="lp-button lp-open-button" type="button" title="Open the selected level, against its world record (Enter or double-click)">Open</button>' +
         '</div>' +
       '</div>';
 
     this.dialog = el.querySelector('.lp-dialog');
     this.input  = el.querySelector('.lp-filter');
     this.list   = el.querySelector('.lp-list');
+    this.footer = el.querySelector('.lp-footer');
     this.count  = el.querySelector('.lp-count');
     this.empty  = el.querySelector('.lp-empty');
 
@@ -142,9 +140,9 @@
           '<span class="lp-best"></span>' +
           '<span class="lp-record">' +
             (record
-              ? '<span class="lp-time" title="' + escape_html('World record by ' + record.player) + '">' + escape_html(self.options.format_time(record.time)) + '</span>' +
-                '<button class="lp-watch" type="button" tabindex="-1" title="' + escape_html('Watch the world record (' + record.player + ')') + '" aria-label="Watch the world record">' + ICONS.watch + '</button>'
-              : '<span class="lp-time lp-none">&mdash;</span><span class="lp-watch-space"></span>') +
+              ? '<button class="lp-watch" type="button" tabindex="-1" title="' + escape_html('Watch the world record (' + record.player + ')') + '" aria-label="Watch the world record">' + ICONS.watch + '</button>' +
+                '<span class="lp-time" title="' + escape_html('World record by ' + record.player) + '">' + escape_html(self.options.format_time(record.time)) + '</span>'
+              : '<span class="lp-time lp-none">&mdash;</span>') +
           '</span>' +
         '</div>';
     });
@@ -176,8 +174,7 @@
     el.addEventListener('dblclick', function(event) { event.stopPropagation(); });
     this.input.addEventListener('input', function() { self.filter(); });
     el.querySelector('.lp-close').addEventListener('click', function() { self.close(); });
-    el.querySelector('.lp-play').addEventListener('click', function() { self.choose(self.selected, 'play'); });
-    el.querySelector('.lp-race').addEventListener('click', function() { self.choose(self.selected, 'race'); });
+    el.querySelector('.lp-open-button').addEventListener('click', function() { self.choose(self.selected, 'race'); });
     el.querySelectorAll('.lp-col').forEach(function(button) {
       button.addEventListener('click', function() {
         self.sort(button.getAttribute('data-sort'));
@@ -189,7 +186,9 @@
       var row = event.target.closest('.lp-row');
       if (!row) return;
       var level = self.levels[row.getAttribute('data-index')];
-      if (event.target.closest('.lp-watch')) {
+      if (event.target.closest('.lp-watch-best')) {
+        self.choose(level, 'watch-best');
+      } else if (event.target.closest('.lp-watch')) {
         self.choose(level, 'watch');
       } else {
         self.select(level, false);
@@ -279,7 +278,10 @@
 
   LevelPicker.prototype.show_best = function(level) {
     var best = this.bests[level.file];
-    level.best_el.textContent = best ? this.options.format_time(best.time) : '\u2014';
+    level.best_el.innerHTML = best
+      ? '<button class="lp-watch lp-watch-best" type="button" tabindex="-1" title="Watch your best run" aria-label="Watch your best run">' + ICONS.watch + '</button>' +
+        '<span class="lp-best-time">' + escape_html(this.options.format_time(best.time)) + '</span>'
+      : '&mdash;';
     level.best_el.classList.toggle('lp-none', !best);
     // (better than the world record)
     var record = this.records[level.file];
@@ -334,8 +336,7 @@
       this.selected.row.setAttribute('aria-selected', 'false');
     }
     this.selected = level || null;
-    this.el.querySelector('.lp-race').disabled = !(level && this.records[level.file]);
-    this.el.querySelector('.lp-play').disabled = !level;
+    this.el.querySelector('.lp-open-button').disabled = !level;
     if (!level) {
       this.input.removeAttribute('aria-activedescendant');
       return;
@@ -348,12 +349,13 @@
 
   // (the rows are positioned in the list: .lp-list is position: relative)
   LevelPicker.prototype.scroll_to = function(level, where) {
-    var list = this.list, row = level.row;
+    // (the bottom of the list is under the see-through footer)
+    var list = this.list, row = level.row, height = list.clientHeight - this.footer.offsetHeight;
     var top = row.offsetTop, bottom = top + row.offsetHeight;
-    if (where === 'center') list.scrollTop = top - (list.clientHeight - row.offsetHeight) / 2;
+    if (where === 'center') list.scrollTop = top - (height - row.offsetHeight) / 2;
     else if (where === 'start') list.scrollTop = top;
     else if (top < list.scrollTop) list.scrollTop = top;
-    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    else if (bottom > list.scrollTop + height) list.scrollTop = bottom - height;
   };
 
   LevelPicker.prototype.move = function(delta) {
@@ -366,7 +368,7 @@
   LevelPicker.prototype.keydown = function(event) {
     // the keys of the list, unless a button has the focus (Enter: its own action)
     var on_button = !!(event.target.closest && event.target.closest('button'));
-    var page = Math.max(1, Math.floor(this.list.clientHeight / ROW_HEIGHT) - 1);
+    var page = Math.max(1, Math.floor((this.list.clientHeight - this.footer.offsetHeight) / ROW_HEIGHT) - 1);
     switch (event.key) {
       case 'Escape': // (first the filter, then the list)
         if (this.input.value) { this.input.value = ''; this.filter(); this.input.focus(); }
@@ -390,7 +392,8 @@
   // Plays the level: 'race' or 'watch' its world record ('play' alone if it has none)
   LevelPicker.prototype.choose = function(level, mode) {
     if (!level) return;
-    if (mode !== 'play' && !this.records[level.file]) mode = 'play';
+    if ((mode === 'race' || mode === 'watch') && !this.records[level.file]) mode = 'play';
+    if (mode === 'watch-best' && !this.bests[level.file]) return;
     this.ignore_dblclick_until = Date.now() + 500;
     this.close();
     this.options.choose(level.file, mode);

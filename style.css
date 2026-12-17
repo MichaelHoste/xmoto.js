@@ -181,59 +181,6 @@ body {
   font-size: 17px;
 }
 
-/* World record of the level, above the top left corner of the game */
-#record {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  margin-bottom: 9px;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 15px;
-  line-height: 22px;
-  color: #333333;
-  white-space: nowrap;
-}
-
-#record .record-time {
-  font-weight: 500;
-}
-
-/* long names of players (ex. "Good times of Xmoto are over, but memories last forever (david.hk)") */
-#record .record-player {
-  display: inline-block;
-  max-width: 180px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: bottom;
-}
-
-:fullscreen #record {
-  display: none !important;
-}
-
-#record .record-button {
-  display: inline-block;
-  box-sizing: border-box;
-  min-width: 92px; /* (wide enough for "Play alone": the buttons don't move) */
-  margin-left: 8px;
-  padding: 0 10px;
-  text-align: center;
-  border: 1px solid rgba(0, 136, 204, 0.55);
-  border-radius: 11px;
-  background: transparent;
-  color: #08c;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 20px;
-  text-decoration: none;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-#record .record-button:hover {
-  border-color: #08c;
-  background: rgba(0, 136, 204, 0.08);
-}
-
 #hint {
   display: flex;
   align-items: center;
@@ -507,6 +454,7 @@ html.lp-no-scroll {
 }
 
 .lp-dialog {
+  position: relative; /* (the footer floats over the bottom of the list) */
   display: flex;
   flex-direction: column;
   width: 760px;
@@ -640,7 +588,6 @@ html.lp-no-scroll {
 
 .lp-col-record {
   justify-content: flex-end;
-  padding-right: 38px; /* (above the times, not the watch buttons) */
 }
 
 .lp-col-best {
@@ -675,6 +622,7 @@ html.lp-no-scroll {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding-bottom: 42px; /* (the last levels can scroll above the footer) */
 }
 
 .lp-row {
@@ -754,7 +702,9 @@ html.lp-no-scroll {
 }
 
 .lp-best {
-  text-align: right;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   color: #08c;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
@@ -778,29 +728,54 @@ html.lp-no-scroll {
   color: #cccccc;
 }
 
-.lp-watch, .lp-watch-space {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin-left: 12px;
-}
-
+/* hidden: it slides in from the right when the cursor is on the row */
 .lp-watch {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
   padding: 0;
   border: 1px solid rgba(0, 136, 204, 0.45);
   border-radius: 50%;
   background: transparent;
   color: #08c;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  max-width: 0;
+  margin-right: 0;
+  border-width: 0;
+  opacity: 0;
+  transform: translateX(10px);
+  overflow: hidden;
+  transition: max-width 0.18s ease-out, margin-right 0.18s ease-out, opacity 0.18s ease-out,
+              transform 0.18s ease-out, background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.lp-row:hover .lp-watch, .lp-watch:focus-visible {
+  max-width: 15px;
+  margin-right: 6px;
+  border-width: 1px;
+  opacity: 1;
+  transform: none;
+}
+
+/* (no cursor: always shown) */
+@media (hover: none) {
+  .lp-watch {
+    max-width: 15px;
+    margin-right: 6px;
+    border-width: 1px;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .lp-watch svg {
-  width: 16px;
-  height: 16px;
+  flex: none;
+  width: 13px;
+  height: 13px;
 }
 
 .lp-watch:hover {
@@ -827,33 +802,36 @@ html.lp-no-scroll {
 }
 
 .lp-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 16px 12px 18px;
-  border-top: 1px solid #ececec;
-  background: #fafafa;
+  justify-content: center;
+  height: 42px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  background: rgba(255, 255, 255, 0.45);
+  -webkit-backdrop-filter: blur(3px) saturate(160%);
+  backdrop-filter: blur(3px) saturate(160%);
 }
 
-.lp-hint {
-  color: #999999;
-  font-size: 12px;
-  line-height: 18px;
+/* outlined (.lp-button: its rules come after) */
+.lp-button.lp-open-button {
+  min-width: 96px;
+  height: 26px;
+  padding: 0 16px;
+  border: 1px solid #08c;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.6);
+  color: #08c;
+  font-size: 13px;
+  font-weight: 500;
 }
 
-.lp-key {
-  color: #555555;
-}
-
-.lp-sep {
-  margin: 0 3px;
-}
-
-.lp-actions {
-  display: flex;
-  flex: none;
-  gap: 8px;
+.lp-button.lp-open-button:hover:not(:disabled) {
+  background: #08c;
+  color: #ffffff;
 }
 
 .lp-button {
