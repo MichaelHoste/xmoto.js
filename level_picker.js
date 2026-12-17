@@ -10,7 +10,8 @@
 //     bests:       { 'l1.lvl': { time } },         // (optional) the best times of the player (LocalRecords)
 //     format_time: function(hundredths) { ... },
 //     choose:      function(file, mode) { ... },   // mode: 'play', 'race', 'watch' or 'watch-best' (the best run of the player)
-//     opened:      function() { ... }              // (optional) the list is shown
+//     opened:      function() { ... },             // (optional) the list is shown
+//     align_with:  function() { return element }    // (optional) the list opens exactly over it (the game)
 //   })
 //   picker.set_current('l1.lvl')
 //   picker.set_best('l1.lvl', time)
@@ -166,6 +167,9 @@
     };
     // (a double-click just after a choice: not on the game, under the list,
     // where it toggles the fullscreen)
+    window.addEventListener('resize', function() {
+      if (self.is_open) { self.place(); self.align_columns(); }
+    });
     window.addEventListener('dblclick', function(event) {
       if (Date.now() < (self.ignore_dblclick_until || 0)) { event.stopPropagation(); event.preventDefault(); }
     }, true);
@@ -213,11 +217,28 @@
     this.el.classList.add('lp-open');
     document.documentElement.classList.add('lp-no-scroll');
     if (this.options.opened) this.options.opened();
+    this.place();
     this.align_columns();
     this.filter();
     this.select(this.current && !this.current.row.hidden ? this.current : this.visible[0], 'center');
     this.input.focus();
     this.input.select();
+  };
+
+  // The list exactly over the game (options.align_with): the same top and
+  // bottom, centered on it. Otherwise (no room), in the middle of the window
+  LevelPicker.prototype.place = function() {
+    var el = this.el, style = this.dialog.style;
+    el.classList.remove('lp-aligned');
+    style.marginTop = style.marginLeft = style.height = '';
+    var target = this.options.align_with && this.options.align_with();
+    if (!target) return;
+    var rect = target.getBoundingClientRect(), width = this.dialog.offsetWidth;
+    if (rect.top < 8 || rect.bottom > window.innerHeight - 8 || rect.height < 400 || rect.width < width) return;
+    el.classList.add('lp-aligned');
+    style.marginTop  = rect.top + 'px';
+    style.height     = rect.height + 'px';
+    style.marginLeft = Math.round(rect.left + (rect.width - width) / 2) + 'px';
   };
 
   // The titles above the values: the scrollbar of the list takes its width

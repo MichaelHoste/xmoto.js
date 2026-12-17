@@ -313,7 +313,8 @@
             format_time: function(time) { return format_time(time) + 's' },
             choose:      function(file, how) { how == 'watch-best' ? watch_best(file) : load_level(file, how == 'play' ? null : how) },
             // (the keys held when the list opens: released, the list keeps their keyup)
-            opened:      function() { var l = window.xmoto_level; if(l && l.input) l.input.release_keys() }
+            opened:      function() { var l = window.xmoto_level; if(l && l.input) l.input.release_keys() },
+            align_with:  function() { return document.querySelector('#xmoto canvas') }
           })
           // (a level that doesn't exist: the first one)
           if(levels.length && !picker.level(current)) current = 'l' + levels[0][0] + '.lvl'

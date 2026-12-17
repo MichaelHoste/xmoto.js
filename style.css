@@ -1,8 +1,12 @@
+/* (the game in the middle of the window: #content) */
 body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100vh;
   background: url('background.png');
   margin: 0px;
-  padding-bottom: 40px;
-  /* overflow: hidden; */
+  padding: 40px 0; /* (room for the links above the game and the deployed commit below) */
 }
 
 .back {
@@ -57,17 +61,18 @@ body {
   z-index: 1;
 }
 
+/* The game, centered in the window (horizontally and vertically): as wide
+   as the canvas (?width=), the arrows of the previous and next levels
+   outside, on each side. A window too small: it starts at the top */
 #content {
   position: relative;
-  width: 1200px;
-  margin-left: auto;
-  margin-right: auto;
-  margin-top: 60px;
+  top: 18px; /* (half the bar under the canvas: the canvas itself is in the middle) */
+  width: fit-content;
+  margin: auto;
 }
 
 #xmoto {
   position: relative;
-  float: left;
   box-shadow: 0px 0px 30px #888;
 }
 
@@ -98,27 +103,32 @@ body {
   opacity: 0.7;
 }
 
+/* The counters of debug mode (in #xmoto), above the top right corner of the
+   game, on the left of the "normal mode" link and on its bottom line */
 .stats-fps {
   position: absolute !important;
-  right: 200px !important;
+  right: 182px !important;
   left: inherit !important;
-  top: -48px !important;
+  top: -55px !important;
 }
 
 .stats-ms {
   position: absolute !important;
   left: inherit !important;
-  right: 120px !important;
-  top: -48px !important;
+  right: 96px !important;
+  top: -55px !important;
 }
 
+/* (narrower when the page has no room for them: the game stays centered) */
 #prev-level, #next-level {
+  position: absolute;
+  top: 0;
   box-sizing: border-box;
   -moz-box-sizing: border-box;
-  width:100px;
+  width: clamp(0px, calc((100vw - 100%) / 2), 100px);
   height:600px;
   padding-top: 234px;
-  float:left;
+  overflow: hidden;
   cursor:pointer;
   color:#E5E5E5;
   font-family: "Helvetica Neue",Helvetica,Arial,sans-serif;
@@ -128,6 +138,14 @@ body {
   transition: color 0.15s ease-in-out;
 }
 
+#prev-level {
+  right: 100%;
+}
+
+#next-level {
+  left: 100%;
+}
+
 #prev-level:hover, #next-level:hover {
   color: #999999;
 }
@@ -135,10 +153,10 @@ body {
 #loading, #level-name {
   font-family: "Helvetica Neue",Helvetica,Arial,sans-serif;
   font-size: 19px;
-  margin-left: 100px;
   position: absolute;
   top: 234px;
-  width: 1000px;
+  left: 0;
+  right: 0;
   text-align: center;
   padding-top: 50px;
   padding-bottom: 50px;
@@ -166,10 +184,8 @@ body {
 }
 
 #levels-block {
-  width: 1000px;
   float: left;
   padding-top: 7px;
-  margin-left: 100px;
 
   font-family: "Helvetica Neue",Helvetica,Arial,sans-serif;
   font-size: 17px;
@@ -186,8 +202,7 @@ body {
   align-items: center;
   justify-content: flex-end;
   float: right;
-  margin-right: 100px;
-  margin-top: -21px;
+  padding-top: 11px;
 }
 
 #hint .hint-item {
@@ -238,7 +253,7 @@ body {
 div#debug {
   position:absolute;
   top: -24px;
-  right: 100px;
+  right: 0;
   z-index: 2;
 }
 
@@ -335,29 +350,16 @@ body.debug #prev-level, body.debug #next-level {
 }
 
 body.debug #content {
-  width: 1000px;
   margin-left: 50px;
   margin-right: 0px;
 }
 
 body.debug div#debug {
   top: 0px;
-  left: 1016px;
+  left: calc(100% + 16px);
   width: 340px;
   height: 600px;
   overflow: auto;
-}
-
-body.debug #loading, body.debug #level-name {
-  margin-left: 0px;
-}
-
-body.debug #levels-block {
-  margin-left: 0px;
-}
-
-body.debug #hint {
-  margin-right: 0px;
 }
 
 body.debug #debug .more {
@@ -441,6 +443,13 @@ html.lp-no-scroll {
   background: rgba(30, 30, 30, 0.35);
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   color: #333333;
+}
+
+/* (the list exactly over the game: see LevelPicker#place) */
+.lp-overlay.lp-aligned {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 0;
 }
 
 .lp-overlay.lp-open {
