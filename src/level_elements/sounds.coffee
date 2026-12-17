@@ -49,6 +49,7 @@ class Sounds
 
   # Game.PlaySound(name, volume)
   play_script_sound: (name, volume = 1.0) ->
+    return if @level.silent
     sound = @list[name.toLowerCase()] || @list[name]
     if !sound
       console.warn("XMoto warning: PlaySound(\"#{name}\") failed: sound not found.")
@@ -152,7 +153,7 @@ class Sounds
 
   # Play a sound of the theme, or the one that replaces it in this level (ex. 'PickUpStrawberry')
   play_theme_sound: (name, options) ->
-    return if !@list[name]
+    return if !@list[name] || @level.silent
     file = @list[name].file
     Sounds.play(file.replace(/\.[^.]+$/, ''), options) # PixiJS names the sounds by file, without extension
 

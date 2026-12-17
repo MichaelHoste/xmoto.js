@@ -1,0 +1,263 @@
+# The player of a watched replay, like a video: a click on the game plays or
+# pauses it (a big icon fades in the middle), a bar at the bottom of the game
+# (hidden after a while when the replay plays): the timeline (a click or a
+# drag moves in time), play/pause, the time, the speed (×0.5 to ×3) and the
+# fullscreen. Space plays or pauses, ← and → move by 5 seconds.
+#
+# Moving in time: the level is played again without drawing nor sound, from
+# the start (back in time) or from now (forward). Watched, the level only
+# applies the events recorded in the replay: it is the same at each time.
+class ReplayPlayer
+
+  SPEEDS    = [0.5, 1, 2, 3]
+  JUMP      = 500  # hundredths (← and →)
+  IDLE_TIME = 2500 # ms without moving the mouse: the bar is hidden
+
+  ICONS =
+    play:       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
+    pause:      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>'
+    replay:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
+    fullscreen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'
+    exit:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
+
+  constructor: (level) ->
+    @level = level
+
+  # A watched replay (not a level played)
+  active: ->
+    !@level.options.playable && !!@level.ghosts.player?.official
+
+  init: ->
+    @container = $(@level.options.container)
+    @container.find('.rp-player').remove() # (the player of the previous level)
+    @container.toggleClass('rp-active', @active())
+    return if !@active()
+
+    replay    = @level.ghosts.player.replay
+    states    = replay.states
+    @duration = if replay.finished then replay.finish_time else states[states.length - 1].game_time
+    @ended    = false
+    @pending  = null # time asked by the timeline (moved at the next frame)
+
+    @build()
+    @bind()
+    @show_bar()
+
+  destroy: ->
+    @element?.remove()
+    @element = null
+    document.removeEventListener('keydown', @keys) if @keys
+    clearTimeout(@idle_timer)
+
+  build: ->
+    speeds = ("<button class=\"rp-speed-option\" type=\"button\" data-speed=\"#{speed}\">#{ReplayPlayer.speed_label(speed)}</button>" for speed in SPEEDS by -1).join('')
+    @element = $("""
+      <div class="rp-player">
+        <div class="rp-screen"></div>
+        <div class="rp-feedback"></div>
+        <div class="rp-bar">
+          <div class="rp-timeline">
+            <div class="rp-track"><div class="rp-hover"></div><div class="rp-progress"></div></div>
+            <div class="rp-handle"></div>
+            <div class="rp-tooltip"></div>
+          </div>
+          <div class="rp-controls">
+            <button class="rp-button rp-play" type="button"></button>
+            <span class="rp-time"></span>
+            <span class="rp-spacer"></span>
+            <div class="rp-speed">
+              <button class="rp-button rp-speed-button" type="button" title="Speed"></button>
+              <div class="rp-speed-menu">#{speeds}</div>
+            </div>
+            <button class="rp-button rp-fullscreen" type="button" title="Fullscreen (f)"></button>
+          </div>
+        </div>
+      </div>
+    """)
+    @container.append(@element)
+
+    @feedback = @element.find('.rp-feedback')
+    @progress = @element.find('.rp-progress')
+    @handle   = @element.find('.rp-handle')
+    @hover    = @element.find('.rp-hover')
+    @tooltip  = @element.find('.rp-tooltip')
+    @time     = @element.find('.rp-time')
+    @element.find('.rp-fullscreen').html(ICONS.fullscreen)
+    @show_speed()
+
+  bind: ->
+    element  = @element
+    timeline = element.find('.rp-timeline')
+
+    # a click on the game: play or pause (a double click: the fullscreen)
+    element.find('.rp-screen').on('click', => @toggle(true))
+    element.find('.rp-play').on('click', (event) => @toggle(false); event.currentTarget.blur())
+
+    # the timeline: a click or a drag moves in time, the time under the cursor
+    # (jQuery 1.10 doesn't copy clientX in the pointer events: the event of the browser)
+    time_at = (event) =>
+      rect = timeline[0].getBoundingClientRect()
+      Math.max(0, Math.min(1, ((event.originalEvent || event).clientX - rect.left) / rect.width)) * @duration
+    timeline.on('pointerdown', (event) =>
+      event.preventDefault()
+      timeline[0].setPointerCapture((event.originalEvent || event).pointerId)
+      @dragging = true
+      element.addClass('rp-dragging')
+      @pending  = time_at(event)
+      @show_progress(@pending)
+    )
+    timeline.on('pointermove', (event) =>
+      time = time_at(event)
+      @show_tooltip(time, event.originalEvent || event)
+      if @dragging
+        @pending = time
+        @show_progress(time)
+    )
+    timeline.on('pointerup pointercancel', (event) =>
+      @dragging = false
+      element.removeClass('rp-dragging')
+    )
+    timeline.on('pointerleave', => @tooltip.removeClass('rp-shown'); @hover.css('width', 0))
+
+    # the speed
+    menu = element.find('.rp-speed-menu')
+    element.find('.rp-speed-button').on('click', (event) =>
+      menu.toggleClass('rp-open')
+      event.currentTarget.blur()
+    )
+    element.find('.rp-speed-option').on('click', (event) =>
+      @level.speed = parseFloat($(event.currentTarget).data('speed'))
+      menu.removeClass('rp-open')
+      @show_speed()
+    )
+
+    element.find('.rp-fullscreen').on('click', (event) =>
+      @level.toggle_fullscreen()
+      event.currentTarget.blur()
+    )
+    $(document).off('fullscreenchange.rp').on('fullscreenchange.rp', =>
+      @element?.find('.rp-fullscreen').html(if document.fullscreenElement then ICONS.exit else ICONS.fullscreen)
+    )
+
+    # the bar is hidden after a while without moving the mouse (playing)
+    element.on('mousemove', => @show_bar())
+    element.on('mouseleave', => @hide_bar_later(0))
+
+    # the keys (not when the list of levels or a field has them)
+    @keys = (event) =>
+      return if event.target.closest?('input, textarea, select') || event.metaKey || event.ctrlKey || event.altKey
+      switch event.key
+        when ' '          then @toggle(true)
+        when 'ArrowLeft'  then @seek(@level.scene.time - JUMP)
+        when 'ArrowRight' then @seek(@level.scene.time + JUMP)
+        else return
+      event.preventDefault()
+      @show_bar()
+    document.addEventListener('keydown', @keys)
+
+  # Every frame (Level#update): the time asked by the timeline, the end of the
+  # replay, the bar
+  update: ->
+    return if !@element
+
+    if @pending?
+      @seek(@pending)
+      @pending = null
+
+    scene = @level.scene
+    if @ended && scene.time < @duration # (Enter: the replay again)
+      @ended        = false
+      @level.paused = false
+    if !@ended && scene.time >= @duration
+      @ended         = true
+      @level.paused  = true
+      @show_bar()
+
+    @element.removeClass('rp-idle') if @level.paused # (paused: the bar stays)
+    @show_progress(Math.min(scene.time, @duration)) if !@dragging
+    # (the icon only replaced when it changes: replaced under the cursor between
+    # the press and the release, the click is lost)
+    state = if @ended then 'replay' else if @level.paused then 'play' else 'pause'
+    if state != @button_state
+      @button_state = state
+      @element.find('.rp-play').html(ICONS[state])
+                              .attr('title', { replay: 'Watch again', play: 'Play (space)', pause: 'Pause (space)' }[state])
+
+  # Play or pause (at the end: watch again), with the big icon in the middle
+  toggle: (feedback) ->
+    if @ended
+      @seek(0)
+      @level.paused = false
+    else
+      @level.paused = !@level.paused
+    @element.find('.rp-speed-menu').removeClass('rp-open')
+    @show_feedback(if @level.paused then ICONS.pause else ICONS.play) if feedback
+    @show_bar()
+
+  # Moves in time (hundredths): the level is played without drawing nor sound,
+  # from the start if it goes back
+  seek: (time) ->
+    level = @level
+    return if !isFinite(time)
+    time  = Math.round(Math.max(0, Math.min(@duration, time)))
+    level.silent = true
+    if time < level.scene.time
+      level.restart()
+      level.physics.init()
+    guard = 0
+    level.physics.step() while level.scene.time < time && guard++ < 1000000
+    level.ghosts.player.apply_moving_blocks(level.scene.time) # (skipped while silent)
+    level.physics.last_step_ms = level.time
+    level.physics.alpha        = 1
+    level.camera.snap          = true
+    level.silent = false
+    @ended = false if level.scene.time < @duration
+
+  show_progress: (time) ->
+    ratio = if @duration > 0 then time / @duration else 0
+    @progress.css('width', "#{ratio * 100}%")
+    @handle.css('left', "#{ratio * 100}%")
+    @time.text("#{ReplayPlayer.format(time)} / #{ReplayPlayer.format(@duration)}")
+
+  show_tooltip: (time, event) ->
+    rect  = @element.find('.rp-timeline')[0].getBoundingClientRect()
+    x     = event.clientX - rect.left
+    @hover.css('width', "#{Math.max(0, Math.min(rect.width, x))}px")
+    @tooltip.text(ReplayPlayer.format(time)).addClass('rp-shown')
+    half  = @tooltip.outerWidth() / 2
+    @tooltip.css('left', "#{Math.max(half, Math.min(rect.width - half, x))}px")
+
+  show_feedback: (icon) ->
+    @feedback.html(icon).removeClass('rp-show')
+    @feedback[0].offsetWidth # (the animation again)
+    @feedback.addClass('rp-show')
+
+  show_speed: ->
+    speed = @level.speed
+    @element.find('.rp-speed-button').text(ReplayPlayer.speed_label(speed))
+    @element.find('.rp-speed-option').each(->
+      $(this).toggleClass('rp-current', parseFloat($(this).data('speed')) == speed)
+    )
+
+  show_bar: ->
+    @element?.removeClass('rp-idle')
+    @hide_bar_later(IDLE_TIME)
+
+  hide_bar_later: (delay) ->
+    clearTimeout(@idle_timer)
+    @idle_timer = setTimeout(=>
+      return if !@element || @level.paused || @dragging || @element.find('.rp-speed-menu').hasClass('rp-open')
+      return if delay > 0 && @element.find('.rp-bar:hover').length
+      @element.addClass('rp-idle')
+    , delay)
+
+  # "1:05.10": minutes, seconds and hundredths
+  @format: (time) ->
+    time    = Math.max(0, Math.round(time))
+    minutes = Math.floor(time / 6000)
+    seconds = Math.floor(time / 100) % 60
+    cents   = time % 100
+    "#{minutes}:#{String(seconds).padStart(2, '0')}.#{String(cents).padStart(2, '0')}"
+
+  @speed_label: (speed) ->
+    "×#{speed}"

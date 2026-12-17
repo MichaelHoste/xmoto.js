@@ -65,35 +65,38 @@ class Physics
         break
 
       steps_now     += 1
-      @steps        += 1
       @last_step_ms += @step_ms
-
-      # Scene::updateLevel of X-Moto. The bikes have their own physics
-      # (BikePhysics), the Planck.js world only holds the static level (debug drawing).
-      @level.particle_sources.update_physics(@level.scene.time) # (every other step, like X-Moto)
-      @level.scene.before_players()
-      @level.ghosts.move()
-      @level.moto.move()
-      @level.physics_blocks?.update_wheels([@level.moto])
-
-      moto = @level.moto
-      if @level.options.playable && moto.physics.wheel_spin && !moto.finished
-        @level.particle_sources.wheel_spin(moto.physics.wheel_spin_point, @level.scene.time)
-
-      @level.scene.execute_events()
-      @level.recorder.step()
-      @level.camera.move()
-
-      @level.input.space = false # Space can't stay pressed (used for `.move` and `.add_step`)
-
-      if @level.need_to_restart
-        @restart()
-        @level.need_to_restart = false
+      @step()
 
     # For Gaffer's fixed timestep: leftover time not yet consumed by a full physics step (0.0 <= alpha <= 1.0).
     # The bikes are drawn between their last 2 steps (Moto.interpolated_state)
     delta_ms = @level.time - @last_step_ms
     @alpha   = Math.max(0, Math.min(1, delta_ms / @step_ms))
+
+  # One step of 1/100s: Scene::updateLevel of X-Moto. The bikes have their own
+  # physics (BikePhysics), the Planck.js world only holds the static level
+  # (debug drawing). (ReplayPlayer runs steps without drawing to move in time)
+  step: ->
+    @steps += 1
+    @level.particle_sources.update_physics(@level.scene.time) # (every other step, like X-Moto)
+    @level.scene.before_players()
+    @level.ghosts.move()
+    @level.moto.move()
+    @level.physics_blocks?.update_wheels([@level.moto])
+
+    moto = @level.moto
+    if @level.options.playable && moto.physics.wheel_spin && !moto.finished
+      @level.particle_sources.wheel_spin(moto.physics.wheel_spin_point, @level.scene.time)
+
+    @level.scene.execute_events()
+    @level.recorder.step()
+    @level.camera.move()
+
+    @level.input.space = false # Space can't stay pressed (used for `.move` and `.add_step`)
+
+    if @level.need_to_restart
+      @restart()
+      @level.need_to_restart = false
 
   # Draw physics representation in debug context
   draw: ->

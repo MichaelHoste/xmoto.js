@@ -474,7 +474,8 @@ class OfficialGhost
       scene.apply_event(events[@passed])
       @passed++
 
-    @apply_moving_blocks(scene.time)
+    # (a move in time of ReplayPlayer: only at its end, they only depend on the time)
+    @apply_moving_blocks(scene.time) if !@level.silent
 
   # The physics blocks where the replay recorded them (format 3), interpolated
   # in between (execReplayEvents: SetBlockPos, SetBlockRotation)
@@ -484,7 +485,14 @@ class OfficialGhost
       block = blocks.by_id[m.id]
       continue if !block
       m.read++ while m.read < m.states.length && m.states[m.read].time < time
-      continue if m.read >= m.states.length
+      if m.read >= m.states.length
+        # (after its last state: there, once, if a move in time skipped it)
+        if !m.last_applied
+          s = m.states[m.states.length - 1]
+          blocks.set_block_position(block, s.x, s.y)
+          blocks.set_block_rotation(block, s.rotation)
+          m.last_applied = true
+        continue
 
       s = m.states[m.read]
       if s.time == time

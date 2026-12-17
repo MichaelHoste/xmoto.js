@@ -99,6 +99,14 @@ or deploy.
   the favorites) and next to the level button under the game. index.html
   keeps the level in the URL (`?level=N&record=watch|race`). While the list
   is open it keeps the keys (the game listens to the whole page).
+- A watched replay has a player like a video (`src/replay_player.coffee`):
+  a click on the game plays/pauses, a bar at the bottom (timeline, time,
+  speed ×0.5 to ×3, fullscreen), Space and ←/→. `Level#time` goes at
+  `Level#speed` and stops when `Level#paused`. Moving in time plays the steps
+  (`Physics#step`) without drawing nor sound (`Level#silent`), from the start
+  when going back: watched, the level only applies the recorded events, so
+  it's the same at each time (the recorded positions of the physics blocks
+  are only applied at the end of the move).
 - The runs of the player are recorded as X-Moto replays
   (`src/moto/replay_recorder.coffee`, `Replay::storeState`, `storeBlocks`,
   `saveReplay_1`/`_3`, `Scene::getSerializedBikeState`,

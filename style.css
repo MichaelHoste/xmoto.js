@@ -1000,3 +1000,258 @@ html.lp-no-scroll {
   outline: none;
   box-shadow: 0 0 0 3px rgba(0, 136, 204, 0.25);
 }
+
+/* REPLAYS: the player of a watched replay, like a video (src/replay_player.coffee) */
+#xmoto.rp-active .fullscreen-button {
+  display: none !important; /* (in the bar) */
+}
+
+.rp-player {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  color: #ffffff;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rp-player.rp-idle {
+  cursor: none;
+}
+
+.rp-screen {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.rp-player.rp-idle .rp-screen {
+  cursor: none;
+}
+
+/* the big icon in the middle (play or pause) */
+.rp-feedback {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  margin: -34px 0 0 -34px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rp-feedback svg {
+  width: 34px;
+  height: 34px;
+}
+
+.rp-feedback.rp-show {
+  animation: rp-feedback 0.65s ease-out forwards;
+}
+
+@keyframes rp-feedback {
+  0%   { opacity: 0.95; transform: scale(0.8); }
+  25%  { opacity: 0.95; transform: scale(1); }
+  100% { opacity: 0;    transform: scale(1.45); }
+}
+
+/* the bar at the bottom */
+.rp-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 26px 14px 4px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55));
+  transition: opacity 0.3s ease;
+}
+
+.rp-player.rp-idle .rp-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rp-timeline {
+  position: relative;
+  height: 16px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.rp-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+  overflow: hidden;
+  transition: transform 0.12s ease;
+}
+
+.rp-timeline:hover .rp-track, .rp-player.rp-dragging .rp-track {
+  transform: scaleY(1.5);
+}
+
+.rp-hover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.rp-progress {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: #1ea7f0;
+}
+
+.rp-handle {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border-radius: 50%;
+  background: #1ea7f0;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+  transform: scale(0);
+  transition: transform 0.12s ease;
+}
+
+.rp-timeline:hover .rp-handle, .rp-player.rp-dragging .rp-handle {
+  transform: scale(1);
+}
+
+.rp-tooltip {
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgba(20, 20, 20, 0.85);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.rp-tooltip.rp-shown {
+  opacity: 1;
+}
+
+.rp-controls {
+  display: flex;
+  align-items: center;
+  height: 38px;
+}
+
+.rp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  cursor: pointer;
+  opacity: 0.9;
+  transition: opacity 0.12s, background 0.12s;
+}
+
+.rp-button:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.rp-button svg {
+  width: 24px;
+  height: 24px;
+}
+
+.rp-fullscreen svg {
+  width: 21px;
+  height: 21px;
+}
+
+.rp-time {
+  margin-left: 10px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.rp-spacer {
+  flex: 1;
+}
+
+.rp-speed {
+  position: relative;
+  margin-right: 4px;
+}
+
+.rp-speed-button {
+  min-width: 46px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rp-speed-menu {
+  position: absolute;
+  right: 0;
+  bottom: 42px;
+  display: none;
+  flex-direction: column;
+  min-width: 90px;
+  padding: 6px;
+  border-radius: 8px;
+  background: rgba(28, 28, 28, 0.92);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.rp-speed-menu.rp-open {
+  display: flex;
+}
+
+.rp-speed-option {
+  padding: 7px 12px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rp-speed-option:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.rp-speed-option.rp-current {
+  color: #1ea7f0;
+  font-weight: 600;
+}

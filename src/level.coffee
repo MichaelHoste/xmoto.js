@@ -4,6 +4,9 @@ class Level
     @renderer = renderer
     @options  = options
     @time     = 0 # ms since the first frame of the level, clock for the game
+    @speed    = 1 # (watched replays: ReplayPlayer, ×0.5 to ×3)
+    @paused   = false
+    @silent   = false # (ReplayPlayer moves in time: no sound)
 
     window.level = @ # to get access through console
 
@@ -42,6 +45,7 @@ class Level
     @sounds       = new Sounds(this)
     @scene        = new GameScene(this) # rules of the level while it's played (script, events...)
     @time_panel   = new TimePanel(this)
+    @replay_player = new ReplayPlayer(this) # (a watched replay: like a video)
 
     # The run of the player, recorded as an X-Moto replay (.rpl)
     @recorder = new ReplayRecorder(this)
@@ -153,6 +157,7 @@ class Level
     @scene    .init() # script: OnLoad()
 
     @time_panel.init()
+    @replay_player.init()
 
     @hide_loading()
     @show_level_name()
@@ -161,6 +166,7 @@ class Level
   destroy: ->
     @input .destroy()
     @sounds.destroy()
+    @replay_player.destroy()
 
   # Lines touched by the wheels (Scene::_GenerateLevel and Block::loadToPlay of X-Moto)
   build_collision_system: ->
@@ -236,9 +242,12 @@ class Level
     ]
 
   # frame_time: given by requestAnimationFrame
+  # The clock of the game (@time) goes with the frames, at @speed, and stands
+  # still when @paused (the player of the watched replays: ReplayPlayer)
   update: (frame_time) ->
-    @first_frame_time ?= frame_time
-    @time = frame_time - @first_frame_time
+    @last_frame_time ?= frame_time
+    @time += (frame_time - @last_frame_time) * @speed if !@paused
+    @last_frame_time = frame_time
 
     @physics.update()
 
@@ -255,6 +264,7 @@ class Level
     @scene    .messages.render()
     @scene    .arrow.render()
     @time_panel.render()
+    @replay_player.update()
 
   show_loading: ->
     $(@options.loading).show()
