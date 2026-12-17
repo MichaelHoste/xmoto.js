@@ -7,7 +7,8 @@
 // ReplayBikePhysics (all_states, the replay check) and compared, every
 // hundredth, with the real positions: the wheels, the head and the body of the
 // rider of the direction of the bike (in the replay), and the head of the
-// other rider (not in the replay: simulated).
+// other rider (not in the replay: simulated), and the speed for the scripts
+// (Game.GetPlayerVelocity).
 //
 // Usage:
 //   node test/replays/check_precision.js                 # a few levels
@@ -38,7 +39,7 @@ async function measure(page, file, seed) {
     let rnd = seed;
     const random = () => { rnd = (rnd * 9301 + 49297) % 233280; return rnd / 233280; };
     const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-    const out = { wheels: [], head: [], body: [], other_head: [] };
+    const out = { wheels: [], head: [], body: [], other_head: [], speed: [] };
 
     // Scene::getSerializedBikeState
     const encode = (s, dir, time) => {
@@ -77,7 +78,7 @@ async function measure(page, file, seed) {
         level.time += 10;
         level.physics.update();
         const s = moto.physics.state;
-        truth[scene.time] = JSON.parse(JSON.stringify(Object.assign({}, s, { dir: moto.physics.dir })));
+        truth[scene.time] = JSON.parse(JSON.stringify(Object.assign({}, s, { dir: moto.physics.dir, speed: moto.physics.linear_velocity() })));
         if (scene.time % 4 === 1) states.push(encode(s, moto.physics.dir, scene.time));
       }
       if (states.length < 10) continue;
@@ -92,9 +93,16 @@ async function measure(page, file, seed) {
       level.options.check_replay = null;
 
       const first = replay.states[0].game_time, last = replay.states[replay.states.length - 1].game_time;
+      let previous = null;
       for (let time = first + 1; time <= last; time++) {
         physics.step(time);
         const t = truth[time], s = physics.state;
+        const sum = { x: s.front_wheel.x + s.rear_wheel.x, y: s.front_wheel.y + s.rear_wheel.y };
+        if (t && previous && truth[time - 1]) {
+          // Game.GetPlayerVelocity (getBikeLinearVel, km/h)
+          out.speed.push(Math.abs(physics.linear_velocity() - t.speed));
+        }
+        previous = sum;
         if (!t) continue;
         out.wheels.push(Math.max(d(s.front_wheel, t.front_wheel), d(s.rear_wheel, t.rear_wheel)));
         if (physics.dir !== t.dir) continue;
@@ -111,7 +119,7 @@ async function measure(page, file, seed) {
 (async () => {
   const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage();
-  const all = { wheels: [], head: [], body: [], other_head: [] };
+  const all = { wheels: [], head: [], body: [], other_head: [], speed: [] };
   for (const [i, file] of LEVELS.entries()) {
     const res = await measure(page, file, i + 1);
     for (const k of Object.keys(all)) all[k].push(...res[k]);
@@ -121,10 +129,12 @@ async function measure(page, file, seed) {
 
   const mm = (x) => `${(x * 1000).toFixed(1)}mm`;
   const at = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
-  const names = { wheels: 'wheels', head: 'head', body: 'body (rider)', other_head: 'head of the other rider (simulated)' };
+  const names = { wheels: 'wheels', head: 'head', body: 'body (rider)', other_head: 'head of the other rider (simulated)',
+                  speed: 'speed (GetPlayerVelocity), in km/h' };
   console.log('\nDistance between the rebuilt and the real positions:');
   for (const k of Object.keys(all)) {
     const s = all[k].slice().sort((a, b) => a - b);
-    console.log(`  ${names[k].padEnd(38)} median ${mm(at(s, 0.5))}, 90% ${mm(at(s, 0.9))}, 99% ${mm(at(s, 0.99))}, 99.9% ${mm(at(s, 0.999))}, max ${mm(s[s.length - 1])}`);
+    const u = k.startsWith('speed') ? (x) => x.toFixed(2) : mm;
+    console.log(`  ${names[k].padEnd(38)} median ${u(at(s, 0.5))}, 90% ${u(at(s, 0.9))}, 99% ${u(at(s, 0.99))}, 99.9% ${u(at(s, 0.999))}, max ${u(s[s.length - 1])}`);
   }
 })().catch((e) => { console.error(e); process.exit(1); });
