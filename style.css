@@ -152,7 +152,7 @@ body {
 }
 
 #level-name.fade-out {
-  animation: fadeOut 2.5s ease-in-out forwards;
+  animation: fadeOut 1.7s ease-in-out forwards;
 }
 
 @keyframes fadeOut {
@@ -288,19 +288,6 @@ body {
   color: #333;
 }
 
-#fun {
-  font-size: 14px;
-  font-family: "Helvetica Neue",Helvetica,Arial,sans-serif;
-  color: #888;
-  margin-left: 100px;
-  margin-top: 18px;
-}
-
-#fun a {
-  text-decoration: none;
-  color: #08c;
-}
-
 div#debug {
   position:absolute;
   top: -24px;
@@ -424,10 +411,6 @@ body.debug #levels-block {
 
 body.debug #hint {
   margin-right: 0px;
-}
-
-body.debug #fun {
-  margin-left: 0px;
 }
 
 body.debug #debug .more {
