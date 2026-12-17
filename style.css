@@ -9,6 +9,19 @@ body {
   padding: 40px 0; /* (room for the links above the game and the deployed commit below) */
 }
 
+/* The free height of the window: 1/3 above the game, 2/3 below */
+body::before, body::after {
+  content: "";
+}
+
+body::before {
+  flex: 1;
+}
+
+body::after {
+  flex: 2;
+}
+
 .back {
   text-align: left;
   font-size: 14px;
@@ -61,14 +74,13 @@ body {
   z-index: 1;
 }
 
-/* The game, centered in the window (horizontally and vertically): as wide
-   as the canvas (?width=), the arrows of the previous and next levels
-   outside, on each side. A window too small: it starts at the top */
+/* The game, centered horizontally and at 1/3 of the free height (body):
+   as wide as the canvas (?width=), the arrows of the previous and next
+   levels outside, on each side. A window too small: it starts at the top */
 #content {
   position: relative;
-  top: 18px; /* (half the bar under the canvas: the canvas itself is in the middle) */
   width: fit-content;
-  margin: auto;
+  margin: 0 auto;
 }
 
 #xmoto {

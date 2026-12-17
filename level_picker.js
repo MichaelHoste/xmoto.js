@@ -11,7 +11,7 @@
 //     format_time: function(hundredths) { ... },
 //     choose:      function(file, mode) { ... },   // mode: 'play', 'race', 'watch' or 'watch-best' (the best run of the player)
 //     opened:      function() { ... },             // (optional) the list is shown
-//     align_with:  function() { return element }    // (optional) the list opens exactly over it (the game)
+//     align_with:  function() { return element }    // (optional) the list opens over it (the game), with a margin
 //   })
 //   picker.set_current('l1.lvl')
 //   picker.set_best('l1.lvl', time)
@@ -225,20 +225,24 @@
     this.input.select();
   };
 
-  // The list exactly over the game (options.align_with): the same top and
-  // bottom, centered on it. Otherwise (no room), in the middle of the window
+  // The list over the game (options.align_with), with the same margin on
+  // its 4 sides. Otherwise (no room), in the middle of the window
+  var PLACE_MARGIN = 60, PLACE_MIN_HEIGHT = 360;
+
   LevelPicker.prototype.place = function() {
     var el = this.el, style = this.dialog.style;
     el.classList.remove('lp-aligned');
-    style.marginTop = style.marginLeft = style.height = '';
+    style.marginTop = style.marginLeft = style.height = style.width = '';
     var target = this.options.align_with && this.options.align_with();
     if (!target) return;
-    var rect = target.getBoundingClientRect(), width = this.dialog.offsetWidth;
-    if (rect.top < 8 || rect.bottom > window.innerHeight - 8 || rect.height < 400 || rect.width < width) return;
+    var rect = target.getBoundingClientRect();
+    var width = rect.width - 2 * PLACE_MARGIN, height = rect.height - 2 * PLACE_MARGIN;
+    if (rect.top < 8 || rect.bottom > window.innerHeight - 8 || height < PLACE_MIN_HEIGHT || width < 600) return;
     el.classList.add('lp-aligned');
-    style.marginTop  = rect.top + 'px';
-    style.height     = rect.height + 'px';
-    style.marginLeft = Math.round(rect.left + (rect.width - width) / 2) + 'px';
+    style.marginTop  = Math.round(rect.top + PLACE_MARGIN) + 'px';
+    style.marginLeft = Math.round(rect.left + PLACE_MARGIN) + 'px';
+    style.width      = width + 'px';
+    style.height     = height + 'px';
   };
 
   // The titles above the values: the scrollbar of the list takes its width
