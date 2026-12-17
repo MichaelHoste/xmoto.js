@@ -257,7 +257,7 @@ class GameScene
     blocks = level.blocks
 
     switch e.type
-      when 'Message'        then @messages.add(e.text, MESSAGE_DURATION)
+      when 'Message'        then @messages.add(e.text, MESSAGE_DURATION, false, 'scripted')
       when 'ClearMessages'  then @messages.clear()
 
       when 'MoveBlock'      then @with_block(e.id, (block) -> blocks.move_block(block, e.x, e.y))

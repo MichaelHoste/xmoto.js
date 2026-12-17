@@ -19045,164 +19045,263 @@
 
   }).call(this);
 
-  // Messages of the scripts (Game.Message), like X-Moto's GameMessage
-  // (Scene::gameMessage/updateGameMessages, GameRenderer::_RenderGameMessages):
-  // centered text, under the middle of the screen, that fades out after its
-  // duration (in hundredths).
-  GameMessages = class GameMessages {
-    constructor(level) {
-      this.level = level;
-      this.messages = [];
-    }
+  GameMessages = (function() {
+    var FONT_SIZE, LINE_GAP, PACK_TIME;
 
-    // Scene::gameMessage: one message per line, except a "once" message (all
-    // its lines in one message, replaced by the next "once" message)
-    add(text, duration, once = false) {
-      var len1, line, m, message, q, ref1, ref2, scene;
-      if (text === '') {
-        return;
+    // The messages of the game, like X-Moto's GameMessage (Scene::gameMessage,
+    // packGameMessages, updateGameMessages, GameRenderer::_RenderGameMessages):
+
+    // - the messages created less than 0.4s apart are packed in one (their lines
+    //   one under the other), a "once" message is replaced by the next one;
+    // - they stay their duration (in hundredths), then fade out; they move to
+    //   their place (stacked, around the middle of the screen) with a spring;
+    // - medium font (22px), lines centered, white with a black copy one pixel
+    //   up-left. The messages of the script ('scripted', Game.Message) are under
+    //   the middle, on a black box at half the alpha, under the dark screen of a
+    //   death; the messages of the game ('game': after a death, the script
+    //   errors) are higher, without box, above it.
+    class GameMessages {
+      constructor(level) {
+        this.level = level;
+        this.messages = [];
       }
-      scene = this.level.scene;
-      if (once) {
-        message = ((function() {
-          var len1, q, ref1, results1;
-          ref1 = this.messages;
-          results1 = [];
-          for (q = 0, len1 = ref1.length; q < len1; q++) {
-            m = ref1[q];
-            if (m.once) {
-              results1.push(m);
-            }
-          }
-          return results1;
-        }).call(this))[0];
-        if (message) {
-          message.text = text;
-          message.remove_time = scene.time + duration;
-          message.alpha = 255;
-          if ((ref1 = message.graphics) != null) {
-            ref1.text = text;
-          }
-        } else {
-          this.messages.push({
-            text: text,
-            remove_time: scene.time + duration,
-            alpha: 255,
-            position: null,
-            velocity: 0,
-            once: true
-          });
+
+      // Scene::gameMessage: one message per line (packed again just after), except
+      // a "once" message (replaced by the next "once" message)
+      add(text, duration, once = false, type = 'game') {
+        var len1, line, m, message, q, ref1, time;
+        if (text === '') {
+          return;
         }
-        this.update();
-        return;
-      }
-      ref2 = String(text).split("\n");
-      for (q = 0, len1 = ref2.length; q < len1; q++) {
-        line = ref2[q];
-        this.messages.push({
-          text: line,
-          remove_time: scene.time + duration,
-          alpha: 255,
-          position: null,
-          velocity: 0
-        });
-      }
-      return this.update();
-    }
-
-    clear() {
-      var len1, message, q, ref1;
-      ref1 = this.messages;
-      for (q = 0, len1 = ref1.length; q < len1; q++) {
-        message = ref1[q];
-        message.remove_time = 0;
-      }
-      return this.update();
-    }
-
-    // A new level starts: no message
-    remove_all() {
-      var len1, message, q, ref1;
-      ref1 = this.messages;
-      for (q = 0, len1 = ref1.length; q < len1; q++) {
-        message = ref1[q];
-        this.remove(message);
-      }
-      return this.messages = [];
-    }
-
-    // Every step: fade out, and move to their place (Scene::updateGameMessages)
-    update() {
-      var i, message, results1, target, time;
-      time = this.level.scene.time;
-      i = 0;
-      results1 = [];
-      while (i < this.messages.length) {
-        message = this.messages[i];
-        if (time > message.remove_time) {
-          message.alpha -= 2;
-          if (message.alpha <= 0) {
-            this.remove(message);
-            this.messages.splice(i, 1);
-            continue;
-          }
-        }
-        target = 0.5 - (this.messages.length * 0.05) / 2.0 + 0.049 * i;
-        if (message.position == null) {
-          message.position = target;
-        } else if (Math.abs(target - message.position) >= 0.001) {
-          message.velocity += (target - message.position) * 0.0005;
-          message.position += message.velocity;
-        }
-        results1.push(i++);
-      }
-      return results1;
-    }
-
-    remove(message) {
-      var ref1;
-      if (message.graphics) {
-        if ((ref1 = message.graphics.parent) != null) {
-          ref1.removeChild(message.graphics);
-        }
-        return message.graphics.destroy();
-      }
-    }
-
-    // Every frame
-    render() {
-      var len1, message, options, q, ref1, results1;
-      options = this.level.options;
-      ref1 = this.messages;
-      results1 = [];
-      for (q = 0, len1 = ref1.length; q < len1; q++) {
-        message = ref1[q];
-        if (!message.graphics) {
-          message.graphics = new PIXI.Text({
-            text: message.text,
-            style: {
-              fontFamily: 'Verdana, Geneva, sans-serif',
-              fontSize: Math.round(18 * options.height / 600),
-              fill: 0xFFFFFF,
-              dropShadow: {
-                color: 0x000000,
-                blur: 2,
-                distance: 1,
-                alpha: 0.8
+        time = this.level.scene.time;
+        if (once) {
+          message = ((function() {
+            var len1, q, ref1, results1;
+            ref1 = this.messages;
+            results1 = [];
+            for (q = 0, len1 = ref1.length; q < len1; q++) {
+              m = ref1[q];
+              if (m.once) {
+                results1.push(m);
               }
             }
-          });
-          message.graphics.anchor.set(0.5, 0);
-          this.level.stage.addChild(message.graphics);
+            return results1;
+          }).call(this))[0];
+          if (message) {
+            message.text = text; // (only the text, to replay a "once" message)
+            message.remove_time = time + duration;
+            message.alpha = 255;
+            message.type = type;
+          } else {
+            this.messages.push(this.new_message(text, time + duration, true, type));
+          }
+        } else {
+          ref1 = String(text).split("\n");
+          for (q = 0, len1 = ref1.length; q < len1; q++) {
+            line = ref1[q];
+            this.messages.push(this.new_message(line, time + duration, false, type));
+          }
         }
-        message.graphics.x = options.width / 2;
-        message.graphics.y = message.position * options.height + options.height / 5;
-        results1.push(message.graphics.alpha = Math.max(0, message.alpha) / 255);
+        this.pack();
+        return this.update();
       }
-      return results1;
-    }
 
-  };
+      new_message(text, remove_time, once, type) {
+        return {
+          text: text,
+          remove_time: remove_time,
+          alpha: 255,
+          once: once,
+          type: type,
+          new: true,
+          position: 0,
+          velocity: 0,
+          lines: 1
+        };
+      }
+
+      // Scene::packGameMessages: the messages that come shortly one after the other
+      // are put in one
+      pack() {
+        var a, b, i, len1, message, q, ref1;
+        i = this.messages.length - 1;
+        while (i > 0) {
+          a = this.messages[i - 1];
+          b = this.messages[i];
+          if (b.remove_time - a.remove_time < PACK_TIME && b.remove_time !== 0 && b.type === a.type && b.once === a.once && b.alpha === a.alpha) {
+            a.text += "\n" + b.text;
+            a.remove_time = b.remove_time;
+            this.remove(b);
+            this.messages.splice(i, 1);
+          }
+          i--;
+        }
+        ref1 = this.messages;
+        for (q = 0, len1 = ref1.length; q < len1; q++) {
+          message = ref1[q];
+          message.lines = message.text.split("\n").length;
+        }
+      }
+
+      // Scene::clearGameMessages
+      clear() {
+        var len1, message, q, ref1;
+        ref1 = this.messages;
+        for (q = 0, len1 = ref1.length; q < len1; q++) {
+          message = ref1[q];
+          message.remove_time = 0;
+        }
+      }
+
+      // A new level starts: no message
+      remove_all() {
+        var len1, message, q, ref1;
+        ref1 = this.messages;
+        for (q = 0, len1 = ref1.length; q < len1; q++) {
+          message = ref1[q];
+          this.remove(message);
+        }
+        return this.messages = [];
+      }
+
+      // Every step (Scene::updateGameMessages): fade out, and move to their place
+      // (after a message is removed, X-Moto updates the previous one again, and
+      // stops if it was the first one)
+      update() {
+        var i, j, message, q, ref1, row, target, time;
+        time = this.level.scene.time;
+        i = 0;
+        while (i >= 0 && i < this.messages.length) {
+          message = this.messages[i];
+          if (time > message.remove_time) {
+            message.alpha -= 2;
+            if (message.alpha <= 0) {
+              this.remove(message);
+              this.messages.splice(i, 1);
+              i--;
+              continue;
+            }
+          }
+          row = 0;
+          for (j = q = 0, ref1 = i; (0 <= ref1 ? q < ref1 : q > ref1); j = 0 <= ref1 ? ++q : --q) {
+            row += this.messages[j].lines;
+          }
+          target = 0.5 - (this.messages.length * 0.05) / 2.0 + 0.049 * row;
+          if (message.new) {
+            message.velocity = 0;
+            message.position = target;
+            message.new = false;
+          } else if (Math.abs(target - message.position) >= 0.001) {
+            message.velocity += (target - message.position) * 0.0005;
+            message.position += message.velocity;
+          }
+          i++;
+        }
+      }
+
+      remove(message) {
+        var ref1;
+        if (message.graphics) {
+          if ((ref1 = message.graphics.parent) != null) {
+            ref1.removeChild(message.graphics);
+          }
+          message.graphics.destroy({
+            children: true
+          });
+          return message.graphics = null;
+        }
+      }
+
+      // Every frame
+      render() {
+        var alpha, g, height, len1, message, options, q, ref1, width, x, y;
+        options = this.level.options;
+        ref1 = this.messages;
+        for (q = 0, len1 = ref1.length; q < len1; q++) {
+          message = ref1[q];
+          if (!message.graphics || message.graphics.source_text !== message.text) {
+            this.build(message);
+          }
+          g = message.graphics;
+          if (g.parent !== this.level.stage) {
+            this.place(g, message.type);
+          }
+          width = g.label_text.width;
+          height = g.label_text.height;
+          x = Math.trunc(options.width / 2 - width / 2);
+          y = message.type === 'scripted' ? Math.trunc(message.position * options.height + options.height / 5) : Math.trunc(message.position * options.height);
+          g.position.set(x, y);
+          alpha = Math.max(0, message.alpha) / 255;
+          g.label_shadow.alpha = alpha;
+          g.label_text.alpha = alpha;
+          if (g.box) {
+            g.box.clear();
+            g.box.rect(-15, -1, width + 30, height + 3).fill({
+              color: 0x000000,
+              alpha: Math.trunc(Math.max(0, message.alpha) / 2) / 255
+            });
+          }
+        }
+      }
+
+      // The messages of the script under the dark screen of a death, the others
+      // above it (_RenderGameMessages before and after _RenderScreenShadow)
+      place(graphics, type) {
+        var shade, stage;
+        stage = this.level.stage;
+        shade = this.level.camera.shade;
+        if (type === 'scripted' && (shade != null ? shade.parent : void 0) === stage) {
+          return stage.addChildAt(graphics, stage.getChildIndex(shade));
+        } else {
+          return stage.addChild(graphics);
+        }
+      }
+
+      // The text (and its box): a black copy, the white text one pixel down-right
+      build(message) {
+        var g, style;
+        this.remove(message);
+        style = {
+          fontFamily: 'DejaVuSans, DejaVu Sans, Verdana, sans-serif',
+          fontSize: FONT_SIZE,
+          align: 'center',
+          leading: LINE_GAP
+        };
+        g = new PIXI.Container();
+        g.source_text = message.text;
+        g.box = message.type === 'scripted' ? new PIXI.Graphics() : null;
+        g.label_shadow = new PIXI.Text({
+          text: message.text,
+          style: Object.assign({
+            fill: 0x000000
+          }, style)
+        });
+        g.label_text = new PIXI.Text({
+          text: message.text,
+          style: Object.assign({
+            fill: 0xFFFFFF
+          }, style)
+        });
+        g.label_text.position.set(1, 1);
+        if (g.box) {
+          g.addChild(g.box);
+        }
+        g.addChild(g.label_shadow);
+        g.addChild(g.label_text);
+        return message.graphics = g;
+      }
+
+    };
+
+    PACK_TIME = 40; // GAMEMESSAGES_PACKTIME
+
+    FONT_SIZE = 22; // medium font
+
+    LINE_GAP = 2; // UTF8_INTERLINE_SPACE
+
+    return GameMessages;
+
+  }).call(this);
 
   ScriptArrow = (function() {
     var SIZE, ZOOM;
@@ -19654,7 +19753,7 @@
         blocks = level.blocks;
         switch (e.type) {
           case 'Message':
-            return this.messages.add(e.text, MESSAGE_DURATION);
+            return this.messages.add(e.text, MESSAGE_DURATION, false, 'scripted');
           case 'ClearMessages':
             return this.messages.clear();
           case 'MoveBlock':

@@ -1,101 +1,172 @@
-# Messages of the scripts (Game.Message), like X-Moto's GameMessage
-# (Scene::gameMessage/updateGameMessages, GameRenderer::_RenderGameMessages):
-# centered text, under the middle of the screen, that fades out after its
-# duration (in hundredths).
+# The messages of the game, like X-Moto's GameMessage (Scene::gameMessage,
+# packGameMessages, updateGameMessages, GameRenderer::_RenderGameMessages):
+#
+# - the messages created less than 0.4s apart are packed in one (their lines
+#   one under the other), a "once" message is replaced by the next one;
+# - they stay their duration (in hundredths), then fade out; they move to
+#   their place (stacked, around the middle of the screen) with a spring;
+# - medium font (22px), lines centered, white with a black copy one pixel
+#   up-left. The messages of the script ('scripted', Game.Message) are under
+#   the middle, on a black box at half the alpha, under the dark screen of a
+#   death; the messages of the game ('game': after a death, the script
+#   errors) are higher, without box, above it.
 class GameMessages
+
+  PACK_TIME = 40   # GAMEMESSAGES_PACKTIME
+  FONT_SIZE = 22   # medium font
+  LINE_GAP  = 2    # UTF8_INTERLINE_SPACE
 
   constructor: (level) ->
     @level    = level
     @messages = []
 
-  # Scene::gameMessage: one message per line, except a "once" message (all
-  # its lines in one message, replaced by the next "once" message)
-  add: (text, duration, once = false) ->
+  # Scene::gameMessage: one message per line (packed again just after), except
+  # a "once" message (replaced by the next "once" message)
+  add: (text, duration, once = false, type = 'game') ->
     return if text == ''
-    scene = @level.scene
+    time = @level.scene.time
 
     if once
       message = (m for m in @messages when m.once)[0]
       if message
-        message.text        = text
-        message.remove_time = scene.time + duration
+        message.text        = text # (only the text, to replay a "once" message)
+        message.remove_time = time + duration
         message.alpha       = 255
-        message.graphics?.text = text
+        message.type        = type
       else
-        @messages.push({ text: text, remove_time: scene.time + duration, alpha: 255, position: null, velocity: 0, once: true })
-      @update()
-      return
+        @messages.push(@new_message(text, time + duration, true, type))
+    else
+      for line in String(text).split("\n")
+        @messages.push(@new_message(line, time + duration, false, type))
 
-    for line in String(text).split("\n")
-      @messages.push(
-        text:        line
-        remove_time: scene.time + duration
-        alpha:       255
-        position:    null
-        velocity:    0
-      )
-
+    @pack()
     @update()
 
+  new_message: (text, remove_time, once, type) ->
+    { text: text, remove_time: remove_time, alpha: 255, once: once, type: type, new: true, position: 0, velocity: 0, lines: 1 }
+
+  # Scene::packGameMessages: the messages that come shortly one after the other
+  # are put in one
+  pack: ->
+    i = @messages.length - 1
+    while i > 0
+      a = @messages[i - 1]
+      b = @messages[i]
+      if b.remove_time - a.remove_time < PACK_TIME && b.remove_time != 0 &&
+         b.type == a.type && b.once == a.once && b.alpha == a.alpha
+        a.text       += "\n" + b.text
+        a.remove_time = b.remove_time
+        @remove(b)
+        @messages.splice(i, 1)
+      i--
+
+    message.lines = message.text.split("\n").length for message in @messages
+    return
+
+  # Scene::clearGameMessages
   clear: ->
-    for message in @messages
-      message.remove_time = 0
-    @update()
+    message.remove_time = 0 for message in @messages
+    return
 
   # A new level starts: no message
   remove_all: ->
     @remove(message) for message in @messages
     @messages = []
 
-  # Every step: fade out, and move to their place (Scene::updateGameMessages)
+  # Every step (Scene::updateGameMessages): fade out, and move to their place
+  # (after a message is removed, X-Moto updates the previous one again, and
+  # stops if it was the first one)
   update: ->
     time = @level.scene.time
     i    = 0
 
-    while i < @messages.length
+    while i >= 0 && i < @messages.length
       message = @messages[i]
       if time > message.remove_time
         message.alpha -= 2
         if message.alpha <= 0
           @remove(message)
           @messages.splice(i, 1)
+          i--
           continue
 
-      target = 0.5 - (@messages.length * 0.05) / 2.0 + 0.049 * i
+      row = 0
+      row += @messages[j].lines for j in [0...i]
+      target = 0.5 - (@messages.length * 0.05) / 2.0 + 0.049 * row
 
-      if !message.position?
+      if message.new
+        message.velocity = 0
         message.position = target
+        message.new      = false
       else if Math.abs(target - message.position) >= 0.001
         message.velocity += (target - message.position) * 0.0005
         message.position += message.velocity
 
       i++
+    return
 
   remove: (message) ->
     if message.graphics
       message.graphics.parent?.removeChild(message.graphics)
-      message.graphics.destroy()
+      message.graphics.destroy({ children: true })
+      message.graphics = null
 
   # Every frame
   render: ->
     options = @level.options
 
     for message in @messages
-      if !message.graphics
-        message.graphics = new PIXI.Text({
-          text: message.text
-          style:
-            fontFamily: 'Verdana, Geneva, sans-serif'
-            fontSize:   Math.round(18 * options.height / 600)
-            fill:       0xFFFFFF
-            dropShadow: { color: 0x000000, blur: 2, distance: 1, alpha: 0.8 }
-        })
-        message.graphics.anchor.set(0.5, 0)
-        @level.stage.addChild(message.graphics)
+      @build(message) if !message.graphics || message.graphics.source_text != message.text
 
-      message.graphics.x     = options.width / 2
-      message.graphics.y     = message.position * options.height + options.height / 5
-      message.graphics.alpha = Math.max(0, message.alpha) / 255
+      g = message.graphics
+      @place(g, message.type) if g.parent != @level.stage
+      width  = g.label_text.width
+      height = g.label_text.height
+      x = Math.trunc(options.width / 2 - width / 2)
+      y = if message.type == 'scripted'
+        Math.trunc(message.position * options.height + options.height / 5)
+      else
+        Math.trunc(message.position * options.height)
+
+      g.position.set(x, y)
+      alpha = Math.max(0, message.alpha) / 255
+      g.label_shadow.alpha = alpha
+      g.label_text.alpha   = alpha
+
+      if g.box
+        g.box.clear()
+        g.box.rect(-15, -1, width + 30, height + 3).fill({ color: 0x000000, alpha: Math.trunc(Math.max(0, message.alpha) / 2) / 255 })
+    return
+
+  # The messages of the script under the dark screen of a death, the others
+  # above it (_RenderGameMessages before and after _RenderScreenShadow)
+  place: (graphics, type) ->
+    stage = @level.stage
+    shade = @level.camera.shade
+    if type == 'scripted' && shade?.parent == stage
+      stage.addChildAt(graphics, stage.getChildIndex(shade))
+    else
+      stage.addChild(graphics)
+
+  # The text (and its box): a black copy, the white text one pixel down-right
+  build: (message) ->
+    @remove(message)
+    style =
+      fontFamily: 'DejaVuSans, DejaVu Sans, Verdana, sans-serif'
+      fontSize:   FONT_SIZE
+      align:      'center'
+      leading:    LINE_GAP
+
+    g = new PIXI.Container()
+    g.source_text = message.text
+    g.box  = if message.type == 'scripted' then new PIXI.Graphics() else null
+    g.label_shadow = new PIXI.Text({ text: message.text, style: Object.assign({ fill: 0x000000 }, style) })
+    g.label_text   = new PIXI.Text({ text: message.text, style: Object.assign({ fill: 0xFFFFFF }, style) })
+    g.label_text.position.set(1, 1)
+    g.addChild(g.box) if g.box
+    g.addChild(g.label_shadow)
+    g.addChild(g.label_text)
+    message.graphics = g
 
 
 # Arrow shown by the scripts (Game.PlaceInGameArrow, PlaceScreenArrow, HideArrow),
