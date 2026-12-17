@@ -166,7 +166,7 @@ class ParticleSources
     @textures.sparkle = @textures.fire
 
     @star_textures = (PIXI.Texture.from(@assets.get_url(file)) for file in @star_files())
-    @star_delay    = @star_sprite()?.delay || 0
+    @star_params   = @star_sprite()
     @textures.star = @star_textures[0] || PIXI.Texture.EMPTY
 
     @back  = @create_layer('particles (back)')
@@ -482,7 +482,7 @@ class ParticleSources
   update_star_texture: ->
     return if @star_textures.length < 2
 
-    frame   = if @star_delay > 0 then Math.floor(@level.time / 1000.0 / @star_delay) % @star_textures.length else 0
+    frame   = @level.animations.frame(@star_params)
     texture = @star_textures[frame]
     return if texture == @textures.star
 

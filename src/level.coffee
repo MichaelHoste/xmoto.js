@@ -30,6 +30,7 @@ class Level
     @infos        = new Infos(this)
     @replacements = new Replacements(this)
     @layers       = new Layers(this)
+    @animations   = new SpriteAnimations(this) # frames of the animated sprites of the theme
     @sky          = new Sky(this)
     @blocks       = new Blocks(this)
     @limits       = new Limits(this)

@@ -52,7 +52,7 @@ class Blocks
 
       if texture_params.frames_count
         block.frames_count  = texture_params.frames_count
-        block.delay         = texture_params.delay
+        block.texture_params = texture_params # (its frame: @level.animations)
         block.texture_names = @texture_names(texture_params)
       else
         block.texture_name = texture_params.file
@@ -312,8 +312,7 @@ class Blocks
       @draw_debug_culling()
 
   update_animation: (block) ->
-    elapsed = @level.time / 1000.0
-    frame   = if block.delay > 0 then Math.floor(elapsed / block.delay) % block.frames_count else 0 # (some theme animations have no delay, ex. MetallicaWrecker: first frame)
+    frame = @level.animations.frame(block.texture_params)
 
     if frame != block.current_frame
       block.current_frame    = frame

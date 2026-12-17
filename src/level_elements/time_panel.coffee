@@ -101,9 +101,7 @@ class TimePanel
       item.visible = item == sprite
 
     if sprite
-      params = sprite.params
-      frames = sprite.textures.length
-      frame  = if params.delay > 0 then Math.floor(@level.time / 1000.0 / params.delay) % frames else 0 # (like the entities)
+      frame = @level.animations.frame(sprite.params) # (the same frame as the entities)
       sprite.currentFrame = frame if frame != sprite.currentFrame
 
     text = if left > 0 then String(left) else ''

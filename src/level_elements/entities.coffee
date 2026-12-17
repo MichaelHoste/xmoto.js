@@ -61,9 +61,9 @@ class Entities
           entity.file           = theme_sprite.file
           entity.file_base      = theme_sprite.file_base
           entity.file_extension = theme_sprite.file_extension
-          entity.delay          = theme_sprite.delay
           entity.frames_count   = theme_sprite.frames_count
           entity.blendmode      = theme_sprite.blendmode
+          entity.theme_sprite   = theme_sprite # (its frame: @level.animations)
           entity.display        = true # if an entity has a texture, it needs to be displayed
 
           # Default theme values if not defined in XML
@@ -264,7 +264,7 @@ class Entities
       @draw_debug_culling()
 
   update_animation: (entity) ->
-    frame = if entity.delay > 0 then Math.floor(@level.time / 1000.0 / entity.delay) % entity.frames_count else 0 # (some theme animations have no delay, ex. MetallicaWrecker: first frame)
+    frame = @level.animations.frame(entity.theme_sprite)
 
     entity.graphics.currentFrame = frame if frame != entity.graphics.currentFrame
 

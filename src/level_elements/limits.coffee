@@ -51,7 +51,7 @@ class Limits
 
     if texture_params.frames_count
       @frames_count  = texture_params.frames_count
-      @delay         = texture_params.delay
+      @texture_params = texture_params # (its frame: @level.animations)
       @texture_names = @texture_names(texture_params)
     else
       @texture_names = [texture_params.file]
@@ -144,8 +144,7 @@ class Limits
 
   update_animation: (wall) ->
     if wall.graphic.visible && @frames_count
-      elapsed = @level.time / 1000.0
-      frame   = if @delay > 0 then Math.floor(elapsed / @delay) % @frames_count else 0 # (some theme animations have no delay, ex. MetallicaWrecker: first frame)
+      frame = @level.animations.frame(@texture_params)
 
       if frame != @current_frame
         @current_frame       = frame

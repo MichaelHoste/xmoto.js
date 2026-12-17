@@ -52,7 +52,7 @@ class Sky
 
     if sky_params.frames_count
       @sky_frames_count = sky_params.frames_count
-      @sky_delay        = sky_params.delay
+      @sky_params       = sky_params
       @sky_filenames    = @texture_names(sky_params)
     else
       @sky_filenames = [sky_params.file]
@@ -67,7 +67,7 @@ class Sky
 
     if drifted_sky_params.frames_count
       @drifted_sky_frames_count = drifted_sky_params.frames_count
-      @drifted_sky_delay        = drifted_sky_params.delay
+      @drifted_sky_params       = drifted_sky_params
       @drifted_sky_filenames    = @texture_names(drifted_sky_params)
     else
       @drifted_sky_filenames = [drifted_sky_params.file]
@@ -114,7 +114,7 @@ class Sky
     if @sky_frames_count
       @sprite.textures        = textures
       @sprite.frames_count    = @sky_frames_count
-      @sprite.delay           = @sky_delay
+      @sprite.params          = @sky_params
       @sprite.current_frame   = 0
 
     @sprite.label = "sky"
@@ -140,7 +140,7 @@ class Sky
     if @drifted_sky_frames_count
       @drift_sprite.textures        = textures
       @drift_sprite.frames_count    = @drifted_sky_frames_count
-      @drift_sprite.delay           = @drifted_sky_delay
+      @drift_sprite.params          = @drifted_sky_params
       @drift_sprite.current_frame   = 0
 
     @drift_sprite.label = "sky drift"
@@ -215,11 +215,10 @@ class Sky
 
     @update_animation(@drift_sprite) if @drift_sprite.frames_count
 
-  # Swap an animated sky layer to its current time-based frame
+  # Swap an animated sky layer to its current frame (@level.animations)
   # The animation state lives on custom attributes of sprite, like Blocks (not perfect! Refactor?)
   update_animation: (sprite) ->
-    elapsed = @level.time / 1000.0
-    frame   = if sprite.delay > 0 then Math.floor(elapsed / sprite.delay) % sprite.frames_count else 0 # (some theme animations have no delay, ex. MetallicaWrecker: first frame)
+    frame = @level.animations.frame(sprite.params)
 
     if frame != sprite.current_frame
       sprite.current_frame = frame
