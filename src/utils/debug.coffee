@@ -1,13 +1,16 @@
 # Special debug mode to change constants visually
 
 bind_debug_button = ->
+  # (index.html keeps the level being played in the URL: ?level=N)
+  current_level = -> new URLSearchParams(window.location.search).get('level') || '1'
+
   $('#debug .debug-button').on('click', ->
-    window.location = '?level=' + $("#levels option:selected").text() + '&debug=true'
+    window.location = '?level=' + current_level() + '&debug=true'
     false
   )
 
   $('.normal-button').on('click', ->
-    window.location = '?level=' + $("#levels option:selected").text()
+    window.location = '?level=' + current_level()
     false
   )
 

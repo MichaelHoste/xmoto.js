@@ -1,0 +1,376 @@
+// The list of levels of index.html: filter by name (or number), with the world
+// record of each level. A click selects a level, a double-click (or Enter)
+// races its world record (plays it alone if there is none), the watch button
+// (or Shift+Enter) watches the record.
+//
+//   var picker = new LevelPicker({
+//     levels:      [[number, name], ...],          // data/Levels/levels_list.json
+//     records:     { 'l1.lvl': { player, time } }, // records/records.json
+//     format_time: function(hundredths) { ... },
+//     choose:      function(file, mode) { ... },   // mode: 'play', 'race' or 'watch'
+//     opened:      function() { ... }              // (optional) the list is shown
+//   })
+//   picker.set_current('l1.lvl')
+//   picker.open()
+(function() {
+  'use strict';
+
+  var ICONS = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+    close:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>',
+    watch:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5v9l7.5-4.5z" fill="currentColor"/></svg>',
+    sort:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>'
+  };
+
+  var ROW_HEIGHT = 30; // (style.css: .lp-row)
+
+  var escape_html = function(text) {
+    return String(text).replace(/[&<>"']/g, function(c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+
+  // Text without case and accents ("jÄnii" => "janii"), with the position in
+  // the original text of each character (to highlight the matches)
+  var fold = function(text) {
+    var folded = '', map = [];
+    for (var i = 0; i < text.length; i++) {
+      var f = text[i].normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      for (var j = 0; j < f.length; j++) { folded += f[j]; map.push(i); }
+    }
+    return { folded: folded, map: map };
+  };
+
+  // The text with the ranges [start, end[ in <mark>
+  var highlight = function(text, ranges) {
+    if (!ranges.length) return escape_html(text);
+    ranges.sort(function(a, b) { return a[0] - b[0]; });
+    var merged = [ranges[0].slice()];
+    for (var i = 1; i < ranges.length; i++) {
+      var last = merged[merged.length - 1];
+      if (ranges[i][0] <= last[1]) last[1] = Math.max(last[1], ranges[i][1]);
+      else merged.push(ranges[i].slice());
+    }
+    var html = '', at = 0;
+    merged.forEach(function(r) {
+      html += escape_html(text.slice(at, r[0])) + '<mark>' + escape_html(text.slice(r[0], r[1])) + '</mark>';
+      at = r[1];
+    });
+    return html + escape_html(text.slice(at));
+  };
+
+  var collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+  var NO_NAME  = '<em>no name</em>';
+
+  function LevelPicker(options) {
+    this.options = options;
+    this.records = options.records || {};
+    this.levels  = options.levels.map(function(l) {
+      var name = l[1] || '';
+      return { number: l[0], file: 'l' + l[0] + '.lvl', name: name, folded: fold(name), number_text: String(l[0]) };
+    });
+    this.by_file  = {};
+    this.levels.forEach(function(level) { this.by_file[level.file] = level; }, this);
+    this.sort_key = 'number';
+    this.sort_dir = 1;
+    this.query    = null;
+    this.terms    = [];
+    this.visible  = [];  // levels shown, in their order
+    this.selected = null;
+    this.current  = null;
+  }
+
+  LevelPicker.prototype.level = function(file) {
+    return this.by_file[file];
+  };
+
+  // The level being played (marked in the list)
+  LevelPicker.prototype.set_current = function(file) {
+    if (this.current && this.current.row) this.current.row.classList.remove('lp-current');
+    this.current = this.by_file[file] || null;
+    if (this.current && this.current.row) this.current.row.classList.add('lp-current');
+  };
+
+  LevelPicker.prototype.build = function() {
+    var self = this;
+    var el = this.el = document.createElement('div');
+    el.className = 'lp-overlay';
+    el.innerHTML =
+      '<div class="lp-dialog" role="dialog" aria-modal="true" aria-label="Levels">' +
+        '<div class="lp-header">' +
+          '<label class="lp-search">' + ICONS.search +
+            '<input class="lp-filter" type="text" placeholder="Filter by name or number" autocomplete="off" spellcheck="false"' +
+                  ' role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="lp-list" aria-label="Filter the levels">' +
+          '</label>' +
+          '<span class="lp-count" aria-live="polite"></span>' +
+          '<button class="lp-close" type="button" title="Close (Esc)" aria-label="Close">' + ICONS.close + '</button>' +
+        '</div>' +
+        '<div class="lp-columns">' +
+          '<button class="lp-col lp-col-number" type="button" data-sort="number" title="Sort by number">#<span class="lp-sort">' + ICONS.sort + '</span></button>' +
+          '<button class="lp-col lp-col-name" type="button" data-sort="name" title="Sort by name">Level<span class="lp-sort">' + ICONS.sort + '</span></button>' +
+          '<button class="lp-col lp-col-record" type="button" data-sort="time" title="Sort by world record">World record<span class="lp-sort">' + ICONS.sort + '</span></button>' +
+        '</div>' +
+        '<div class="lp-list" id="lp-list" role="listbox" aria-label="Levels"></div>' +
+        '<div class="lp-empty">No level matches this filter</div>' +
+        '<div class="lp-footer">' +
+          '<span class="lp-hint"><span class="lp-key">Double-click</span> or <span class="lp-key">Enter</span> to race the record <span class="lp-sep">·</span> <span class="lp-key">Shift+Enter</span> to watch it</span>' +
+          '<span class="lp-actions">' +
+            '<button class="lp-button lp-play" type="button" title="Play the selected level alone">Play alone</button>' +
+            '<button class="lp-button lp-button-primary lp-race" type="button" title="Race against the world record of the selected level">&#9873; Race the record</button>' +
+          '</span>' +
+        '</div>' +
+      '</div>';
+
+    this.dialog = el.querySelector('.lp-dialog');
+    this.input  = el.querySelector('.lp-filter');
+    this.list   = el.querySelector('.lp-list');
+    this.count  = el.querySelector('.lp-count');
+    this.empty  = el.querySelector('.lp-empty');
+
+    // the rows, built once
+    var html = '';
+    this.levels.forEach(function(level, i) {
+      var record = self.records[level.file];
+      html +=
+        '<div class="lp-row" id="lp-row-' + level.number + '" role="option" aria-selected="false" data-index="' + i + '">' +
+          '<span class="lp-number">' + level.number + '</span>' +
+          '<span class="lp-name"><span class="lp-name-text">' + (level.name ? escape_html(level.name) : NO_NAME) + '</span></span>' +
+          '<span class="lp-record">' +
+            (record
+              ? '<span class="lp-time" title="' + escape_html('World record by ' + record.player) + '">' + escape_html(self.options.format_time(record.time)) + '</span>' +
+                '<button class="lp-watch" type="button" tabindex="-1" title="' + escape_html('Watch the world record (' + record.player + ')') + '" aria-label="Watch the world record">' + ICONS.watch + '</button>'
+              : '<span class="lp-time lp-none">&mdash;</span><span class="lp-watch-space"></span>') +
+          '</span>' +
+        '</div>';
+    });
+    this.list.innerHTML = html;
+    var rows = this.list.children;
+    this.levels.forEach(function(level, i) {
+      level.row       = rows[i];
+      level.number_el = rows[i].children[0];
+      level.name_el   = rows[i].children[1].firstChild;
+    });
+    if (this.current) this.current.row.classList.add('lp-current');
+
+    // The keys stay in the list while it's open, wherever the focus is (the
+    // game listens to the keys of the page: arrows, Enter, C uploads a capture...)
+    this.trap = function(event) {
+      if (!self.is_open) return;
+      event.stopPropagation();
+      if (event.type === 'keydown') self.keydown(event);
+    };
+    // (a double-click just after a choice: not on the game, under the list,
+    // where it toggles the fullscreen)
+    window.addEventListener('dblclick', function(event) {
+      if (Date.now() < (self.ignore_dblclick_until || 0)) { event.stopPropagation(); event.preventDefault(); }
+    }, true);
+
+    el.addEventListener('mousedown', function(event) { if (event.target === el) self.close(); });
+    el.addEventListener('dblclick', function(event) { event.stopPropagation(); });
+    this.input.addEventListener('input', function() { self.filter(); });
+    el.querySelector('.lp-close').addEventListener('click', function() { self.close(); });
+    el.querySelector('.lp-play').addEventListener('click', function() { self.choose(self.selected, 'play'); });
+    el.querySelector('.lp-race').addEventListener('click', function() { self.choose(self.selected, 'race'); });
+    el.querySelectorAll('.lp-col').forEach(function(button) {
+      button.addEventListener('click', function() {
+        self.sort(button.getAttribute('data-sort'));
+        self.input.focus({ preventScroll: true });
+      });
+    });
+
+    this.list.addEventListener('click', function(event) {
+      var row = event.target.closest('.lp-row');
+      if (!row) return;
+      var level = self.levels[row.getAttribute('data-index')];
+      if (event.target.closest('.lp-watch')) {
+        self.choose(level, 'watch');
+      } else {
+        self.select(level, false);
+        self.input.focus({ preventScroll: true });
+      }
+    });
+    this.list.addEventListener('dblclick', function(event) {
+      var row = event.target.closest('.lp-row');
+      if (!row || event.target.closest('.lp-watch')) return;
+      self.choose(self.levels[row.getAttribute('data-index')], 'race');
+    });
+
+    document.body.appendChild(el);
+    this.sort(null);
+  };
+
+  LevelPicker.prototype.open = function() {
+    if (!this.el) this.build();
+    if (this.is_open) return;
+    this.is_open = true;
+    ['keydown', 'keyup', 'keypress'].forEach(function(type) { document.addEventListener(type, this.trap, true); }, this);
+    this.el.classList.add('lp-open');
+    document.documentElement.classList.add('lp-no-scroll');
+    if (this.options.opened) this.options.opened();
+    this.filter();
+    this.select(this.current && !this.current.row.hidden ? this.current : this.visible[0], 'center');
+    this.input.focus();
+    this.input.select();
+  };
+
+  LevelPicker.prototype.close = function() {
+    if (!this.is_open) return;
+    this.is_open = false;
+    ['keydown', 'keyup', 'keypress'].forEach(function(type) { document.removeEventListener(type, this.trap, true); }, this);
+    this.el.classList.remove('lp-open');
+    document.documentElement.classList.remove('lp-no-scroll');
+    // (no focus left on a button: Space flips the bike, it would press it)
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  };
+
+  // Shows the levels that match all the words of the filter (in the name, or
+  // the beginning of the number), with the matches highlighted. The first one
+  // is selected (without filter: the current level)
+  LevelPicker.prototype.filter = function() {
+    var query = this.input.value;
+    if (query === this.query) return;
+    this.query = query;
+
+    var terms = this.terms = query.trim().split(/\s+/).map(function(t) { return fold(t.replace(/^#/, '')).folded; }).filter(Boolean);
+    var count = 0;
+    this.levels.forEach(function(level) {
+      var ranges = [], number_match = 0; // (length of the beginning of the number that matches)
+      var match = terms.every(function(term) {
+        var found = false;
+        if (/^\d+$/.test(term) && level.number_text.indexOf(term) === 0) { found = true; number_match = Math.max(number_match, term.length); }
+        var f = level.folded, at = f.folded.indexOf(term);
+        while (at !== -1) {
+          ranges.push([f.map[at], f.map[at + term.length - 1] + 1]);
+          found = true;
+          at = f.folded.indexOf(term, at + term.length);
+        }
+        return found;
+      });
+      level.row.hidden = !match;
+      if (!match) return;
+      count++;
+      var name_html = level.name ? highlight(level.name, ranges) : NO_NAME;
+      if (name_html !== level.name_html) { level.name_el.innerHTML = name_html; level.name_html = name_html; }
+      var number_html = number_match ? '<mark>' + level.number_text.slice(0, number_match) + '</mark>' + level.number_text.slice(number_match) : level.number_text;
+      if (number_html !== level.number_html) { level.number_el.innerHTML = number_html; level.number_html = number_html; }
+    });
+
+    this.count.textContent = terms.length ? count + ' of ' + this.levels.length + ' levels' : this.levels.length + ' levels';
+    this.empty.classList.toggle('lp-shown', count === 0);
+    this.list.hidden = count === 0;
+    this.update_visible();
+    if (terms.length) this.select(this.visible[0], 'start');
+    else this.select(this.current && !this.current.row.hidden ? this.current : this.visible[0], 'center');
+  };
+
+  // Sorts by number, name or record time (again: the other way)
+  LevelPicker.prototype.sort = function(key) {
+    if (key) {
+      if (key === this.sort_key) this.sort_dir = -this.sort_dir;
+      else { this.sort_key = key; this.sort_dir = 1; }
+    }
+    var dir = this.sort_dir, records = this.records, by = this.sort_key;
+    var sorted = this.levels.slice().sort(function(a, b) {
+      var c;
+      if (by === 'name') {
+        if (!a.name !== !b.name) return a.name ? -1 : 1; // (no name: at the end)
+        c = collator.compare(a.name, b.name);
+      } else if (by === 'time') {
+        var ra = records[a.file], rb = records[b.file];
+        if (!ra !== !rb) return ra ? -1 : 1; // (no record: at the end)
+        c = ra ? ra.time - rb.time : 0;
+      } else {
+        c = 0;
+      }
+      return (c || a.number - b.number) * (by === 'number' || c ? dir : 1);
+    });
+    var fragment = document.createDocumentFragment();
+    sorted.forEach(function(level) { fragment.appendChild(level.row); });
+    this.list.appendChild(fragment);
+
+    this.el.querySelectorAll('.lp-col').forEach(function(button) {
+      var active = button.getAttribute('data-sort') === by;
+      button.classList.toggle('lp-sorted', active);
+      button.classList.toggle('lp-desc', active && dir < 0);
+    });
+    this.update_visible();
+    if (this.selected) this.scroll_to(this.selected, 'center');
+  };
+
+  LevelPicker.prototype.update_visible = function() {
+    var visible = [];
+    var rows = this.list.children;
+    for (var i = 0; i < rows.length; i++) if (!rows[i].hidden) visible.push(this.levels[rows[i].getAttribute('data-index')]);
+    this.visible = visible;
+  };
+
+  LevelPicker.prototype.select = function(level, scroll) {
+    if (this.selected && this.selected.row) {
+      this.selected.row.classList.remove('lp-selected');
+      this.selected.row.setAttribute('aria-selected', 'false');
+    }
+    this.selected = level || null;
+    this.el.querySelector('.lp-race').disabled = !(level && this.records[level.file]);
+    this.el.querySelector('.lp-play').disabled = !level;
+    if (!level) {
+      this.input.removeAttribute('aria-activedescendant');
+      return;
+    }
+    level.row.classList.add('lp-selected');
+    level.row.setAttribute('aria-selected', 'true');
+    this.input.setAttribute('aria-activedescendant', level.row.id);
+    if (scroll !== false) this.scroll_to(level, scroll);
+  };
+
+  // (the rows are positioned in the list: .lp-list is position: relative)
+  LevelPicker.prototype.scroll_to = function(level, where) {
+    var list = this.list, row = level.row;
+    var top = row.offsetTop, bottom = top + row.offsetHeight;
+    if (where === 'center') list.scrollTop = top - (list.clientHeight - row.offsetHeight) / 2;
+    else if (where === 'start') list.scrollTop = top;
+    else if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  };
+
+  LevelPicker.prototype.move = function(delta) {
+    if (!this.visible.length) return;
+    var i = this.visible.indexOf(this.selected);
+    i = i === -1 ? 0 : Math.max(0, Math.min(this.visible.length - 1, i + delta));
+    this.select(this.visible[i], 'nearest');
+  };
+
+  LevelPicker.prototype.keydown = function(event) {
+    // the keys of the list, unless a button has the focus (Enter: its own action)
+    var on_button = !!(event.target.closest && event.target.closest('button'));
+    var page = Math.max(1, Math.floor(this.list.clientHeight / ROW_HEIGHT) - 1);
+    switch (event.key) {
+      case 'Escape': // (first the filter, then the list)
+        if (this.input.value) { this.input.value = ''; this.filter(); this.input.focus(); }
+        else this.close();
+        break;
+      case 'Tab': // (the focus stays in the dialog)
+        var focusable = Array.prototype.filter.call(this.dialog.querySelectorAll('input, button:not([tabindex="-1"])'), function(b) { return !b.disabled; });
+        var i = focusable.indexOf(document.activeElement);
+        focusable[(i + (event.shiftKey ? -1 : 1) + focusable.length) % focusable.length].focus();
+        break;
+      case 'ArrowDown': if (on_button) return; this.move(1); break;
+      case 'ArrowUp':   if (on_button) return; this.move(-1); break;
+      case 'PageDown':  if (on_button) return; this.move(page); break;
+      case 'PageUp':    if (on_button) return; this.move(-page); break;
+      case 'Enter':     if (on_button) return; this.choose(this.selected, event.shiftKey ? 'watch' : 'race'); break;
+      default: return;
+    }
+    event.preventDefault();
+  };
+
+  // Plays the level: 'race' or 'watch' its world record ('play' alone if it has none)
+  LevelPicker.prototype.choose = function(level, mode) {
+    if (!level) return;
+    if (mode !== 'play' && !this.records[level.file]) mode = 'play';
+    this.ignore_dblclick_until = Date.now() + 500;
+    this.close();
+    this.options.choose(level.file, mode);
+  };
+
+  window.LevelPicker = LevelPicker;
+})();

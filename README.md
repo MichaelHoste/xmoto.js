@@ -277,7 +277,6 @@ Please visit his personal website for other cool projects: https://jamesfator.co
 * Attach texture_params directly to blocks, entities etc? Instead of adding the params one by one?
   => performance.now(), Date.now() or Ticker? (see PR)
   * http://wiki.xmoto.tuxfamily.org/index.php?title=Others_tips_to_make_levels
-* Create selector of levels by name
 * Should we trigger a small acceleration bump/sound/particles each time up is triggerd?
 * Make the game playable on mobile (4 buttons or device rotation or volume buttons?)
 * Manage 120fps on compatible screens by interpolating positions using Gaffer's fixed timestep: https://gafferongames.com/post/fix_your_timestep/

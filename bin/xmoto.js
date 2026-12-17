@@ -21522,12 +21522,17 @@
 
   // Special debug mode to change constants visually
   bind_debug_button = function() {
+    var current_level;
+    // (index.html keeps the level being played in the URL: ?level=N)
+    current_level = function() {
+      return new URLSearchParams(window.location.search).get('level') || '1';
+    };
     $('#debug .debug-button').on('click', function() {
-      window.location = '?level=' + $("#levels option:selected").text() + '&debug=true';
+      window.location = '?level=' + current_level() + '&debug=true';
       return false;
     });
     return $('.normal-button').on('click', function() {
-      window.location = '?level=' + $("#levels option:selected").text();
+      window.location = '?level=' + current_level();
       return false;
     });
   };

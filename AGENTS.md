@@ -88,8 +88,14 @@ or deploy.
   `node test/replays/download_world_records.js`. index.html shows them above
   the game (#record: watch, race), `?level=N&record=watch|race`.
 - index.html: drop a .rpl on the page (shift: watch it), or `?rpl=url`
-  (`&watch=true`). `data/Levels/levels.json` (level id => file) comes from
-  `node test/replays/build_levels_index.js`.
+  (`&watch=true`). `data/Levels/levels.json` (level id => file) and
+  `data/Levels/levels_list.json` (number and name of each level) come from
+  `node test/replays/build_levels_index.js` (run it after adding levels).
+- The list of levels (`level_picker.js`, the button under the game): filter
+  by name or number, the world record of each level, double-click (Enter)
+  races the record, the watch button (Shift+Enter) watches it. index.html
+  keeps the level in the URL (`?level=N&record=watch|race`). While the list
+  is open it keeps the keys (the game listens to the whole page).
 - `yarn test:replays` (world-record check, `test/replays/check_replays.js`):
   the bike of the player follows a replay (`options.check_replay`,
   `ReplayBikePhysics` with `all_states`: a more precise interpolation than
