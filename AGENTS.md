@@ -94,7 +94,9 @@ or deploy.
   by name or number, the best time of the player and the world record of
   each level. Double-click, Enter or Open (the see-through footer) races the
   record; the play button before a time watches that run (Shift+Enter: the
-  world record). index.html
+  world record). Favorite levels (`LevelFavorites`, localStorage
+  `xmoto-js-original-favorites`): a heart on each row, in the filter (only
+  the favorites) and next to the level button under the game. index.html
   keeps the level in the URL (`?level=N&record=watch|race`). While the list
   is open it keeps the keys (the game listens to the whole page).
 - The runs of the player are recorded as X-Moto replays

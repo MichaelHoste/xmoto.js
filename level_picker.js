@@ -14,6 +14,9 @@
 //     align_with:  function() { return element }    // (optional) the list opens over it (the game): narrower, taller
 //   })
 //   picker.set_current('l1.lvl')
+//
+// The favorite levels (LevelFavorites, kept by the browser): a heart on each
+// row, a heart in the filter (only the favorites).
 //   picker.set_best('l1.lvl', time)
 //   picker.open()
 (function() {
@@ -23,8 +26,36 @@
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
     close:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>',
     watch:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
-    sort:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>'
+    sort:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>',
+    heart:  '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2s-7.6-4.6-9.4-9.3C1.4 7.6 3.5 4.2 7 4.2c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.5 0 5.6 3.4 4.4 6.7-1.8 4.7-9.4 9.3-9.4 9.3z"/></svg>'
   };
+
+  // The favorite levels, kept by the browser (apart from the other versions
+  // of the site). A change sends "xmoto-favorites" ({ file, favorite }) on window
+  var FAVORITES_KEY = 'xmoto-js-original-favorites';
+  var LevelFavorites = {
+    files: null,
+    load: function() {
+      if (!this.files) {
+        var list = [];
+        try { list = JSON.parse(localStorage.getItem(FAVORITES_KEY)) || []; } catch (e) { list = []; }
+        this.files = {};
+        list.forEach(function(file) { this.files[file] = true; }, this);
+      }
+      return this.files;
+    },
+    has: function(file) { return !!this.load()[file]; },
+    count: function() { return Object.keys(this.load()).length; },
+    toggle: function(file) {
+      var files = this.load(), favorite = !files[file];
+      if (favorite) files[file] = true; else delete files[file];
+      try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(Object.keys(files))); } catch (e) {}
+      window.dispatchEvent(new CustomEvent('xmoto-favorites', { detail: { file: file, favorite: favorite } }));
+      return favorite;
+    },
+    icon: ICONS.heart
+  };
+  window.LevelFavorites = LevelFavorites;
 
   var ROW_HEIGHT = 30; // (style.css: .lp-row)
 
@@ -106,6 +137,7 @@
           '<label class="lp-search">' + ICONS.search +
             '<input class="lp-filter" type="text" placeholder="Filter by name or number" autocomplete="off" spellcheck="false"' +
                   ' role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="lp-list" aria-label="Filter the levels">' +
+            '<button class="lp-heart lp-favorites-only" type="button" title="Only your favorite levels" aria-label="Only your favorite levels" aria-pressed="false">' + ICONS.heart + '</button>' +
           '</label>' +
           '<span class="lp-count" aria-live="polite"></span>' +
           '<button class="lp-close" type="button" title="Close (Esc)" aria-label="Close">' + ICONS.close + '</button>' +
@@ -117,7 +149,7 @@
           '<button class="lp-col lp-col-record" type="button" data-sort="time" title="Sort by world record">World record<span class="lp-sort">' + ICONS.sort + '</span></button>' +
         '</div>' +
         '<div class="lp-list" id="lp-list" role="listbox" aria-label="Levels"></div>' +
-        '<div class="lp-empty">No level matches this filter</div>' +
+        '<div class="lp-empty"></div>' +
         '<div class="lp-footer">' +
           '<button class="lp-button lp-open-button" type="button" title="Open the selected level, against its world record (Enter or double-click)">Open</button>' +
         '</div>' +
@@ -136,7 +168,10 @@
       var record = self.records[level.file];
       html +=
         '<div class="lp-row" id="lp-row-' + level.number + '" role="option" aria-selected="false" data-index="' + i + '">' +
-          '<span class="lp-number">' + level.number + '</span>' +
+          '<span class="lp-first">' +
+            '<button class="lp-heart" type="button" tabindex="-1" title="Add to your favorite levels" aria-label="Favorite" aria-pressed="false">' + ICONS.heart + '</button>' +
+            '<span class="lp-number">' + level.number + '</span>' +
+          '</span>' +
           '<span class="lp-name"><span class="lp-name-text">' + (level.name ? escape_html(level.name) : NO_NAME) + '</span></span>' +
           '<span class="lp-best"></span>' +
           '<span class="lp-record">' +
@@ -151,7 +186,9 @@
     var rows = this.list.children;
     this.levels.forEach(function(level, i) {
       level.row       = rows[i];
-      level.number_el = rows[i].children[0];
+      level.heart_el  = rows[i].children[0].firstChild;
+      level.number_el = rows[i].children[0].lastChild;
+      self.show_favorite(level);
       level.name_el   = rows[i].children[1].firstChild;
       level.best_el   = rows[i].children[2];
       self.show_best(level);
@@ -190,7 +227,9 @@
       var row = event.target.closest('.lp-row');
       if (!row) return;
       var level = self.levels[row.getAttribute('data-index')];
-      if (event.target.closest('.lp-watch-best')) {
+      if (event.target.closest('.lp-heart')) {
+        LevelFavorites.toggle(level.file);
+      } else if (event.target.closest('.lp-watch-best')) {
         self.choose(level, 'watch-best');
       } else if (event.target.closest('.lp-watch')) {
         self.choose(level, 'watch');
@@ -201,12 +240,36 @@
     });
     this.list.addEventListener('dblclick', function(event) {
       var row = event.target.closest('.lp-row');
-      if (!row || event.target.closest('.lp-watch')) return;
+      if (!row || event.target.closest('.lp-watch, .lp-heart')) return;
       self.choose(self.levels[row.getAttribute('data-index')], 'race');
+    });
+
+    // only the favorites
+    this.favorites_button = el.querySelector('.lp-favorites-only');
+    this.favorites_button.addEventListener('click', function(event) {
+      event.preventDefault(); // (in the label: not a click on the input)
+      self.favorites_only = !self.favorites_only;
+      self.favorites_button.classList.toggle('lp-favorite', self.favorites_only);
+      self.favorites_button.setAttribute('aria-pressed', String(self.favorites_only));
+      self.query = null; // (filtered again)
+      self.filter();
+      self.input.focus({ preventScroll: true });
+    });
+    // a favorite added or removed (here or under the game)
+    window.addEventListener('xmoto-favorites', function(event) {
+      var level = self.by_file[event.detail.file];
+      if (level && level.heart_el) self.show_favorite(level);
     });
 
     document.body.appendChild(el);
     this.sort(null);
+  };
+
+  LevelPicker.prototype.show_favorite = function(level) {
+    var favorite = LevelFavorites.has(level.file);
+    level.heart_el.classList.toggle('lp-favorite', favorite);
+    level.heart_el.setAttribute('aria-pressed', String(favorite));
+    level.heart_el.title = favorite ? 'Remove from your favorite levels' : 'Add to your favorite levels';
   };
 
   LevelPicker.prototype.open = function() {
@@ -275,6 +338,7 @@
     if (query === this.query) return;
     this.query = query;
 
+    var self = this;
     var terms = this.terms = query.trim().split(/\s+/).map(function(t) { return fold(t.replace(/^#/, '')).folded; }).filter(Boolean);
     var count = 0;
     this.levels.forEach(function(level) {
@@ -290,6 +354,7 @@
         }
         return found;
       });
+      if (match && self.favorites_only) match = LevelFavorites.has(level.file);
       level.row.hidden = !match;
       if (!match) return;
       count++;
@@ -299,11 +364,15 @@
       if (number_html !== level.number_html) { level.number_el.innerHTML = number_html; level.number_html = number_html; }
     });
 
-    this.count.textContent = terms.length ? count + ' of ' + this.levels.length + ' levels' : this.levels.length + ' levels';
+    var filtered = terms.length || this.favorites_only;
+    this.count.textContent = this.favorites_only ? count + (count === 1 ? ' favorite' : ' favorites')
+                           : terms.length ? count + ' of ' + this.levels.length + ' levels' : this.levels.length + ' levels';
+    this.empty.textContent = this.favorites_only && !LevelFavorites.count() ? 'No favorite level yet'
+                                                                           : 'No level matches this filter';
     this.empty.classList.toggle('lp-shown', count === 0);
     this.list.hidden = count === 0;
     this.update_visible();
-    if (terms.length) this.select(this.visible[0], 'start');
+    if (filtered) this.select(this.visible[0], 'start');
     else this.select(this.current && !this.current.row.hidden ? this.current : this.visible[0], 'center');
   };
 

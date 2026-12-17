@@ -503,7 +503,7 @@ html.lp-no-scroll {
   align-items: center;
 }
 
-.lp-search svg {
+.lp-search > svg {
   position: absolute;
   left: 11px;
   width: 17px;
@@ -516,7 +516,7 @@ html.lp-no-scroll {
   box-sizing: border-box;
   width: 100%;
   height: 38px;
-  padding: 0 12px 0 36px;
+  padding: 0 42px 0 36px; /* (the search icon, the heart of the favorites) */
   border: 1px solid #d5d5d5;
   border-radius: 7px;
   background: #fafafa;
@@ -570,7 +570,7 @@ html.lp-no-scroll {
 /* the 4 columns: number, name, best time of the player, world record (+ watch) */
 .lp-columns, .lp-row {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 92px 160px;
+  grid-template-columns: 70px minmax(0, 1fr) 92px 160px;
   align-items: center;
   column-gap: 14px;
   padding: 0 18px 0 12px;
@@ -710,6 +710,87 @@ html.lp-no-scroll {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* the first column: the heart of the favorites, the number */
+.lp-first {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* FAVORITES: a heart, outlined and discreet, red and full for a favorite */
+.lp-heart, .level-favorite-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #d2d2d2;
+  cursor: pointer;
+  transition: color 0.15s, transform 0.15s;
+}
+
+.lp-heart {
+  width: 20px;
+  height: 20px;
+}
+
+/* (under the game, next to the button of the level) */
+.level-favorite-button {
+  width: 30px;
+  height: 30px;
+  margin-left: -2px;
+  vertical-align: middle;
+}
+
+#levels-block .level-favorite-button svg {
+  width: 19px;
+  height: 19px;
+}
+
+.lp-heart svg, .level-favorite-button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+}
+
+.lp-heart:hover, .level-favorite-button:hover {
+  color: #e8a0ab;
+}
+
+.lp-heart.lp-favorite, .level-favorite-button.lp-favorite {
+  color: #e5344a;
+}
+
+.lp-heart.lp-favorite svg, .level-favorite-button.lp-favorite svg {
+  fill: currentColor;
+}
+
+.lp-heart:active, .level-favorite-button:active {
+  transform: scale(0.85);
+}
+
+/* the heart of the filter: only the favorites */
+.lp-favorites-only {
+  position: absolute;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: #b8b8b8;
+}
+
+.lp-favorites-only svg {
+  width: 17px;
+  height: 17px;
+}
+
+.lp-favorites-only:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 136, 204, 0.25);
 }
 
 .lp-name {

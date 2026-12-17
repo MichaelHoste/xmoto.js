@@ -77,6 +77,7 @@
           <span class="lpb-name">Loading the levels...</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
+        <button id="level-favorite" class="level-favorite-button" type="button" title="Add to your favorite levels" aria-label="Favorite level" aria-pressed="false"></button>
       </div>
 
       <div id="hint">
@@ -195,9 +196,22 @@
           return $.extend({}, options, { world_record: record ? { time: record.time, player: record.player } : null }, more)
         }
 
+        // The heart under the game: the current level is a favorite or not
+        var show_favorite = function() {
+          var favorite = LevelFavorites.has(current)
+          $("#level-favorite").toggleClass('lp-favorite', favorite).attr('aria-pressed', String(favorite))
+                              .attr('title', favorite ? 'Remove from your favorite levels' : 'Add to your favorite levels')
+        }
+        $("#level-favorite").html(LevelFavorites.icon).on('click', function() {
+          LevelFavorites.toggle(current)
+          this.blur() // (Space flips the bike: it would press the button)
+        })
+        window.addEventListener('xmoto-favorites', show_favorite)
+
         // The level being played: in the button under the game and in the list
         var set_current = function(file) {
           current = file
+          show_favorite()
           var level = picker && picker.level(file)
           $("#level-picker-button .lpb-number").text('#' + level_number(file))
           $("#level-picker-button .lpb-name").text(level ? (level.name || 'no name') : file)
