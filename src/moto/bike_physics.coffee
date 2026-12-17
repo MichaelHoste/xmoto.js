@@ -23,12 +23,6 @@ class BikePhysics
   MEMBER_RAY   = F(0.1) # radius of the joints of the dead rider
   DETACH_GRIP  = F(0.8) # grip of the joints of the dead rider
 
-  BODIES = [
-    'frame', 'rear_wheel', 'front_wheel',
-    'torso', 'lower_leg', 'upper_leg', 'lower_arm', 'upper_arm', 'foot_anchor', 'hand_anchor',
-    'torso2', 'lower_leg2', 'upper_leg2', 'lower_arm2', 'upper_arm2', 'foot_anchor2', 'hand_anchor2'
-  ]
-
   # position: point on the ground between the wheels (player start)
   # direction: 1 = right, -1 = left
   constructor: (collision, position, direction = 1, settings = Constants.physics) ->
@@ -278,15 +272,6 @@ class BikePhysics
       for joint in [@knee_hinge, @knee_hinge2, @lower_body_hinge, @lower_body_hinge2,
                     @shoulder_hinge, @shoulder_hinge2, @elbow_hinge, @elbow_hinge2]
         joint.stop_cfm = 0.2
-
-  # Back to life (only when a ghost is restored from a snapshot of its replay)
-  revive: ->
-    @dead        = false
-    @body_detach = false
-    for joint in [@knee_hinge, @knee_hinge2, @lower_body_hinge, @lower_body_hinge2,
-                  @shoulder_hinge, @shoulder_hinge2, @elbow_hinge, @elbow_hinge2]
-      joint.set_stops(0, 0)
-      joint.stop_cfm = @p.rider_anchors_cfm
 
   # The player dies (Scene::killPlayer)
   kill: ->
@@ -600,68 +585,6 @@ class BikePhysics
   # angle of the frame (radians)
   angle: ->
     Math.atan2(@state.frame_rot[2], @state.frame_rot[0])
-
-  # Whole state, to save it in replays and restore it in ghosts
-  snapshot: ->
-    values = []
-    for name in BODIES
-      b = @[name]
-      values.push(b.pos_x, b.pos_y, b.q_w, b.q_z, b.lvel_x, b.lvel_y, b.avel)
-
-    s = @state
-    for name in ['prev_fq', 'prev_rq', 'prev_pfq', 'prev_phq', 'prev_pfq2', 'prev_phq2']
-      values.push(s[name].x, s[name].y)
-
-    for point in [@prev_active_head, @prev_front_wheel, @prev_rear_wheel]
-      values.push((point || { x: 0 }).x, (point || { y: 0 }).y)
-
-    values.push(
-      @dir, @change_dir_per, @attitude_con, @next_attitude_con, @last_attitude_dir,
-      @still_frames, @world.seed,
-      (if @dead then 1 else 0), (if @wheel_detach then 1 else 0), (if @first_physics_update then 1 else 0),
-      (if @clear_dynamic_touched then 1 else 0)
-    )
-    values
-
-  restore: (values) ->
-    i = 0
-    for name in BODIES
-      b = @[name]
-      b.pos_x  = values[i++]
-      b.pos_y  = values[i++]
-      b.q_w    = values[i++]
-      b.q_z    = values[i++]
-      b.lvel_x = values[i++]
-      b.lvel_y = values[i++]
-      b.avel   = values[i++]
-      b.set_quaternion(b.q_w, b.q_z)
-
-    s = @state
-    for name in ['prev_fq', 'prev_rq', 'prev_pfq', 'prev_phq', 'prev_pfq2', 'prev_phq2']
-      s[name] = { x: values[i++], y: values[i++] }
-
-    @prev_active_head = { x: values[i++], y: values[i++] }
-    @prev_front_wheel = { x: values[i++], y: values[i++] }
-    @prev_rear_wheel  = { x: values[i++], y: values[i++] }
-
-    @dir                  = values[i++]
-    @change_dir_per       = values[i++]
-    @attitude_con         = values[i++]
-    @next_attitude_con    = values[i++]
-    @last_attitude_dir    = values[i++]
-    @still_frames         = values[i++]
-    @world.seed           = values[i++] >>> 0
-    dead                  = values[i++] == 1
-    @wheel_detach         = values[i++] == 1
-    @first_physics_update  = values[i++] == 1
-    @clear_dynamic_touched = values[i++] == 1
-
-    if dead && !@dead
-      @kill()
-    else if !dead && @dead
-      @revive()
-
-    @update_game_state()
 
 
 # BikeControllerPlayer: drive (-1 brake, 1 throttle), pull (1 = counterclockwise)

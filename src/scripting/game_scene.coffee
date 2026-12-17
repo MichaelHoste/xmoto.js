@@ -337,12 +337,10 @@ class GameScene
     moto = @player()
     moto.win() if !moto.dead && !moto.finished
 
-  # The level changes the bike (recorded in the replay for the ghosts)
+  # The level changes the bike of the player
   bike_event: (type, args...) ->
     return if !@play_events()
-    moto = @player()
-    @level.replay.add_bike_event(type, args, @time) if !moto.ghost
-    Moto.apply_bike_event(moto, type, args, @time)
+    Moto.apply_bike_event(@player(), type, args, @time)
 
   # CHECKPOINTS
 

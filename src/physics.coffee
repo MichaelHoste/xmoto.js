@@ -47,34 +47,12 @@ class Physics
     @steps        = 0
     @step_ms      = 1000 / STEPS_PER_SEC # Time in ms of a single step
 
+  # After the end of the level: a better run of the player is kept (its
+  # replay and its ghost), and the level starts again
   restart: ->
-    replay       = @level.replay
-    player_ghost = @level.ghosts.player
-
-    # save replay if better (local + server)
-    if replay.success && !replay.no_saving
-      replay.time = @level.scene.time # game time: steps + penalties of the script
-      time        = (replay.time / STEPS_PER_SEC).toFixed(2).replace('.', ':')
-      if !player_ghost || (player_ghost.replay.time ? player_ghost.replay.steps) > replay.time
-        @save_replay_and_init_ghosts(replay)
-        console.log("WIN : you improved your personal score : #{time} (#{replay.steps} steps)")
-      else
-        console.log("FAIL : you didn't improve your personal score : #{time} (#{replay.steps} steps)")
-
+    @level.save_personal_best(@level.recorder)
     @level.restart()
     @init()
-
-  save_replay_and_init_ghosts: (replay) ->
-    replay.add_step() # add last step
-    replay.save()
-
-    # Update replay of player ghost, or create new one
-    if @level.ghosts.player
-      @level.ghosts.player.replay = replay.clone()
-      @level.ghosts.player.reload()
-    else
-      @level.ghosts.player = new Ghost(@level, replay.clone())
-      @level.ghosts.player.init()
 
   update: ->
     steps_now = 0
@@ -103,7 +81,7 @@ class Physics
         @level.particle_sources.wheel_spin(moto.physics.wheel_spin_point, @level.scene.time)
 
       @level.scene.execute_events()
-      @level.replay.add_step()
+      @level.recorder.step()
       @level.camera.move()
 
       @level.input.space = false # Space can't stay pressed (used for `.move` and `.add_step`)

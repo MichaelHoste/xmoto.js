@@ -29,8 +29,8 @@ or deploy.
   his head kills him. The world runs at 60% of the real time.
 - Planck.js only holds the static level now (debug drawing). The bike isn't
   in it.
-- Replays: key steps are `BikePhysics.snapshot()`. Replays made with the
-  older physics are ignored.
+- Replays: only X-Moto's `.rpl` (see below): the positions of the bike, not
+  the keys, so a change of the physics never breaks them.
 
 ## Levels: scripts and features
 
@@ -50,8 +50,7 @@ or deploy.
   `src/level_elements/physics_blocks.coffee`), `yarn test:chipmunk` compares it
   with the C version. `src/level_elements/particle_sources.coffee`: smoke,
   fire, sparkles, stars and debris.
-- Ghosts don't run the script: what the script does to the bike of the player
-  (gravity, teleport, forces) is recorded in the replay (`bike_events`).
+- Ghosts don't run the script: they follow the positions of their replay.
 - `node test/check_levels.js --scripted --steps=3000` runs every scripted level
   for 30s and lists the script errors (`test/script_errors.txt`).
 - The bike calls the script hooks of X-Moto (`Moto#script_hooks`, for the
@@ -96,6 +95,22 @@ or deploy.
   races the record, the watch button (Shift+Enter) watches it. index.html
   keeps the level in the URL (`?level=N&record=watch|race`). While the list
   is open it keeps the keys (the game listens to the whole page).
+- The runs of the player are recorded as X-Moto replays
+  (`src/moto/replay_recorder.coffee`, `Replay::storeState`, `storeBlocks`,
+  `saveReplay_1`/`_3`, `Scene::getSerializedBikeState`,
+  `SceneEvent::serialize`): each step after the events, the events of
+  `scene.recorded` and, 25 times per second, the state (44 bytes); at the
+  end, the last state and the finish time. Format 3 in the levels with
+  physics blocks, else 1. X-Moto reads them (`X-Moto --replayInfos file`).
+- The best run of each level is kept by the browser (`LocalRecords`,
+  `src/utils/local_records.coffee`: IndexedDB `xmoto-js-original`, apart from
+  the other versions on js.xmoto.io): its time and its .rpl. It becomes the
+  ghost of the player (`Ghosts#personal`), its time is under the chrono
+  ("best / best", then the world record: `options.world_record`, like
+  `StateScene::setScoresTimes`) and in the list of levels ("Your best").
+  A run back from a checkpoint isn't kept. `yarn test:recording`
+  (`test/replays/check_recording.js`, `--xmoto=path` to also check the files
+  with X-Moto) plays levels, saves the runs and reads them back.
 - `yarn test:replays` (world-record check, `test/replays/check_replays.js`):
   the bike of the player follows a replay (`options.check_replay`,
   `ReplayBikePhysics` with `all_states`: a more precise interpolation than

@@ -1,16 +1,18 @@
-// The list of levels of index.html: filter by name (or number), with the world
-// record of each level. A click selects a level, a double-click (or Enter)
-// races its world record (plays it alone if there is none), the watch button
-// (or Shift+Enter) watches the record.
+// The list of levels of index.html: filter by name (or number), with the best
+// time of the player and the world record of each level. A click selects a
+// level, a double-click (or Enter) races its world record (plays it alone if
+// there is none), the watch button (or Shift+Enter) watches the record.
 //
 //   var picker = new LevelPicker({
 //     levels:      [[number, name], ...],          // data/Levels/levels_list.json
 //     records:     { 'l1.lvl': { player, time } }, // records/records.json
+//     bests:       { 'l1.lvl': { time } },         // (optional) the best times of the player (LocalRecords)
 //     format_time: function(hundredths) { ... },
 //     choose:      function(file, mode) { ... },   // mode: 'play', 'race' or 'watch'
 //     opened:      function() { ... }              // (optional) the list is shown
 //   })
 //   picker.set_current('l1.lvl')
+//   picker.set_best('l1.lvl', time)
 //   picker.open()
 (function() {
   'use strict';
@@ -65,6 +67,7 @@
   function LevelPicker(options) {
     this.options = options;
     this.records = options.records || {};
+    this.bests   = options.bests   || {};
     this.levels  = options.levels.map(function(l) {
       var name = l[1] || '';
       return { number: l[0], file: 'l' + l[0] + '.lvl', name: name, folded: fold(name), number_text: String(l[0]) };
@@ -108,6 +111,7 @@
         '<div class="lp-columns">' +
           '<button class="lp-col lp-col-number" type="button" data-sort="number" title="Sort by number">#<span class="lp-sort">' + ICONS.sort + '</span></button>' +
           '<button class="lp-col lp-col-name" type="button" data-sort="name" title="Sort by name">Level<span class="lp-sort">' + ICONS.sort + '</span></button>' +
+          '<button class="lp-col lp-col-best" type="button" data-sort="best" title="Sort by your best time">Your best<span class="lp-sort">' + ICONS.sort + '</span></button>' +
           '<button class="lp-col lp-col-record" type="button" data-sort="time" title="Sort by world record">World record<span class="lp-sort">' + ICONS.sort + '</span></button>' +
         '</div>' +
         '<div class="lp-list" id="lp-list" role="listbox" aria-label="Levels"></div>' +
@@ -135,6 +139,7 @@
         '<div class="lp-row" id="lp-row-' + level.number + '" role="option" aria-selected="false" data-index="' + i + '">' +
           '<span class="lp-number">' + level.number + '</span>' +
           '<span class="lp-name"><span class="lp-name-text">' + (level.name ? escape_html(level.name) : NO_NAME) + '</span></span>' +
+          '<span class="lp-best"></span>' +
           '<span class="lp-record">' +
             (record
               ? '<span class="lp-time" title="' + escape_html('World record by ' + record.player) + '">' + escape_html(self.options.format_time(record.time)) + '</span>' +
@@ -149,6 +154,8 @@
       level.row       = rows[i];
       level.number_el = rows[i].children[0];
       level.name_el   = rows[i].children[1].firstChild;
+      level.best_el   = rows[i].children[2];
+      self.show_best(level);
     });
     if (this.current) this.current.row.classList.add('lp-current');
 
@@ -263,21 +270,38 @@
     else this.select(this.current && !this.current.row.hidden ? this.current : this.visible[0], 'center');
   };
 
-  // Sorts by number, name or record time (again: the other way)
+  // The best time of the player on a level (a new one: LocalRecords)
+  LevelPicker.prototype.set_best = function(file, time) {
+    this.bests[file] = { time: time };
+    var level = this.by_file[file];
+    if (level && level.best_el) this.show_best(level);
+  };
+
+  LevelPicker.prototype.show_best = function(level) {
+    var best = this.bests[level.file];
+    level.best_el.textContent = best ? this.options.format_time(best.time) : '\u2014';
+    level.best_el.classList.toggle('lp-none', !best);
+    // (better than the world record)
+    var record = this.records[level.file];
+    level.best_el.classList.toggle('lp-beaten', !!(best && record && best.time <= record.time));
+  };
+
+  // Sorts by number, name, best time or record time (again: the other way)
   LevelPicker.prototype.sort = function(key) {
     if (key) {
       if (key === this.sort_key) this.sort_dir = -this.sort_dir;
       else { this.sort_key = key; this.sort_dir = 1; }
     }
-    var dir = this.sort_dir, records = this.records, by = this.sort_key;
+    var dir = this.sort_dir, records = this.records, bests = this.bests, by = this.sort_key;
     var sorted = this.levels.slice().sort(function(a, b) {
       var c;
       if (by === 'name') {
         if (!a.name !== !b.name) return a.name ? -1 : 1; // (no name: at the end)
         c = collator.compare(a.name, b.name);
-      } else if (by === 'time') {
-        var ra = records[a.file], rb = records[b.file];
-        if (!ra !== !rb) return ra ? -1 : 1; // (no record: at the end)
+      } else if (by === 'time' || by === 'best') {
+        var list = by === 'time' ? records : bests;
+        var ra = list[a.file], rb = list[b.file];
+        if (!ra !== !rb) return ra ? -1 : 1; // (no time: at the end)
         c = ra ? ra.time - rb.time : 0;
       } else {
         c = 0;

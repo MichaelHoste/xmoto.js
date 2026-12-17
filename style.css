@@ -598,10 +598,10 @@ html.lp-no-scroll {
   height: 18px;
 }
 
-/* the 3 columns: number, name, world record (+ watch) */
+/* the 4 columns: number, name, best time of the player, world record (+ watch) */
 .lp-columns, .lp-row {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 160px;
+  grid-template-columns: 64px minmax(0, 1fr) 92px 160px;
   align-items: center;
   column-gap: 14px;
   padding: 0 18px 0 12px;
@@ -641,6 +641,10 @@ html.lp-no-scroll {
 .lp-col-record {
   justify-content: flex-end;
   padding-right: 38px; /* (above the times, not the watch buttons) */
+}
+
+.lp-col-best {
+  justify-content: flex-end;
 }
 
 .lp-sort {
@@ -747,6 +751,21 @@ html.lp-no-scroll {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+}
+
+.lp-best {
+  text-align: right;
+  color: #08c;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-best.lp-none {
+  color: #cccccc;
+}
+
+.lp-best.lp-beaten {
+  font-weight: bold;
 }
 
 .lp-time {

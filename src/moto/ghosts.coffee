@@ -1,3 +1,7 @@
+# The bikes of the replays (OfficialGhost): the replays of options.replays
+# (the world record, a dropped .rpl...) and the best run of the player
+# (LocalRecords). @player is the bike that is watched (follow: true, the
+# level isn't played), @personal the best run of the player.
 class Ghosts
 
   constructor: (level) ->
@@ -5,8 +9,9 @@ class Ghosts
     @assets  = level.assets
     @options = level.options
 
-    @player = undefined
-    @others = []
+    @player   = undefined
+    @personal = undefined
+    @others   = []
 
     @load_replays()
 
@@ -17,48 +22,32 @@ class Ghosts
   all_ghosts: ->
     ghosts = []
     ghosts = ghosts.concat(@others)
+    ghosts.push(@personal) if @personal
     ghosts.push(@player) if @player
     ghosts
 
   init: ->
-    for ghost in @all_ghosts()
-      if ghost.replay
-        ghost.init()
+    ghost.init() for ghost in @all_ghosts()
 
   reload: ->
-    for ghost in @all_ghosts()
-      if ghost.replay
-        ghost.reload()
+    ghost.reload() for ghost in @all_ghosts()
 
   move: ->
-    for ghost in @all_ghosts()
-      if ghost.replay
-        ghost.move()
+    ghost.move() for ghost in @all_ghosts()
 
   update: ->
-    for ghost in @all_ghosts()
-      if ghost.replay
-        ghost.update()
+    ghost.update() for ghost in @all_ghosts()
 
   load_replays: ->
     for option_replay in @options.replays
-      # official X-Moto replay (OfficialReplay)
-      if option_replay.official
-        if !@options.playable && option_replay.follow
-          @player = new OfficialGhost(@level, option_replay.official, false)
-        else
-          @others.push(new OfficialGhost(@level, option_replay.official))
-        continue
-
-      replay = new Replay(@level)
-      if !replay.load(option_replay.replay)
-        console.warn("XMoto warning: a replay was ignored because it was made with an older physics.")
-
-        # Nothing to watch: the level is played instead
-        @options.playable = true if !@options.playable && option_replay.follow
-        continue
-
       if !@options.playable && option_replay.follow
-        @player = new Ghost(@level, replay, false)
+        @player = new OfficialGhost(@level, option_replay.official, false)
       else
-        @others.push(new Ghost(@level, replay))
+        @others.push(new OfficialGhost(@level, option_replay.official))
+
+  # The best run of the player (an OfficialReplay): its ghost (replaced, and
+  # started now if the level is already played)
+  set_personal: (replay, started = false) ->
+    @personal?.moto.destroy()
+    @personal = new OfficialGhost(@level, replay)
+    @personal.init() if started

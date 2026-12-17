@@ -34,16 +34,17 @@ $.xmoto = (level_filename, options = {}) ->
       width:  800
       height: 600
 
-      # Replays
-      replays:  []   # [ { replay: , follow: , name: , picture: }, ... ]
-      playable: true # if false, just watch replays
+      # Replays (official X-Moto replays, OfficialReplay)
+      replays:       []    # [ { official: , follow: , name: }, ... ]
+      playable:      true  # if false, just watch the replay that is followed
+      local_records: true  # best runs of the player kept in the browser (LocalRecords), with their ghost
+      world_record:  null  # { time: (hundredths), player: } shown under the time (time panel)
 
       # Zoom
       zoom: Constants.default_scale.x # Zoom of camera
 
       # Paths
-      data_path:   'data'   # Path of the data folder. Expected subdirectories: Levels, Textures, Themes, Sounds
-      scores_path: 'scores' # Path where to POST a score
+      data_path: 'data' # Path of the data folder. Expected subdirectories: Levels, Textures, Themes, Sounds
 
     options = $.extend(defaults, options)
 

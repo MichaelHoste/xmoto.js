@@ -3,7 +3,13 @@
 # one pixel up-left ("shadow effect"), "mm:ss.cc". The time of the bike
 # followed by the camera stops when it dies or finishes.
 # On its right, the strawberries left (GameRenderer::_RenderGameStatus).
+# Under it, in the small font (StateScene::setScoresTimes): the best times
+# ("best of the players / best of the player": here both are the best run of
+# the player, LocalRecords) and the world record (options.world_record).
 class TimePanel
+
+  HIGHSCORE_NONE = '--:--' # GAMETEXT_HIGHSCORE_NONE
+  ROOM_NAME      = 'WR'    # the room of the world records
 
   FONT_SIZE       = 22
   SMALL_FONT_SIZE = 14
@@ -37,7 +43,35 @@ class TimePanel
     @container.addChild(@shadow)
     @container.addChild(@text)
 
+    small_style   = Object.assign({}, style, { fontSize: SMALL_FONT_SIZE })
+    @best_times   = @shadowed_text(small_style, 28)
+    @world_record = @shadowed_text(small_style, 48)
+
     @init_status(style)
+
+  # White with a black copy one pixel up-left, at y (printString with the
+  # shadow effect)
+  shadowed_text: (style, y) ->
+    shadow = new PIXI.Text({ text: '', style: Object.assign({}, style, { fill: 0x000000 }) })
+    text   = new PIXI.Text({ text: '', style: Object.assign({}, style, { fill: 0xFFFFFF }) })
+    shadow.position.set(0, y)
+    text  .position.set(1, y + 1)
+    @container.addChild(shadow)
+    @container.addChild(text)
+    { shadow: shadow, text: text }
+
+  set_text: (item, value) ->
+    return if item.text.text == value
+    item.shadow.text = value
+    item.text.text   = value
+
+  # "T1 / T2" and the world record (GameApp::getWorldRecord)
+  render_scores: ->
+    best = if @level.personal_best? then TimePanel.format(@level.personal_best) else HIGHSCORE_NONE
+    @set_text(@best_times, "#{best} / #{best}")
+
+    record = @level.options.world_record
+    @set_text(@world_record, if record then "#{TimePanel.format(record.time)}: #{ROOM_NAME} (#{record.player})" else "#{HIGHSCORE_NONE}: #{ROOM_NAME}")
 
   # The animated strawberry of the level (Level::strawberrySprite), the
   # flower (Level::flowerSprite) when they are all taken, and the number
@@ -92,6 +126,7 @@ class TimePanel
     @text.text    = value
 
     @render_status()
+    @render_scores()
 
   render_status: ->
     left   = @level.scene.remaining_strawberries() # Level::countToTakeEntities

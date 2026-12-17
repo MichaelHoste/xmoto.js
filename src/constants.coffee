@@ -8,12 +8,6 @@ class Constants
   @debug_culling     = false # Debug culling of sprites
   @music             = true  # music of the levels (<music name=""/>, Game.PlayMusic)
 
-  # REPLAYS
-
-  @replay_key_step = 100         # Key step every x steps during replay to beat non-deterministic behaviour (100 = 1s)
-                                 # See https://github.com/MichaelHoste/xmoto.js/issues/8
-  @replay_key_step_precision = 4 # Number of decimals when saving key step position
-
   # DISPLAY
 
   @automatic_scale = true # camera zooms out at high speed (X-Moto's active zoom)        (can be both)

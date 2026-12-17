@@ -107,7 +107,7 @@ class Moto
     @level.listeners.trigger_ends_and_restart(this)
 
   # The level changes the bike (Game.SetGravity, SetPlayerPosition,
-  # AddForceToPlayer): done on the player, and again on its ghosts
+  # AddForceToPlayer)
   @apply_bike_event: (moto, type, args, time) ->
     physics = moto.physics
 

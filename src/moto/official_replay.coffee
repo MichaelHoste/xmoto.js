@@ -66,6 +66,15 @@ class OfficialReplay
     42: ['SetPhysicsBlockTranslation',  [['id', 'string'], ['x', 'float'], ['y', 'float'], ['period', 'period'], ['start', 'int'], ['end', 'int']]]
     43: ['CameraSetPos',                [['x', 'float'], ['y', 'float']]]
 
+  @EVENTS: EVENTS
+
+  # The number of an event (GameEventType) from its name (ReplayRecorder)
+  @event_type: (name) ->
+    if !OfficialReplay.event_types
+      OfficialReplay.event_types = {}
+      OfficialReplay.event_types[event[0]] = Number(type) for type, event of EVENTS
+    OfficialReplay.event_types[name]
+
   @load: (source) ->
     bytes = if typeof source == 'string'
       fetch(source).then((response) ->

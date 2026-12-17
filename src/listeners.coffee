@@ -10,7 +10,7 @@ class Listeners
     return if moto.ghost
 
     @level.sounds.play_theme_sound('EndOfLevel', moto.sound_options())
-    @level.replay.success  = true
+    @level.recorder.finish(true)
     @level.need_to_restart = true if !@level.options.check_replay # (the replay check stops at the end)
 
   # The rider of the player died

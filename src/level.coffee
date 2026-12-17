@@ -43,11 +43,13 @@ class Level
     @scene        = new GameScene(this) # rules of the level while it's played (script, events...)
     @time_panel   = new TimePanel(this)
 
-    # Replay: actual run of the player (not saved yet)
-    @replay = new Replay(this)
+    # The run of the player, recorded as an X-Moto replay (.rpl)
+    @recorder = new ReplayRecorder(this)
 
-    # Ghosts: previous saved run of various players (included himself)
-    @ghosts = new Ghosts(this)
+    # Ghosts: the replays of the options (world record...) and the best run of
+    # the player (LocalRecords)
+    @ghosts        = new Ghosts(this)
+    @personal_best = null # best time of the player on this level (hundredths)
 
     # Manage fullscreen on/off
     @bind_fullscreen()
@@ -63,6 +65,8 @@ class Level
       new Moto(this)
 
   load_from_file: (filename, callback) ->
+    @file = filename
+    @personal_loading = @load_personal_best(filename)
     @assets.parse_theme( =>
       $.ajax({
         type:     "GET",
@@ -98,7 +102,36 @@ class Level
     @script.load( =>
       @sounds.load_assets() # (with the sounds of the script)
       @assets.misc.push('Arrow.png')
-      @assets.load(callback)
+      @assets.load(=> @personal_loading.then(-> callback()))
+    )
+
+  # The best run of the player on this level (LocalRecords): its time and,
+  # when the level is played, its ghost
+  load_personal_best: (file) ->
+    return Promise.resolve() if !@options.local_records || @options.check_replay
+    LocalRecords.get(file).then((record) =>
+      return if !record
+      @personal_best = record.time
+      return if !@options.playable
+      OfficialReplay.parse(record.rpl).then((replay) => @ghosts.set_personal(replay))
+    ).catch((error) ->
+      console.warn("XMoto warning: the best run of the player can't be read (#{error.message}).")
+    )
+
+  # A finished run better than the best one of the player: kept with its
+  # replay (LocalRecords), and its ghost replaces the previous one
+  save_personal_best: (recorder) ->
+    return if !@options.local_records || !recorder.savable()
+    time = recorder.finish_time
+    return if @personal_best? && @personal_best <= time
+
+    @personal_best = time
+    player = LocalRecords.player_name()
+    recorder.file(player).then((rpl) =>
+      LocalRecords.save({ file: @file, level_id: @infos.identifier, time: time, date: new Date().toISOString(), player: player, rpl: rpl })
+      OfficialReplay.parse(rpl).then((replay) => @ghosts.set_personal(replay, true) if window.xmoto_level == this)
+    ).catch((error) ->
+      console.error("XMoto error: the replay of the run can't be saved (#{error.message}).")
     )
 
   init: ->
@@ -256,7 +289,7 @@ class Level
     @collision = @build_collision_system()
 
   restart: ->
-    @replay = new Replay(this)
+    @recorder = new ReplayRecorder(this)
     @reset_level_state()
 
     @ghosts.reload()
@@ -272,8 +305,7 @@ class Level
   # Back to the last checkpoint after a death (Scene::playToCheckpoint): the
   # time goes on, and this run can't be saved anymore
   restart_at_checkpoint: (position, direction) ->
-    @replay.success   = false
-    @replay.no_saving = true
+    @recorder.no_saving = true
 
     @scene.player().revive_at(position, direction)
     @camera.init_camera()

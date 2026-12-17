@@ -168,6 +168,17 @@ with our physics, recorded like X-Moto records its replays:
 
     node test/replays/check_precision.js
 
+#### Your best runs
+
+When you finish a level faster than before, the run is kept by the browser
+(IndexedDB) as an X-Moto replay (`.rpl`, the same file as the original
+game): it becomes your ghost on that level, its time is shown under the
+chrono and in the list of levels ("Your best"). The check plays a few
+levels, saves the runs and reads them back (`--xmoto=path/to/X-Moto` to also
+have them read by X-Moto):
+
+    yarn test:recording
+
 #### World records of each level
 
 Each level shows its world record of xmoto.org (holder and time), with buttons
@@ -235,7 +246,7 @@ with their distance to the screen.
 
 ### Technical information
 
- * Implementation of replays is described [here](https://github.com/MichaelHoste/xmoto.js/issues/8)
+ * Replays are X-Moto's `.rpl` files (read by `src/moto/official_replay.coffee`, written by `src/moto/replay_recorder.coffee`)
 
 ## COVID-XMoto
 
