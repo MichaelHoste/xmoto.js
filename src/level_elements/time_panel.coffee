@@ -2,15 +2,26 @@
 # top left corner, medium font (DejaVu Sans, 22px), white with a black copy
 # one pixel up-left ("shadow effect"), "mm:ss.cc". The time of the bike
 # followed by the camera stops when it dies or finishes.
+# On its right, the strawberries left (GameRenderer::_RenderGameStatus).
 class TimePanel
 
-  FONT_SIZE = 22
+  FONT_SIZE       = 22
+  SMALL_FONT_SIZE = 14
+
+  # Square of the strawberries left ("dude::where are these values from ???")
+  STATUS_X1 = 125
+  STATUS_Y1 = 2
+  STATUS_X2 = 100
+  STATUS_Y2 = 27
 
   constructor: (level) ->
     @level = level
 
   load_assets: ->
     @level.assets.fonts.push('DejaVuSans.ttf')
+
+    for name in ['Strawberry', 'Flower']
+      @level.assets.anims.push(file) for file in @sprite_files(@sprite_params(name))
 
   init: ->
     style =
@@ -26,6 +37,51 @@ class TimePanel
     @container.addChild(@shadow)
     @container.addChild(@text)
 
+    @init_status(style)
+
+  # The animated strawberry of the level (Level::strawberrySprite), the
+  # flower (Level::flowerSprite) when they are all taken, and the number
+  # left: small font, yellow, centered on the sprite
+  init_status: (style) ->
+    @strawberry = @status_sprite(@sprite_params('Strawberry'))
+    @flower     = @status_sprite(@sprite_params('Flower'))
+    @count      = new PIXI.Text({ text: '', style: Object.assign({}, style, { fill: 0xFFFF00, fontSize: SMALL_FONT_SIZE }) })
+
+    for item in [@strawberry, @flower, @count] when item
+      @container.addChild(item)
+
+  status_sprite: (params) ->
+    return null if !params
+
+    files    = @sprite_files(params)
+    textures = (PIXI.Texture.from(@level.assets.get_url(file)) for file in files)
+    return null if textures.length == 0
+
+    sprite           = new PIXI.AnimatedSprite({ textures: textures, autoUpdate: false })
+    sprite.params    = params
+    sprite.blendMode = params.blendmode
+    sprite.position.set(STATUS_X2, STATUS_Y1)
+    sprite.width     = STATUS_X1 - STATUS_X2
+    sprite.height    = STATUS_Y2 - STATUS_Y1
+    sprite.visible   = false
+    sprite
+
+  # Sprite of the theme with the replacements of the level (theme_replacements)
+  sprite_params: (name) ->
+    name = @level.replacements.sprites[name] || name
+    @level.assets.theme.sprite_params(name)
+
+  sprite_files: (params) ->
+    return [] if !params
+
+    if params.frames_count > 0
+      for i in [0...params.frames_count]
+        "#{params.file_base}#{(i/100.0).toFixed(2).toString().substring(2)}.#{params.file_extension}"
+    else if params.file
+      [params.file]
+    else
+      []
+
   # Every frame, above everything else
   render: ->
     stage = @level.stage
@@ -34,6 +90,29 @@ class TimePanel
     value         = TimePanel.format(@time())
     @shadow.text  = value
     @text.text    = value
+
+    @render_status()
+
+  render_status: ->
+    left   = @level.scene.remaining_strawberries() # Level::countToTakeEntities
+    sprite = if left > 0 then @strawberry else @flower
+
+    for item in [@strawberry, @flower] when item
+      item.visible = item == sprite
+
+    if sprite
+      params = sprite.params
+      frames = sprite.textures.length
+      frame  = if params.delay > 0 then Math.floor(@level.time / 1000.0 / params.delay) % frames else 0 # (like the entities)
+      sprite.currentFrame = frame if frame != sprite.currentFrame
+
+    text = if left > 0 then String(left) else ''
+    if @count.text != text
+      @count.text = text
+      @count.position.set(
+        Math.trunc((STATUS_X1 + STATUS_X2) / 2 - @count.width  / 2),
+        Math.trunc((STATUS_Y1 + STATUS_Y2) / 2 - @count.height / 2)
+      )
 
   time: ->
     moto = @level.camera.active_object()

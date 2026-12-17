@@ -8018,19 +8018,37 @@
   }).call(this);
 
   TimePanel = (function() {
-    var FONT_SIZE;
+    var FONT_SIZE, SMALL_FONT_SIZE, STATUS_X1, STATUS_X2, STATUS_Y1, STATUS_Y2;
 
     // Time of the game drawn in the canvas, like X-Moto's GameRenderer::renderTimePanel:
     // top left corner, medium font (DejaVu Sans, 22px), white with a black copy
     // one pixel up-left ("shadow effect"), "mm:ss.cc". The time of the bike
     // followed by the camera stops when it dies or finishes.
+    // On its right, the strawberries left (GameRenderer::_RenderGameStatus).
     class TimePanel {
       constructor(level) {
         this.level = level;
       }
 
       load_assets() {
-        return this.level.assets.fonts.push('DejaVuSans.ttf');
+        var file, len1, name, q, ref1, results1;
+        this.level.assets.fonts.push('DejaVuSans.ttf');
+        ref1 = ['Strawberry', 'Flower'];
+        results1 = [];
+        for (q = 0, len1 = ref1.length; q < len1; q++) {
+          name = ref1[q];
+          results1.push((function() {
+            var j1, len2, ref2, results2;
+            ref2 = this.sprite_files(this.sprite_params(name));
+            results2 = [];
+            for (j1 = 0, len2 = ref2.length; j1 < len2; j1++) {
+              file = ref2[j1];
+              results2.push(this.level.assets.anims.push(file));
+            }
+            return results2;
+          }).call(this));
+        }
+        return results1;
       }
 
       init() {
@@ -8055,7 +8073,88 @@
         this.text.position.set(1, 1);
         this.container = new PIXI.Container();
         this.container.addChild(this.shadow);
-        return this.container.addChild(this.text);
+        this.container.addChild(this.text);
+        return this.init_status(style);
+      }
+
+      // The animated strawberry of the level (Level::strawberrySprite), the
+      // flower (Level::flowerSprite) when they are all taken, and the number
+      // left: small font, yellow, centered on the sprite
+      init_status(style) {
+        var item, len1, q, ref1, results1;
+        this.strawberry = this.status_sprite(this.sprite_params('Strawberry'));
+        this.flower = this.status_sprite(this.sprite_params('Flower'));
+        this.count = new PIXI.Text({
+          text: '',
+          style: Object.assign({}, style, {
+            fill: 0xFFFF00,
+            fontSize: SMALL_FONT_SIZE
+          })
+        });
+        ref1 = [this.strawberry, this.flower, this.count];
+        results1 = [];
+        for (q = 0, len1 = ref1.length; q < len1; q++) {
+          item = ref1[q];
+          if (item) {
+            results1.push(this.container.addChild(item));
+          }
+        }
+        return results1;
+      }
+
+      status_sprite(params) {
+        var file, files, sprite, textures;
+        if (!params) {
+          return null;
+        }
+        files = this.sprite_files(params);
+        textures = (function() {
+          var len1, q, results1;
+          results1 = [];
+          for (q = 0, len1 = files.length; q < len1; q++) {
+            file = files[q];
+            results1.push(PIXI.Texture.from(this.level.assets.get_url(file)));
+          }
+          return results1;
+        }).call(this);
+        if (textures.length === 0) {
+          return null;
+        }
+        sprite = new PIXI.AnimatedSprite({
+          textures: textures,
+          autoUpdate: false
+        });
+        sprite.params = params;
+        sprite.blendMode = params.blendmode;
+        sprite.position.set(STATUS_X2, STATUS_Y1);
+        sprite.width = STATUS_X1 - STATUS_X2;
+        sprite.height = STATUS_Y2 - STATUS_Y1;
+        sprite.visible = false;
+        return sprite;
+      }
+
+      // Sprite of the theme with the replacements of the level (theme_replacements)
+      sprite_params(name) {
+        name = this.level.replacements.sprites[name] || name;
+        return this.level.assets.theme.sprite_params(name);
+      }
+
+      sprite_files(params) {
+        var i, q, ref1, results1;
+        if (!params) {
+          return [];
+        }
+        if (params.frames_count > 0) {
+          results1 = [];
+          for (i = q = 0, ref1 = params.frames_count; (0 <= ref1 ? q < ref1 : q > ref1); i = 0 <= ref1 ? ++q : --q) {
+            results1.push(`${params.file_base}${(i / 100.0).toFixed(2).toString().substring(2)}.${params.file_extension}`);
+          }
+          return results1;
+        } else if (params.file) {
+          return [params.file];
+        } else {
+          return [];
+        }
       }
 
       // Every frame, above everything else
@@ -8067,7 +8166,34 @@
         }
         value = TimePanel.format(this.time());
         this.shadow.text = value;
-        return this.text.text = value;
+        this.text.text = value;
+        return this.render_status();
+      }
+
+      render_status() {
+        var frame, frames, item, left, len1, params, q, ref1, sprite, text;
+        left = this.level.scene.remaining_strawberries(); // Level::countToTakeEntities
+        sprite = left > 0 ? this.strawberry : this.flower;
+        ref1 = [this.strawberry, this.flower];
+        for (q = 0, len1 = ref1.length; q < len1; q++) {
+          item = ref1[q];
+          if (item) {
+            item.visible = item === sprite;
+          }
+        }
+        if (sprite) {
+          params = sprite.params;
+          frames = sprite.textures.length;
+          frame = params.delay > 0 ? Math.floor(this.level.time / 1000.0 / params.delay) % frames : 0; // (like the entities)
+          if (frame !== sprite.currentFrame) {
+            sprite.currentFrame = frame;
+          }
+        }
+        text = left > 0 ? String(left) : '';
+        if (this.count.text !== text) {
+          this.count.text = text;
+          return this.count.position.set(Math.trunc((STATUS_X1 + STATUS_X2) / 2 - this.count.width / 2), Math.trunc((STATUS_Y1 + STATUS_Y2) / 2 - this.count.height / 2));
+        }
       }
 
       time() {
@@ -8095,6 +8221,17 @@
     };
 
     FONT_SIZE = 22;
+
+    SMALL_FONT_SIZE = 14;
+
+    // Square of the strawberries left ("dude::where are these values from ???")
+    STATUS_X1 = 125;
+
+    STATUS_Y1 = 2;
+
+    STATUS_X2 = 100;
+
+    STATUS_Y2 = 27;
 
     return TimePanel;
 
