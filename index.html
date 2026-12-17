@@ -203,7 +203,7 @@
                               .attr('title', favorite ? 'Remove from your favorite levels' : 'Add to your favorite levels')
         }
         $("#level-favorite").html(LevelFavorites.icon).on('click', function() {
-          LevelFavorites.toggle(current)
+          LevelFavorites.toggle(current, this)
           this.blur() // (Space flips the bike: it would press the button)
         })
         window.addEventListener('xmoto-favorites', show_favorite)

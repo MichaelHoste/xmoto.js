@@ -30,6 +30,92 @@
     heart:  '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2s-7.6-4.6-9.4-9.3C1.4 7.6 3.5 4.2 7 4.2c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.5 0 5.6 3.4 4.4 6.7-1.8 4.7-9.4 9.3-9.4 9.3z"/></svg>'
   };
 
+  // A heart clicked: it pops (a burst of red sparks and a ring) when the level
+  // becomes a favorite (or the favorites are filtered), it deflates (a few
+  // grey sparks falling) when it isn't anymore
+  var reduced_motion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function heart_animation(element, favorite) {
+    if (!element || !element.animate) return;
+    element.animate(favorite
+      ? [{ transform: 'scale(1)' }, { transform: 'scale(1.6)', offset: 0.3 }, { transform: 'scale(0.86)', offset: 0.6 },
+         { transform: 'scale(1.1)', offset: 0.82 }, { transform: 'scale(1)' }]
+      : [{ transform: 'scale(1)' }, { transform: 'scale(0.6)', offset: 0.4 }, { transform: 'scale(1.08)', offset: 0.75 }, { transform: 'scale(1)' }],
+      { duration: favorite ? 560 : 380, easing: 'ease-out' });
+    if (reduced_motion) return;
+
+    var rect = element.getBoundingClientRect(), size = Math.max(rect.width, rect.height);
+    var layer = document.createElement('div');
+    layer.style.cssText = 'position: fixed; width: 0; height: 0; pointer-events: none; z-index: 1000;' +
+                          'left: ' + (rect.left + rect.width / 2) + 'px; top: ' + (rect.top + rect.height / 2) + 'px';
+    document.body.appendChild(layer);
+
+    var piece = function(css) {
+      var div = document.createElement('div');
+      div.style.cssText = 'position: absolute; border-radius: 50%;' + css;
+      layer.appendChild(div);
+      return div;
+    };
+
+    // the ring
+    var ring = size * (favorite ? 1.25 : 0.9);
+    piece('left: ' + (-ring / 2) + 'px; top: ' + (-ring / 2) + 'px; width: ' + ring + 'px; height: ' + ring + 'px;' +
+          'box-sizing: border-box; border: 2px solid ' + (favorite ? '#ff5c73' : '#c4c4c4'))
+      .animate([{ transform: 'scale(0.3)', opacity: 0.9 }, { transform: 'scale(1)', opacity: 0 }],
+               { duration: favorite ? 480 : 360, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'forwards' });
+
+    // the sparks: around the heart (favorite), falling (no more favorite)
+    var colors = favorite ? ['#e5344a', '#ff6b81', '#ffa8b8', '#ff3d5f'] : ['#c8c8c8', '#d8d8d8'];
+    var count  = favorite ? 10 : 5;
+    for (var i = 0; i < count; i++) {
+      var dot   = favorite ? 3 + (i % 3) : 3;
+      var angle = favorite ? (i / count) * 2 * Math.PI + (Math.random() - 0.5) * 0.5 : Math.PI / 2 + (i - (count - 1) / 2) * 0.45;
+      var reach = size * (favorite ? 0.9 + Math.random() * 0.6 : 0.6 + Math.random() * 0.3);
+      var dx = Math.cos(angle) * reach, dy = Math.sin(angle) * reach;
+      piece('left: ' + (-dot / 2) + 'px; top: ' + (-dot / 2) + 'px; width: ' + dot + 'px; height: ' + dot + 'px;' +
+            'background: ' + colors[i % colors.length])
+        .animate([{ transform: 'translate(0, 0) scale(1)', opacity: 1 },
+                  { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + (favorite ? 0.2 : 0.6) + ')', opacity: 0 }],
+                 { duration: (favorite ? 520 : 420) + Math.random() * 180, delay: favorite ? 60 : 0,
+                   easing: 'cubic-bezier(0.15, 0.75, 0.35, 1)', fill: 'forwards' });
+    }
+    setTimeout(function() { layer.remove(); }, 900);
+  }
+
+  // ... and chimes: 3 bright notes going up (favorite), 2 soft notes going
+  // down (no more favorite). Web Audio, no file to load
+  var audio_context = null;
+
+  function heart_sound(favorite) {
+    var AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    try {
+      audio_context = audio_context || new AudioContext();
+      if (audio_context.state === 'suspended') audio_context.resume();
+      var start  = audio_context.currentTime + 0.01;
+      var output = audio_context.createGain();
+      output.gain.value = favorite ? 0.16 : 0.12;
+      output.connect(audio_context.destination);
+
+      var notes = favorite ? [[880, 0], [1318.5, 0.07], [1760, 0.14]] : [[659.3, 0], [493.9, 0.09]];
+      notes.forEach(function(note) {
+        var time = start + note[1], length = favorite ? 0.42 : 0.26;
+        [[1, 1], [2, 0.18]].forEach(function(partial) { // (the note and a soft octave: a bell)
+          var oscillator = audio_context.createOscillator(), gain = audio_context.createGain();
+          oscillator.type = favorite ? 'triangle' : 'sine';
+          oscillator.frequency.value = note[0] * partial[0];
+          gain.gain.setValueAtTime(0.0001, time);
+          gain.gain.exponentialRampToValueAtTime(partial[1], time + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, time + length);
+          oscillator.connect(gain);
+          gain.connect(output);
+          oscillator.start(time);
+          oscillator.stop(time + length + 0.02);
+        });
+      });
+    } catch (e) {}
+  }
+
   // The favorite levels, kept by the browser (apart from the other versions
   // of the site). A change sends "xmoto-favorites" ({ file, favorite }) on window
   var FAVORITES_KEY = 'xmoto-js-original-favorites';
@@ -46,8 +132,13 @@
     },
     has: function(file) { return !!this.load()[file]; },
     count: function() { return Object.keys(this.load()).length; },
-    toggle: function(file) {
+    // element: the heart clicked (animated, with a sound)
+    toggle: function(file, element) {
       var files = this.load(), favorite = !files[file];
+      if (element) {
+        heart_animation(element, favorite);
+        heart_sound(favorite);
+      }
       if (favorite) files[file] = true; else delete files[file];
       try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(Object.keys(files))); } catch (e) {}
       window.dispatchEvent(new CustomEvent('xmoto-favorites', { detail: { file: file, favorite: favorite } }));
@@ -228,7 +319,7 @@
       if (!row) return;
       var level = self.levels[row.getAttribute('data-index')];
       if (event.target.closest('.lp-heart')) {
-        LevelFavorites.toggle(level.file);
+        LevelFavorites.toggle(level.file, level.heart_el);
       } else if (event.target.closest('.lp-watch-best')) {
         self.choose(level, 'watch-best');
       } else if (event.target.closest('.lp-watch')) {
@@ -249,6 +340,8 @@
     this.favorites_button.addEventListener('click', function(event) {
       event.preventDefault(); // (in the label: not a click on the input)
       self.favorites_only = !self.favorites_only;
+      heart_animation(self.favorites_button, self.favorites_only);
+      heart_sound(self.favorites_only);
       self.favorites_button.classList.toggle('lp-favorite', self.favorites_only);
       self.favorites_button.setAttribute('aria-pressed', String(self.favorites_only));
       self.query = null; // (filtered again)
