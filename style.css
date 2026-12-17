@@ -556,56 +556,66 @@ html.lp-no-scroll {
 }
 
 .lp-columns {
-  padding-top: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #ececec;
-  background: #fafafa;
+  padding-top: 11px;
+  padding-bottom: 9px;
+  border-left: 3px solid transparent; /* (like the rows: the border of the selected row) */
+  border-bottom: 1px solid #efefef;
+  background: #ffffff;
 }
 
+/* the titles: small capitals, light; the sort arrow of the right-aligned
+   columns is on the left of their title (the titles end where the values end) */
 .lp-col {
   display: inline-flex;
   align-items: center;
   padding: 0;
   border: none;
   background: transparent;
-  color: #888888;
+  color: #a3a3a3;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
+  transition: color 0.15s;
 }
 
-.lp-col:hover, .lp-col.lp-sorted {
+.lp-col:hover {
+  color: #666666;
+}
+
+.lp-col.lp-sorted {
   color: #333333;
 }
 
-.lp-col-number {
-  justify-content: flex-end;
-}
-
-.lp-col-record {
-  justify-content: flex-end;
-}
-
-.lp-col-best {
-  justify-content: flex-end;
+.lp-col-number, .lp-col-best, .lp-col-record {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
 }
 
 .lp-sort {
   display: inline-flex;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   margin-left: 3px;
   opacity: 0;
-  transition: transform 0.15s;
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+.lp-col-number .lp-sort, .lp-col-best .lp-sort, .lp-col-record .lp-sort {
+  margin-left: 0;
+  margin-right: 3px;
 }
 
 .lp-sort svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
+}
+
+.lp-col:hover .lp-sort {
+  opacity: 0.35;
 }
 
 .lp-col.lp-sorted .lp-sort {
@@ -623,6 +633,34 @@ html.lp-no-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-bottom: 42px; /* (the last levels can scroll above the footer) */
+}
+
+/* The scrollbar stops above the see-through footer (its track has a bottom
+   margin). Chrome, Safari and Edge: Firefox has no such track, its thin
+   scrollbar goes under the footer */
+.lp-list::-webkit-scrollbar {
+  width: 11px;
+}
+
+.lp-list::-webkit-scrollbar-track {
+  margin-bottom: 44px;
+  background: transparent;
+}
+
+.lp-list::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.22) padding-box;
+}
+
+.lp-list::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(0, 0, 0, 0.38);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .lp-list {
+    scrollbar-width: thin;
+  }
 }
 
 .lp-row {
@@ -670,22 +708,9 @@ html.lp-no-scroll {
   color: #bbbbbb;
 }
 
-/* the level being played (or watched) */
+/* the level being played (or watched): in bold */
 .lp-row.lp-current .lp-name-text {
   font-weight: 600;
-}
-
-.lp-row.lp-current .lp-name::after {
-  flex: none;
-  content: "current";
-  margin-left: 8px;
-  padding: 1px 6px;
-  border-radius: 8px;
-  background: #e9f4fa;
-  color: #08c;
-  font-size: 11px;
-  font-weight: 400;
-  vertical-align: 1px;
 }
 
 .lp-row mark {

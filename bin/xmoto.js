@@ -8061,9 +8061,10 @@
     // one pixel up-left ("shadow effect"), "mm:ss.cc". The time of the bike
     // followed by the camera stops when it dies or finishes.
     // On its right, the strawberries left (GameRenderer::_RenderGameStatus).
-    // Under it, in the small font (StateScene::setScoresTimes): the best times
-    // ("best of the players / best of the player": here both are the best run of
-    // the player, LocalRecords) and the world record (options.world_record).
+    // Under it, in the small font (StateScene::setScoresTimes): the best time of
+    // the player (LocalRecords; X-Moto shows "best of all the profiles / best of
+    // the profile": one player here, so once) and the world record
+    // (options.world_record).
     class TimePanel {
       constructor(level) {
         this.level = level;
@@ -8155,11 +8156,11 @@
         return item.text.text = value;
       }
 
-      // "T1 / T2" and the world record (GameApp::getWorldRecord)
+      // The best time of the player and the world record (GameApp::getWorldRecord)
       render_scores() {
         var best, record;
         best = this.level.personal_best != null ? TimePanel.format(this.level.personal_best) : HIGHSCORE_NONE;
-        this.set_text(this.best_times, `${best} / ${best}`);
+        this.set_text(this.best_times, best);
         record = this.level.options.world_record;
         return this.set_text(this.world_record, record ? `${TimePanel.format(record.time)}: ${ROOM_NAME} (${record.player})` : `${HIGHSCORE_NONE}: ${ROOM_NAME}`);
       }

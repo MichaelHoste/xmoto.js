@@ -213,10 +213,20 @@
     this.el.classList.add('lp-open');
     document.documentElement.classList.add('lp-no-scroll');
     if (this.options.opened) this.options.opened();
+    this.align_columns();
     this.filter();
     this.select(this.current && !this.current.row.hidden ? this.current : this.visible[0], 'center');
     this.input.focus();
     this.input.select();
+  };
+
+  // The titles above the values: the scrollbar of the list takes its width
+  // from the rows, not from the titles
+  LevelPicker.prototype.align_columns = function() {
+    var columns = this.el.querySelector('.lp-columns');
+    columns.style.paddingRight = '';
+    var scrollbar = this.list.offsetWidth - this.list.clientWidth;
+    if (scrollbar > 0) columns.style.paddingRight = (parseFloat(getComputedStyle(columns).paddingRight) + scrollbar) + 'px';
   };
 
   LevelPicker.prototype.close = function() {

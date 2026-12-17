@@ -3,9 +3,10 @@
 # one pixel up-left ("shadow effect"), "mm:ss.cc". The time of the bike
 # followed by the camera stops when it dies or finishes.
 # On its right, the strawberries left (GameRenderer::_RenderGameStatus).
-# Under it, in the small font (StateScene::setScoresTimes): the best times
-# ("best of the players / best of the player": here both are the best run of
-# the player, LocalRecords) and the world record (options.world_record).
+# Under it, in the small font (StateScene::setScoresTimes): the best time of
+# the player (LocalRecords; X-Moto shows "best of all the profiles / best of
+# the profile": one player here, so once) and the world record
+# (options.world_record).
 class TimePanel
 
   HIGHSCORE_NONE = '--:--' # GAMETEXT_HIGHSCORE_NONE
@@ -65,10 +66,10 @@ class TimePanel
     item.shadow.text = value
     item.text.text   = value
 
-  # "T1 / T2" and the world record (GameApp::getWorldRecord)
+  # The best time of the player and the world record (GameApp::getWorldRecord)
   render_scores: ->
     best = if @level.personal_best? then TimePanel.format(@level.personal_best) else HIGHSCORE_NONE
-    @set_text(@best_times, "#{best} / #{best}")
+    @set_text(@best_times, best)
 
     record = @level.options.world_record
     @set_text(@world_record, if record then "#{TimePanel.format(record.time)}: #{ROOM_NAME} (#{record.player})" else "#{HIGHSCORE_NONE}: #{ROOM_NAME}")

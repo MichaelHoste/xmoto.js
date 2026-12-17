@@ -108,7 +108,7 @@ or deploy.
   `src/utils/local_records.coffee`: IndexedDB `xmoto-js-original`, apart from
   the other versions on js.xmoto.io): its time and its .rpl. It becomes the
   ghost of the player (`Ghosts#personal`), its time is under the chrono
-  ("best / best", then the world record: `options.world_record`, like
+  (once: X-Moto's "best of all the profiles / of the profile", then the world record: `options.world_record`, like
   `StateScene::setScoresTimes`) and in the list of levels ("Your best").
   A run back from a checkpoint isn't kept. `yarn test:recording`
   (`test/replays/check_recording.js`, `--xmoto=path` to also check the files
