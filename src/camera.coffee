@@ -55,7 +55,7 @@ class Camera
     @snap           = true # the first position is not smoothed (setScroll(false))
 
   init: ->
-    if Constants.manual_scale
+    if Constants.manual_scale && Constants.debug # (the zoom with the mouse wheel: debug mode only)
       @init_scroll()
 
     if Constants.debug_culling

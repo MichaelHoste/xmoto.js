@@ -11,7 +11,7 @@ class Constants
   # DISPLAY
 
   @automatic_scale = true # camera zooms out at high speed (X-Moto's active zoom)        (can be both)
-  @manual_scale    = true # camera zoom and dezoom when player scrolls up and down (can be both)
+  @manual_scale    = true # camera zoom and dezoom when player scrolls up and down, in debug mode (can be both)
   @default_scale   =      # default zoom of the camera (pixels per meter): like X-Moto on a
     x:  72.0             # 600px-high screen (zoom 0.24: the screen is 2/0.24 = 8.33m high)
     y: -72.0

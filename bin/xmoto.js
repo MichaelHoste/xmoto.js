@@ -56,7 +56,7 @@
       }
 
       init() {
-        if (Constants.manual_scale) {
+        if (Constants.manual_scale && Constants.debug) { // (the zoom with the mouse wheel: debug mode only)
           this.init_scroll();
         }
         if (Constants.debug_culling) {
@@ -520,7 +520,7 @@
     // DISPLAY
     Constants.automatic_scale = true; // camera zooms out at high speed (X-Moto's active zoom)        (can be both)
 
-    Constants.manual_scale = true; // camera zoom and dezoom when player scrolls up and down (can be both)
+    Constants.manual_scale = true; // camera zoom and dezoom when player scrolls up and down, in debug mode (can be both)
 
     Constants.default_scale = { // default zoom of the camera (pixels per meter): like X-Moto on a
       x: 72.0, // 600px-high screen (zoom 0.24: the screen is 2/0.24 = 8.33m high)
