@@ -19,6 +19,11 @@ class GameScene
 
   MESSAGE_DURATION = 500 # MOTOGAME_DEFAULT_GAME_MESSAGE_DURATION
 
+  # StateDeadJust
+  DEAD_MESSAGE_DURATION = 260
+  JUSTDEAD_RESTART      = 'Press ENTER to try again'
+  JUSTDEAD_CHECKPOINT   = 'Press BACKSPACE to return to Checkpoint'
+
   constructor: (level) ->
     @level = level
     @reset()
@@ -352,6 +357,14 @@ class GameScene
 
     if @level.sounds.list['Checkpoint']
       @level.sounds.play_theme_sound('Checkpoint', @player().sound_options())
+
+  # StateDeadJust::enter: the messages are cleared, and how to go on is shown
+  # (X-Moto adds "Press ESC to display the menu": there's no such menu here)
+  show_dead_message: ->
+    @messages.clear()
+    text  = if @checkpoint then JUSTDEAD_CHECKPOINT else ''
+    text += "\n" + JUSTDEAD_RESTART
+    @messages.add(text, DEAD_MESSAGE_DURATION, true)
 
   # Scene::playToCheckpoint (Backspace after a death)
   play_to_checkpoint: ->

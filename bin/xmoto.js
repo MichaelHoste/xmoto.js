@@ -1303,7 +1303,12 @@
       var options;
       options = moto.sound_options();
       options.volume *= Math.min(1.0, moto.physics.linear_velocity() / 80.0 + 0.2);
-      return this.level.sounds.play_theme_sound('Headcrash', options);
+      this.level.sounds.play_theme_sound('Headcrash', options);
+      // the player (not a watched replay): how to go on (StateDeadJust)
+      options = this.level.options;
+      if (moto === this.level.moto && options.playable && !options.check_replay) {
+        return this.level.scene.show_dead_message();
+      }
     }
 
   };
@@ -17729,6 +17734,11 @@
         if (this.replay.finished) {
           this.moto.finish();
           this.moto.end_time = this.replay.finish_time;
+          if (this.moto === this.level.scene.player()) {
+            // the watched replay reaches the end: the sound of the end of the
+            // level (X-Moto plays none when it shows a replay)
+            this.level.sounds.play_theme_sound('EndOfLevel', this.moto.sound_options());
+          }
         } else {
           this.moto.dead = true;
           this.moto.end_time = physics.state.game_time;
@@ -19045,16 +19055,50 @@
       this.messages = [];
     }
 
-    // Scene::gameMessage: one message per line
-    add(text, duration) {
-      var len1, line, q, ref1, scene;
+    // Scene::gameMessage: one message per line, except a "once" message (all
+    // its lines in one message, replaced by the next "once" message)
+    add(text, duration, once = false) {
+      var len1, line, m, message, q, ref1, ref2, scene;
       if (text === '') {
         return;
       }
       scene = this.level.scene;
-      ref1 = String(text).split("\n");
-      for (q = 0, len1 = ref1.length; q < len1; q++) {
-        line = ref1[q];
+      if (once) {
+        message = ((function() {
+          var len1, q, ref1, results1;
+          ref1 = this.messages;
+          results1 = [];
+          for (q = 0, len1 = ref1.length; q < len1; q++) {
+            m = ref1[q];
+            if (m.once) {
+              results1.push(m);
+            }
+          }
+          return results1;
+        }).call(this))[0];
+        if (message) {
+          message.text = text;
+          message.remove_time = scene.time + duration;
+          message.alpha = 255;
+          if ((ref1 = message.graphics) != null) {
+            ref1.text = text;
+          }
+        } else {
+          this.messages.push({
+            text: text,
+            remove_time: scene.time + duration,
+            alpha: 255,
+            position: null,
+            velocity: 0,
+            once: true
+          });
+        }
+        this.update();
+        return;
+      }
+      ref2 = String(text).split("\n");
+      for (q = 0, len1 = ref2.length; q < len1; q++) {
+        line = ref2[q];
         this.messages.push({
           text: line,
           remove_time: scene.time + duration,
@@ -19234,7 +19278,7 @@
   }).call(this);
 
   GameScene = (function() {
-    var MESSAGE_DURATION;
+    var DEAD_MESSAGE_DURATION, JUSTDEAD_CHECKPOINT, JUSTDEAD_RESTART, MESSAGE_DURATION;
 
     // The rules of a level while it's played (port of the parts of X-Moto's Scene,
     // src/xmscene/Scene.cpp, that are not the physics of the bike): the clock,
@@ -19769,6 +19813,16 @@
         }
       }
 
+      // StateDeadJust::enter: the messages are cleared, and how to go on is shown
+      // (X-Moto adds "Press ESC to display the menu": there's no such menu here)
+      show_dead_message() {
+        var text;
+        this.messages.clear();
+        text = this.checkpoint ? JUSTDEAD_CHECKPOINT : '';
+        text += "\n" + JUSTDEAD_RESTART;
+        return this.messages.add(text, DEAD_MESSAGE_DURATION, true);
+      }
+
       // Scene::playToCheckpoint (Backspace after a death)
       play_to_checkpoint() {
         var entity, len1, position, q, ref1;
@@ -19928,6 +19982,14 @@
     };
 
     MESSAGE_DURATION = 500; // MOTOGAME_DEFAULT_GAME_MESSAGE_DURATION
+
+    
+    // StateDeadJust
+    DEAD_MESSAGE_DURATION = 260;
+
+    JUSTDEAD_RESTART = 'Press ENTER to try again';
+
+    JUSTDEAD_CHECKPOINT = 'Press BACKSPACE to return to Checkpoint';
 
     return GameScene;
 

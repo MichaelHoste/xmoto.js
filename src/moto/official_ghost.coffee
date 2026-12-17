@@ -455,6 +455,9 @@ class OfficialGhost
       if @replay.finished
         @moto.finish()
         @moto.end_time = @replay.finish_time
+        # the watched replay reaches the end: the sound of the end of the
+        # level (X-Moto plays none when it shows a replay)
+        @level.sounds.play_theme_sound('EndOfLevel', @moto.sound_options()) if @moto == @level.scene.player()
       else
         @moto.dead     = true
         @moto.end_time = physics.state.game_time

@@ -8,10 +8,23 @@ class GameMessages
     @level    = level
     @messages = []
 
-  # Scene::gameMessage: one message per line
-  add: (text, duration) ->
+  # Scene::gameMessage: one message per line, except a "once" message (all
+  # its lines in one message, replaced by the next "once" message)
+  add: (text, duration, once = false) ->
     return if text == ''
     scene = @level.scene
+
+    if once
+      message = (m for m in @messages when m.once)[0]
+      if message
+        message.text        = text
+        message.remove_time = scene.time + duration
+        message.alpha       = 255
+        message.graphics?.text = text
+      else
+        @messages.push({ text: text, remove_time: scene.time + duration, alpha: 255, position: null, velocity: 0, once: true })
+      @update()
+      return
 
     for line in String(text).split("\n")
       @messages.push(

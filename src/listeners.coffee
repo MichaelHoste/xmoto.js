@@ -19,3 +19,7 @@ class Listeners
     options         = moto.sound_options()
     options.volume *= Math.min(1.0, moto.physics.linear_velocity() / 80.0 + 0.2)
     @level.sounds.play_theme_sound('Headcrash', options)
+
+    # the player (not a watched replay): how to go on (StateDeadJust)
+    options = @level.options
+    @level.scene.show_dead_message() if moto == @level.moto && options.playable && !options.check_replay
