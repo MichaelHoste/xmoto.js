@@ -11,7 +11,7 @@
 //     format_time: function(hundredths) { ... },
 //     choose:      function(file, mode) { ... },   // mode: 'play', 'race', 'watch' or 'watch-best' (the best run of the player)
 //     opened:      function() { ... },             // (optional) the list is shown
-//     align_with:  function() { return element }    // (optional) the list opens over it (the game), with a margin
+//     align_with:  function() { return element }    // (optional) the list opens over it (the game): narrower, taller
 //   })
 //   picker.set_current('l1.lvl')
 //   picker.set_best('l1.lvl', time)
@@ -225,8 +225,9 @@
     this.input.select();
   };
 
-  // The list over the game (options.align_with), with the same margin on
-  // its 4 sides. Otherwise (no room), in the middle of the window
+  // The list over the game (options.align_with): narrower than it by the
+  // margin on the left and on the right, taller by the margin above and
+  // below. Otherwise (no room in the window), in the middle of the window
   var PLACE_MARGIN = 60, PLACE_MIN_HEIGHT = 360;
 
   LevelPicker.prototype.place = function() {
@@ -236,11 +237,13 @@
     var target = this.options.align_with && this.options.align_with();
     if (!target) return;
     var rect = target.getBoundingClientRect();
-    var width = rect.width - 2 * PLACE_MARGIN, height = rect.height - 2 * PLACE_MARGIN;
-    if (rect.top < 8 || rect.bottom > window.innerHeight - 8 || height < PLACE_MIN_HEIGHT || width < 600) return;
+    var top = rect.top - PLACE_MARGIN, left = rect.left + PLACE_MARGIN;
+    var width = rect.width - 2 * PLACE_MARGIN, height = rect.height + 2 * PLACE_MARGIN;
+    if (top < 8 || top + height > window.innerHeight - 8 || left < 8 || left + width > window.innerWidth - 8 ||
+        height < PLACE_MIN_HEIGHT || width < 600) return;
     el.classList.add('lp-aligned');
-    style.marginTop  = Math.round(rect.top + PLACE_MARGIN) + 'px';
-    style.marginLeft = Math.round(rect.left + PLACE_MARGIN) + 'px';
+    style.marginTop  = Math.round(top) + 'px';
+    style.marginLeft = Math.round(left) + 'px';
     style.width      = width + 'px';
     style.height     = height + 'px';
   };
