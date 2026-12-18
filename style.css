@@ -121,6 +121,8 @@ body::after {
   font-size: 80px;
   text-align: center;
   transition: color 0.15s ease-in-out;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #prev-level {

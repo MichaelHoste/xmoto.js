@@ -90,13 +90,21 @@
   // down (no more favorite). Web Audio, no file to load
   var audio_context = null;
 
-  function heart_sound(favorite) {
+  // (null: no Web Audio, or the sound button of the game is off: Sounds.muted)
+  function sound_context() {
     var AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    try { if (localStorage.getItem('xmoto-js-original-muted') === 'true') return; } catch (e) {} // (the sound button of the game: off, Sounds.muted)
+    if (!AudioContext) return null;
+    try { if (localStorage.getItem('xmoto-js-original-muted') === 'true') return null; } catch (e) {}
     try {
       audio_context = audio_context || new AudioContext();
       if (audio_context.state === 'suspended') audio_context.resume();
+      return audio_context;
+    } catch (e) { return null; }
+  }
+
+  function heart_sound(favorite) {
+    if (!sound_context()) return;
+    try {
       var start  = audio_context.currentTime + 0.01;
       var output = audio_context.createGain();
       output.gain.value = favorite ? 0.16 : 0.12;
@@ -117,6 +125,53 @@
           oscillator.start(time);
           oscillator.stop(time + length + 0.02);
         });
+      });
+    } catch (e) {}
+  }
+
+  // The arrows of the game (previous / next level): the click of the buttons
+  // of X-Moto (Button1, UIButton::mouseLUp)
+  var button_sound = null; // (the decoding of Button1.ogg)
+
+  function switch_sound() {
+    var context = sound_context();
+    if (!context) return;
+    try {
+      button_sound = button_sound || fetch('data/Sounds/Button1.ogg')
+        .then(function(response) { return response.arrayBuffer(); })
+        .then(function(data) { return new Promise(function(resolve, reject) { context.decodeAudioData(data, resolve, reject); }); })
+        .catch(function() { return null; });
+      button_sound.then(function(buffer) {
+        if (!buffer) return;
+        var source = context.createBufferSource(), gain = context.createGain();
+        source.buffer = buffer;
+        gain.gain.value = 0.5;
+        source.connect(gain);
+        gain.connect(context.destination);
+        source.start();
+      });
+    } catch (e) {}
+  }
+
+  // ... and when there's no level that way (the end of the list): a soft
+  // low "bonk", 2 notes going down
+  function no_level_sound() {
+    var context = sound_context();
+    if (!context) return;
+    try {
+      var start = context.currentTime + 0.01;
+      [[196, 0], [146.8, 0.1]].forEach(function(note) {
+        var time = start + note[1], oscillator = context.createOscillator(), gain = context.createGain();
+        oscillator.type = 'triangle';
+        oscillator.frequency.setValueAtTime(note[0], time);
+        oscillator.frequency.exponentialRampToValueAtTime(note[0] * 0.85, time + 0.12);
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.exponentialRampToValueAtTime(0.3, time + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(time);
+        oscillator.stop(time + 0.16);
       });
     } catch (e) {}
   }
@@ -577,6 +632,33 @@
     this.select(this.visible[i], 'nearest');
   };
 
+  // The level before or after a level (delta: -1 or 1) in the order of the
+  // list (even closed), only the favorites if it shows them (not the text of
+  // its filter). null: none (the end of the list). No favorite: all the levels
+  LevelPicker.prototype.neighbour = function(file, delta) {
+    var self = this;
+    var order = this.el ? Array.prototype.map.call(this.list.children, function(row) { return self.levels[row.getAttribute('data-index')]; })
+                        : this.levels;
+    var favorites = !!this.favorites_only && LevelFavorites.count() > 0;
+    var shown = function(level) { return !favorites || LevelFavorites.has(level.file); };
+    var i = order.indexOf(this.by_file[file]);
+    if (i === -1) i = delta > 0 ? -1 : order.length;
+    for (i += delta; i >= 0 && i < order.length; i += delta) if (shown(order[i])) return order[i];
+    return null;
+  };
+
+  // What the arrows follow, when it isn't all the levels by number (their
+  // title): 'your favorite levels, sorted by name'
+  LevelPicker.prototype.describe = function() {
+    if (!this.el) return null;
+    var favorites = !!this.favorites_only && LevelFavorites.count() > 0;
+    var sorts = { name: 'name', best: 'your best time', time: 'world record' };
+    var sorted = this.sort_key !== 'number' || this.sort_dir < 0
+      ? 'sorted by ' + (sorts[this.sort_key] || 'number') + (this.sort_dir < 0 ? ', the other way' : '') : null;
+    if (favorites) return 'your favorite levels' + (sorted ? ', ' + sorted : '');
+    return sorted && 'the levels ' + sorted;
+  };
+
   LevelPicker.prototype.keydown = function(event) {
     // the keys of the list, unless a button has the focus (Enter: its own action)
     var on_button = !!(event.target.closest && event.target.closest('button'));
@@ -611,5 +693,7 @@
     this.options.choose(level.file, mode);
   };
 
+  LevelPicker.switch_sound   = switch_sound;
+  LevelPicker.no_level_sound = no_level_sound;
   window.LevelPicker = LevelPicker;
 })();

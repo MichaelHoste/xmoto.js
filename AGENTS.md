@@ -103,7 +103,13 @@ or deploy.
   `xmoto-js-original-favorites`): a heart on each row, in the filter (only
   the favorites) and next to the level button under the game. index.html
   keeps the level in the URL (`?level=N&record=watch`). While the list
-  is open it keeps the keys (the game listens to the whole page).
+  is open it keeps the keys (the game listens to the whole page). The arrows
+  on the sides of the game go to the level before/after in the order of the
+  list, even closed, only the favorites if it shows them (not the text of its
+  filter: `LevelPicker#neighbour`; their title says which level and which
+  list): the arrow nudges, with X-Moto's button click (Button1,
+  `LevelPicker.switch_sound`). At the end of the list, the arrow shakes (red)
+  with a low "bonk" (`no_level_sound`).
 - The bar at the bottom of the game (`src/replay_player.coffee`, hidden
   after a while without moving the mouse) is the same in both modes. Played:
   restart (like Enter), sound, fullscreen, and in its middle "Race" with a

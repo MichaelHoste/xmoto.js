@@ -304,23 +304,49 @@
           try { current = localStorage.getItem('xmoto-js-original-last-level') || current } catch(e) {}
         }
 
-        // prev and next buttons: the levels by number
+        // prev and next buttons: the level before or after in the list of levels,
+        // in its order, only the favorites if it shows them (not its filter:
+        // LevelPicker#neighbour). The arrow nudges, with the click of X-Moto's
+        // buttons; at the end of the list, it shakes with a "bonk"
         var neighbour = function(delta) {
+          if(picker) { var level = picker.neighbour(current, delta); return level && level.file }
           var i = -1
           for(var j = 0; j < levels.length; j++) if('l' + levels[j][0] + '.lvl' == current) i = j
           var l = levels[i == -1 ? (delta > 0 ? 0 : levels.length - 1) : i + delta]
           return l && 'l' + l[0] + '.lvl'
         }
 
-        $("#prev-level").on('click', function() {
-          var file = neighbour(-1)
-          file ? load_level(file) : alert('This is the first level')
-        })
+        var switch_level = function(delta) {
+          var arrow = document.getElementById(delta < 0 ? 'prev-level' : 'next-level')
+          var file  = neighbour(delta)
+          if(!file) { // (the end of the list: a "no", the arrow shakes and turns red)
+            if(arrow.animate) arrow.animate([
+              { transform: 'none' }, { transform: 'translateX(-7px)', color: '#D98A8A' }, { transform: 'translateX(6px)', color: '#D98A8A' },
+              { transform: 'translateX(-4px)', color: '#D98A8A' }, { transform: 'translateX(2px)' }, { transform: 'none' }
+            ], { duration: 380, easing: 'ease-out' })
+            LevelPicker.no_level_sound()
+            return
+          }
+          if(arrow.animate) arrow.animate([{ transform: 'none' }, { transform: 'translateX(' + (delta * 12) + 'px) scale(0.85)' }, { transform: 'none' }],
+                                          { duration: 300, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)' })
+          LevelPicker.switch_sound()
+          load_level(file)
+        }
 
-        $("#next-level").on('click', function() {
-          var file = neighbour(1)
-          file ? load_level(file) : alert('This is the last level')
-        })
+        // (their title: the level they go to, and the list they follow)
+        var arrow_title = function(delta) {
+          var file = neighbour(delta)
+          var level = file && picker && picker.level(file)
+          var title = file ? (delta < 0 ? 'Previous level' : 'Next level') + ': #' + level_number(file) + (level && level.name ? ' ' + level.name : '')
+                           : (delta < 0 ? 'This is the first level' : 'This is the last level')
+          var list = picker && picker.describe()
+          return list ? title + '\n(in ' + list + ')' : title
+        }
+
+        $("#prev-level").on('click', function() { switch_level(-1) })
+                        .on('mouseenter', function() { this.title = arrow_title(-1) })
+        $("#next-level").on('click', function() { switch_level(1) })
+                        .on('mouseenter', function() { this.title = arrow_title(1) })
 
         $(document).on('dragover', function(event) { event.preventDefault() })
         $(document).on('drop', function(event) {
