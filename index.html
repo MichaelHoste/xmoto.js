@@ -201,7 +201,7 @@
         // level file => { player:, time: (hundredths), replay: }
         var records = {}
         var levels  = []        // [[number, name], ...] by number (data/Levels/levels_list.json)
-        var current = 'l1.lvl'  // the file of the level being played
+        var current = 'l943.lvl' // the file of the level being played (the first visit: Green Hill Zone Act 1)
         var mode    = 'play'    // 'play' (with the ghosts of the record and of the best run) or 'watch' (a replay)
         var picker  = null      // the list of levels (level_picker.js)
 
@@ -238,7 +238,7 @@
         // The level being played: in the button under the game and in the list
         var set_current = function(file) {
           current = file
-          try { localStorage.setItem('xmoto-js-original-last-level', file) } catch(e) {} // (the app reopens there)
+          try { localStorage.setItem('xmoto-js-original-last-level', file) } catch(e) {} // (the page without ?level= reopens there)
           show_favorite()
           var level = picker && picker.level(file)
           $("#level-picker-button .lpb-number").text('#' + level_number(file))
@@ -305,12 +305,12 @@
         // The list of levels (filter by name)
         $("#level-picker-button").on('click', function() { if(picker) picker.open() })
 
-        // level in URL params
+        // level in URL params, else the last level played (set_current; also the
+        // app installed on the home screen, ?app=true, manifest.json)
         var level = $.url().param('level')
         if(level) {
           current = "l" + level + ".lvl"
-        } else if(params.app == 'true') {
-          // (the app installed on the home screen, manifest.json: the last level played)
+        } else {
           try { current = localStorage.getItem('xmoto-js-original-last-level') || current } catch(e) {}
         }
 

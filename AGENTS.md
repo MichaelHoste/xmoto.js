@@ -102,8 +102,11 @@ or deploy.
   world record). Favorite levels (`LevelFavorites`, localStorage
   `xmoto-js-original-favorites`): a heart on each row, in the filter (only
   the favorites) and next to the level button under the game. index.html
-  keeps the level in the URL (`?level=N&record=watch`). While the list
-  is open it keeps the keys (the game listens to the whole page). The arrows
+  keeps the level in the URL (`?level=N&record=watch`); without `?level=`, the
+  page opens the last level played (localStorage
+  `xmoto-js-original-last-level`, on any device), else level 943 (Green Hill
+  Zone Act 1). While the list is open it keeps the keys (the game listens to
+  the whole page). The arrows
   on the sides of the game go to the level before/after in the order of the
   list, even closed, only the favorites if it shows them (not the text of its
   filter: `LevelPicker#neighbour`; their title says which level and which
@@ -167,8 +170,7 @@ or deploy.
   each new level (its WebGL context). It can be installed on the home screen
   (`manifest.json`: fullscreen, landscape, `icons/`; the `apple-*` tags of
   index.html for iOS; no service worker, the install from the menu of Chrome
-  doesn't need one): opened with `?app=true` (the last level played,
-  localStorage `xmoto-js-original-last-level`). Opened fullscreen: class
+  doesn't need one): opened with `?app=true`. Opened fullscreen: class
   `mobile-app` (no fullscreen buttons); opened "standalone" (the status bar
   stays), the first tap asks the fullscreen. The game is drawn under the
   cutout of the camera too (`viewport-fit=cover`); nothing is moved out of
