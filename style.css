@@ -95,6 +95,13 @@ body::after {
   box-shadow: 0px 0px 30px #888;
 }
 
+/* (before its canvas, while the scripts load: the default size of the game,
+   index.html, so the page doesn't move when it comes. No space in the div) */
+#xmoto:empty {
+  width: 1000px;
+  height: 600px;
+}
+
 /* The counters of debug mode (in #xmoto), above the top right corner of the
    game, on the left of the "normal mode" link and on its bottom line */
 .stats-fps {
