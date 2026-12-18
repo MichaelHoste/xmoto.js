@@ -107,7 +107,7 @@ or deploy.
   on the sides of the game go to the level before/after in the order of the
   list, even closed, only the favorites if it shows them (not the text of its
   filter: `LevelPicker#neighbour`; their title says which level and which
-  list): the arrow nudges, with X-Moto's button click (Button1,
+  list): the arrow nudges (blue), with X-Moto's button click (Button1,
   `LevelPicker.switch_sound`). At the end of the list, the arrow shakes (red)
   with a low "bonk" (`no_level_sound`).
 - The bar at the bottom of the game (`src/replay_player.coffee`, hidden

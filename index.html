@@ -306,8 +306,8 @@
 
         // prev and next buttons: the level before or after in the list of levels,
         // in its order, only the favorites if it shows them (not its filter:
-        // LevelPicker#neighbour). The arrow nudges, with the click of X-Moto's
-        // buttons; at the end of the list, it shakes with a "bonk"
+        // LevelPicker#neighbour). The arrow nudges (blue), with the click of
+        // X-Moto's buttons; at the end of the list, it shakes (red) with a "bonk"
         var neighbour = function(delta) {
           if(picker) { var level = picker.neighbour(current, delta); return level && level.file }
           var i = -1
@@ -327,7 +327,8 @@
             LevelPicker.no_level_sound()
             return
           }
-          if(arrow.animate) arrow.animate([{ transform: 'none' }, { transform: 'translateX(' + (delta * 12) + 'px) scale(0.85)' }, { transform: 'none' }],
+          // (the arrow nudges and turns blue)
+          if(arrow.animate) arrow.animate([{ transform: 'none' }, { transform: 'translateX(' + (delta * 12) + 'px) scale(0.85)', color: '#7FA7D9' }, { transform: 'none' }],
                                           { duration: 300, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)' })
           LevelPicker.switch_sound()
           load_level(file)
