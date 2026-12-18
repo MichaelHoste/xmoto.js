@@ -46,6 +46,7 @@ class Level
     @scene        = new GameScene(this) # rules of the level while it's played (script, events...)
     @time_panel   = new TimePanel(this)
     @replay_player = new ReplayPlayer(this) # (a watched replay: like a video)
+    @touch_controls = new TouchControls(this) # (a phone: options.mobile)
 
     # The run of the player, recorded as an X-Moto replay (.rpl)
     @recorder = new ReplayRecorder(this)
@@ -167,7 +168,9 @@ class Level
 
     @time_panel.init()
     @replay_player.init()
-    @enter_fullscreen() if document.fullscreenElement # (a level loaded in fullscreen: × or ▶ of the bar)
+    @touch_controls.init()
+    # (a level loaded in fullscreen: × or ▶ of the bar; a phone: the whole screen)
+    @enter_fullscreen() if Level.fullscreen_element() || @options.mobile
 
     @hide_loading()
     @show_level_name()
@@ -177,6 +180,7 @@ class Level
     @input .destroy()
     @sounds.destroy()
     @replay_player.destroy()
+    @touch_controls.destroy()
     Constants.default_scale = @original_scale if @fullscreen # (the next level starts from the scale of the page)
 
   # Lines touched by the wheels (Scene::_GenerateLevel and Block::loadToPlay of X-Moto)
@@ -276,6 +280,7 @@ class Level
     @scene    .arrow.render()
     @time_panel.render()
     @replay_player.update()
+    @touch_controls.update()
 
   show_loading: ->
     $(@options.loading).show()
@@ -352,11 +357,18 @@ class Level
       stage:    @stage
       renderer: @renderer
 
+  # (a phone: the whole page, with the controls and the list of levels)
   toggle_fullscreen: ->
-    if document.fullscreenElement
-      document.exitFullscreen()
+    if Level.fullscreen_element()
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)
+    else if @options.mobile && window.XMotoMobile
+      XMotoMobile.fullscreen() # (and the landscape again)
     else
-      $(@options.container)[0].requestFullscreen()
+      element = if @options.mobile then document.documentElement else $(@options.container)[0]
+      (element.requestFullscreen || element.webkitRequestFullscreen)?.call(element)
+
+  @fullscreen_element: ->
+    document.fullscreenElement || document.webkitFullscreenElement
 
   bind_fullscreen: ->
     @bind_fullscreen_double_click()
@@ -364,7 +376,8 @@ class Level
 
   bind_fullscreen_double_click: ->
     $(@options.container).off('dblclick') # unbind if level changed to avoid binding several times
-                         .on('dblclick', => @toggle_fullscreen())
+    return if @options.mobile # (2 taps on the controls)
+    $(@options.container).on('dblclick', => @toggle_fullscreen())
 
   # In fullscreen, the game fills the screen; the window is resized (the
   # zoom of the browser changes the size of the screen in pixels of the page):
@@ -372,9 +385,10 @@ class Level
   bind_fullscreen_change: ->
     $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange') # unbind if level changed to avoid binding several times
                .on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', =>
-      if document.fullscreenElement then @enter_fullscreen() else @exit_fullscreen()
+      if Level.fullscreen_element() then @enter_fullscreen() else @exit_fullscreen()
     )
-    $(window).off('resize.xmoto').on('resize.xmoto', => @fit_fullscreen() if @fullscreen)
+    # (a phone: mobile.js lays out the page again, turned or not)
+    $(window).off('resize.xmoto xmoto-layout').on('resize.xmoto xmoto-layout', => @fit_fullscreen() if @fullscreen)
 
   enter_fullscreen: ->
     if !@fullscreen
@@ -384,11 +398,13 @@ class Level
       @original_scale  = Constants.default_scale
     @fit_fullscreen()
 
-  # The size of the window (in pixels of the page), the scale of the camera
-  # in proportion (the same part of the level is seen)
+  # The size of the window (in pixels of the page; a phone: the size of the
+  # container, laid out by mobile.js), the scale of the camera in proportion
+  # (the same part of the level is seen)
   fit_fullscreen: ->
-    width  = window.innerWidth
-    height = window.innerHeight
+    container = $(@options.container)[0]
+    width  = if @options.mobile then container.clientWidth  else window.innerWidth
+    height = if @options.mobile then container.clientHeight else window.innerHeight
     return if !width || !height
     @resize(width, height)
 
@@ -398,7 +414,7 @@ class Level
     @camera.scale.y = Constants.default_scale.y
 
   exit_fullscreen: ->
-    return if !@fullscreen
+    return if !@fullscreen || @options.mobile # (a phone: the whole screen anyway)
     @fullscreen = false
     @resize(@original_width, @original_height)
     Constants.default_scale = @original_scale

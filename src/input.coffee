@@ -22,6 +22,7 @@ class Input
     @left  = false
     @right = false
     @space = false
+    @level.touch_controls?.release() # (the fingers on the screen too)
 
   disable_scroll: ->
     keys = [37, 38, 39, 40, 32] # left, up, right, down, spacebar

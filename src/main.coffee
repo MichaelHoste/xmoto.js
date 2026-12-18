@@ -3,7 +3,9 @@ $.xmoto = (level_filename, options = {}) ->
     # the previous level stops (its music, sounds, keys), and gives back the
     # scale of the page if it was in fullscreen (load_options reads it)
     window.cancelAnimationFrame(window.game_loop)
-    window.xmoto_level?.destroy()
+    previous = window.xmoto_level
+    previous?.destroy()
+    previous?.renderer?.destroy() # (its WebGL context: a phone keeps few of them)
     window.xmoto_level = null
 
     options = load_options(options)
@@ -13,6 +15,8 @@ $.xmoto = (level_filename, options = {}) ->
       width:                 options.width,
       height:                options.height,
       background:            0xFFFFFF,
+      resolution:            (if options.mobile then Math.min(window.devicePixelRatio || 1, 2) else 1), # (a phone: sharp, at most 2 pixels per pixel of the page)
+      autoDensity:           !!options.mobile,
       clearBeforeRender:     false, # No need to clear, we paint the entire canvas
       #textureGCActive:       false, # We manage texture GC manually (`renderer.gc.enabled` can be toggled)
       powerPreference:       'high-performance' # Hint for GPU power preference (WebGL & WebGPU).
@@ -40,6 +44,8 @@ $.xmoto = (level_filename, options = {}) ->
       replays:       []    # [ { official: , follow: , name: , label: (the text under the ghost) }, ... ]
       playable:      true  # if false, just watch the replay that is followed
       exit_replay:   null  # function: the × of the bar of a watched replay (ReplayPlayer)
+      mobile:        false # a phone or a tablet: the whole screen, touch controls (TouchControls, mobile.js)
+      open_levels:   null  # function: the button of the list of levels (TouchControls)
       local_records: true  # best runs of the player kept in the browser (LocalRecords), with their ghost
       world_record:  null  # { time: (hundredths), player:, replay: (url) } shown under the time (time panel), its ghost (Ghosts)
       watch_replay:  null  # function('record' or 'personal'): the ▶ of a ghost in the bar (ReplayPlayer)

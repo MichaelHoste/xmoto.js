@@ -25,6 +25,8 @@ class GameScene
   DEAD_MESSAGE_DURATION = 260
   JUSTDEAD_RESTART      = 'Press ENTER to try again'
   JUSTDEAD_CHECKPOINT   = 'Press BACKSPACE to return to Checkpoint'
+  TOUCH_RESTART         = 'Tap to try again'                # (on a phone: TouchControls)
+  TOUCH_CHECKPOINT      = 'Tap to return to the checkpoint'
 
   constructor: (level) ->
     @level = level
@@ -388,8 +390,12 @@ class GameScene
   # (X-Moto adds "Press ESC to display the menu": there's no such menu here)
   show_dead_message: ->
     @messages.clear()
-    text  = if @checkpoint then JUSTDEAD_CHECKPOINT else ''
-    text += "\n" + JUSTDEAD_RESTART
+    if @level.touch_controls?.active()
+      # (a tap: back to the checkpoint if there is one, else the level again)
+      text = "\n" + (if @checkpoint then TOUCH_CHECKPOINT else TOUCH_RESTART)
+    else
+      text  = if @checkpoint then JUSTDEAD_CHECKPOINT else ''
+      text += "\n" + JUSTDEAD_RESTART
     @messages.add(text, DEAD_MESSAGE_DURATION, true)
 
   # Scene::playToCheckpoint (Backspace after a death)

@@ -219,11 +219,11 @@ class ReplayPlayer
     # the timeline: a click or a drag moves in time, the time under the cursor
     # (jQuery 1.10 doesn't copy clientX in the pointer events: the event of the browser)
     time_at = (event) =>
-      rect = timeline[0].getBoundingClientRect()
-      Math.max(0, Math.min(1, ((event.originalEvent || event).clientX - rect.left) / rect.width)) * @duration
+      [x, length] = ReplayPlayer.along(event.originalEvent || event, timeline[0])
+      Math.max(0, Math.min(1, x / length)) * @duration
     timeline.on('pointerdown', (event) =>
       event.preventDefault()
-      timeline[0].setPointerCapture((event.originalEvent || event).pointerId)
+      try timeline[0].setPointerCapture((event.originalEvent || event).pointerId) # (the drag follows the finger out of the bar)
       @dragging = true
       element.addClass('rp-dragging')
       @pending  = time_at(event)
@@ -332,12 +332,11 @@ class ReplayPlayer
     @time.text("#{ReplayPlayer.format(time)} / #{ReplayPlayer.format(@duration)}")
 
   show_tooltip: (time, event) ->
-    rect  = @element.find('.rp-timeline')[0].getBoundingClientRect()
-    x     = event.clientX - rect.left
-    @hover.css('width', "#{Math.max(0, Math.min(rect.width, x))}px")
+    [x, length] = ReplayPlayer.along(event, @element.find('.rp-timeline')[0])
+    @hover.css('width', "#{Math.max(0, Math.min(length, x))}px")
     @tooltip.text(ReplayPlayer.format(time)).addClass('rp-shown')
     half  = @tooltip.outerWidth() / 2
-    @tooltip.css('left', "#{Math.max(half, Math.min(rect.width - half, x))}px")
+    @tooltip.css('left', "#{Math.max(half, Math.min(length - half, x))}px")
 
   show_feedback: (icon) ->
     @feedback.html(icon).removeClass('rp-show')
@@ -367,6 +366,15 @@ class ReplayPlayer
       return if delay > 0 && @element.find('.rp-bar:hover').length
       @element.addClass('rp-idle')
     , delay)
+
+  # The position of a point of the screen along an element, and its length
+  # (a phone held upright: the game is turned a quarter clockwise, mobile.js)
+  @along: (event, element) ->
+    rect = element.getBoundingClientRect()
+    if window.XMotoMobile?.turned
+      [event.clientY - rect.top, rect.height]
+    else
+      [event.clientX - rect.left, rect.width]
 
   # "1:05.10": minutes, seconds and hundredths
   @format: (time) ->

@@ -11,7 +11,11 @@
 //     format_time: function(hundredths) { ... },
 //     choose:      function(file, mode) { ... },   // mode: 'play', 'watch' (the world record) or 'watch-best' (the best run of the player)
 //     opened:      function() { ... },             // (optional) the list is shown
-//     align_with:  function() { return element }    // (optional) the list opens over it (the game): narrower, taller
+//     closed:      function() { ... },             // (optional) the list is hidden
+//     align_with:  function() { return element },   // (optional) the list opens over it (the game): narrower, taller
+//     mobile:      true,                           // (optional) a phone: a tap on a level opens it, the filter
+//                                                  //   isn't focused (no keyboard), the list fills its container
+//     container:   function() { return element }   // (optional) where the list is (the body by default)
 //   })
 //   picker.set_current('l1.lvl')
 //
@@ -297,7 +301,7 @@
     // (a double-click just after a choice: not on the game, under the list,
     // where it toggles the fullscreen)
     window.addEventListener('resize', function() {
-      if (self.is_open) { self.place(); self.align_columns(); }
+      if (self.is_open) { if (!self.options.mobile) self.place(); self.align_columns(); }
     });
     window.addEventListener('dblclick', function(event) {
       if (Date.now() < (self.ignore_dblclick_until || 0)) { event.stopPropagation(); event.preventDefault(); }
@@ -311,7 +315,7 @@
     el.querySelectorAll('.lp-col').forEach(function(button) {
       button.addEventListener('click', function() {
         self.sort(button.getAttribute('data-sort'));
-        self.input.focus({ preventScroll: true });
+        self.focus_filter();
       });
     });
 
@@ -325,9 +329,11 @@
         self.choose(level, 'watch-best');
       } else if (event.target.closest('.lp-watch')) {
         self.choose(level, 'watch');
+      } else if (self.options.mobile) {
+        self.choose(level, 'play'); // (a phone: a tap opens the level)
       } else {
         self.select(level, false);
-        self.input.focus({ preventScroll: true });
+        self.focus_filter();
       }
     });
     this.list.addEventListener('dblclick', function(event) {
@@ -346,7 +352,7 @@
       self.favorites_button.setAttribute('aria-pressed', String(self.favorites_only));
       self.query = null; // (filtered again)
       self.filter();
-      self.input.focus({ preventScroll: true });
+      self.focus_filter();
     });
     // a favorite added or removed (here or under the game)
     window.addEventListener('xmoto-favorites', function(event) {
@@ -354,7 +360,8 @@
       if (level && level.heart_el) self.show_favorite(level);
     });
 
-    document.body.appendChild(el);
+    if (this.options.mobile) el.classList.add('lp-mobile');
+    (this.options.container ? this.options.container() : document.body).appendChild(el);
     this.sort(null);
   };
 
@@ -373,12 +380,16 @@
     this.el.classList.add('lp-open');
     document.documentElement.classList.add('lp-no-scroll');
     if (this.options.opened) this.options.opened();
-    this.place();
+    if (!this.options.mobile) this.place();
     this.align_columns();
     this.filter();
     this.select(this.current && !this.current.row.hidden ? this.current : this.visible[0], 'center');
-    this.input.focus();
-    this.input.select();
+    if (!this.options.mobile) { this.input.focus(); this.input.select(); }
+  };
+
+  // (a phone: the keyboard only shows when the filter is tapped)
+  LevelPicker.prototype.focus_filter = function() {
+    if (!this.options.mobile) this.input.focus({ preventScroll: true });
   };
 
   // The list over the game (options.align_with): narrower than it by the
@@ -421,6 +432,7 @@
     document.documentElement.classList.remove('lp-no-scroll');
     // (no focus left on a button: Space flips the bike, it would press it)
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (this.options.closed) this.options.closed();
   };
 
   // Shows the levels that match all the words of the filter (in the name, or

@@ -1372,3 +1372,483 @@ html.lp-no-scroll {
   color: #1ea7f0;
   font-weight: 600;
 }
+
+/* MOBILE: a phone or a tablet (mobile.js, src/touch_controls.coffee). The
+   game fills the screen (turned a quarter when the page stays upright), the
+   rest of the page is hidden */
+html.mobile, html.mobile body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #000000;
+}
+
+html.mobile body {
+  display: block;
+  -webkit-text-size-adjust: 100%;
+}
+
+html.mobile body::before, html.mobile body::after,
+html.mobile .github-banner, html.mobile #content > *:not(#xmoto):not(#loading) {
+  display: none !important;
+}
+
+/* (a level loading: in the middle of the screen) */
+html.mobile #loading {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 40;
+  padding: 10px 18px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+html.mobile #content {
+  width: auto;
+  margin: 0;
+}
+
+html.mobile #xmoto {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: var(--mobile-width, 100vw) !important;
+  height: var(--mobile-height, 100vh) !important;
+  overflow: hidden;
+  box-shadow: none;
+  background: #000000;
+}
+
+/* (the page upright: the game turned clockwise, its top on the right) */
+html.mobile-turned #xmoto {
+  transform-origin: top left;
+  transform: rotate(90deg) translateY(-100%);
+}
+
+html.mobile #xmoto canvas {
+  display: block;
+  touch-action: none;
+}
+
+/* The bar of a level played: the touch controls have its buttons, only its
+   middle stays ("Race" and the ghosts), at the bottom between the thumbs,
+   always shown, above the touch zones */
+html.mobile .rp-player.rp-game {
+  z-index: 6;
+  pointer-events: none;
+}
+
+html.mobile .rp-game .rp-bar {
+  opacity: 1 !important;
+  background: none;
+  pointer-events: none !important;
+}
+
+html.mobile .rp-game .rp-restart, html.mobile .rp-game .rp-sound,
+html.mobile .rp-game .rp-fullscreen, html.mobile .rp-game .rp-spacer {
+  display: none;
+}
+
+html.mobile .rp-game .rp-center {
+  pointer-events: auto;
+}
+
+html.mobile .rp-center:not(.rp-alone) {
+  height: 34px;
+  border-radius: 17px;
+  padding-right: 4px;
+}
+
+html.mobile .rp-game .rp-center.rp-alone {
+  display: none; /* (nothing to race against) */
+}
+
+html.mobile .rp-ghost {
+  height: 26px;
+  border-radius: 13px;
+}
+
+html.mobile .rp-ghost-name {
+  height: 26px;
+  font-size: 13px;
+}
+
+html.mobile .rp-ghost-action {
+  width: 26px;
+  height: 26px;
+}
+
+html.mobile .rp-ghost-action svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* "Tap to play" (the first tap: fullscreen, landscape) */
+.mobile-start {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(circle at 50% 45%, rgba(20, 30, 45, 0.78), rgba(0, 0, 0, 0.92));
+  color: #ffffff;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.35s ease;
+}
+
+.mobile-start.ms-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ms-title {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ms-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 78px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background: rgba(30, 167, 240, 0.9);
+  color: #ffffff;
+  box-shadow: 0 6px 24px rgba(30, 167, 240, 0.45);
+  animation: ms-pulse 1.8s ease-in-out infinite;
+}
+
+.ms-play svg {
+  width: 38px;
+  height: 38px;
+  margin-left: 4px;
+}
+
+@keyframes ms-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.07); }
+}
+
+.ms-tap {
+  font-size: 16px;
+  opacity: 0.85;
+}
+
+/* The touch controls (src/touch_controls.coffee): invisible zones at the
+   bottom (left thumb: lean back outside, lean forward inside; right thumb:
+   brake inside, throttle outside), their icons near the bottom; the middle
+   of the screen for the double tap (change of direction); restart and the
+   levels at the top right, the settings under the time */
+.tc-layer {
+  /* the size of the controls follows the height of the game (the short side
+     of a phone: the same look on every phone), within limits (a tablet: not
+     huge); the zones start from the corners, where the thumbs are */
+  --tc-pad:  clamp(64px, calc(var(--mobile-height, 100vh) * 0.2), 100px);
+  --tc-zone: min(calc(var(--tc-pad) * 1.9), calc(var(--mobile-width, 100vw) * 0.16));
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tc-zone {
+  position: absolute;
+  top: 35%;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: var(--tc-zone);
+  padding-bottom: calc(var(--tc-pad) * 0.55);
+  box-sizing: border-box;
+}
+
+.tc-lean-back    { left: 0; }
+.tc-lean-forward { left: var(--tc-zone); }
+.tc-brake        { right: var(--tc-zone); }
+.tc-throttle     { right: 0; }
+
+.tc-middle {
+  left: calc(var(--tc-zone) * 2);
+  right: calc(var(--tc-zone) * 2);
+  top: 18%;
+  width: auto;
+}
+
+/* (a watched replay: only the button of the levels, the rest goes to the
+   player of the replay) */
+.tc-layer.tc-watching {
+  z-index: 6;
+  pointer-events: none;
+}
+
+.tc-layer.tc-watching .tc-top {
+  pointer-events: auto;
+}
+
+.tc-pad {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tc-pad);
+  height: var(--tc-pad);
+  flex: none;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.25);
+  color: #ffffff;
+  opacity: 0.55;
+  transition: transform 0.08s ease-out, opacity 0.25s, background 0.08s, box-shadow 0.08s, color 0.08s;
+}
+
+.tc-pad svg {
+  width: calc(var(--tc-pad) * 0.56);
+  height: calc(var(--tc-pad) * 0.56);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
+}
+
+/* pressed: bright, a glow around the thumb, green throttle, red brake */
+.tc-zone.tc-on .tc-pad {
+  opacity: 0.95;
+  transform: scale(0.94);
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.28);
+}
+
+.tc-throttle.tc-on .tc-pad {
+  color: #7dff9a;
+  box-shadow: 0 0 0 6px rgba(80, 230, 120, 0.4);
+}
+
+.tc-brake.tc-on .tc-pad, .tc-tilting .tc-lean-back.tc-on .tc-pad {
+  color: #ff8a8a;
+  box-shadow: 0 0 0 6px rgba(255, 90, 90, 0.4);
+}
+
+/* no touch for a while: the icons fade (the zones stay) */
+.tc-faded .tc-zone:not(.tc-on) .tc-pad {
+  opacity: 0.22;
+}
+
+/* the tilt leans: the left thumb brakes (a pedal), the right one accelerates */
+.tc-tilt-icon {
+  display: none;
+}
+
+.tc-tilting .tc-lean-back .tc-pad > svg, .tc-tilting .tc-lean-forward .tc-pad,
+.tc-tilting .tc-brake .tc-pad {
+  display: none;
+}
+
+.tc-tilting .tc-tilt-icon {
+  display: flex;
+}
+
+.tc-tilting .tc-lean-back, .tc-tilting .tc-throttle {
+  width: calc(var(--tc-zone) * 2);
+}
+
+/* the double tap in the middle: "⇄" where it was */
+.tc-flash {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  pointer-events: none;
+  animation: tc-flash 0.55s ease-out forwards;
+}
+
+.tc-flash svg {
+  width: 30px;
+  height: 30px;
+}
+
+@keyframes tc-flash {
+  0%   { opacity: 1; transform: scale(0.7); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+/* buttons: restart alone in the corner, the levels next to it */
+.tc-top {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  gap: 24px;
+}
+
+/* the settings: a gear under the time, the menu opens on its right */
+.tc-settings {
+  position: absolute;
+  top: 70px;
+  left: 6px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+}
+
+.tc-menu {
+  display: none;
+  gap: 6px;
+}
+
+.tc-settings.tc-open .tc-menu {
+  display: flex;
+  animation: tc-menu 0.15s ease-out;
+}
+
+@keyframes tc-menu {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.tc-settings.tc-open .tc-gear {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.tc-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 22px;
+  background: rgba(0, 0, 0, 0.38);
+  color: #ffffff;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  touch-action: manipulation;
+}
+
+.tc-gear {
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+}
+
+.tc-button:active {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.tc-button svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.tc-button.tc-active {
+  background: #1ea7f0;
+}
+
+.tc-button.tc-refused {
+  animation: tc-refused 0.4s ease-in-out;
+}
+
+@keyframes tc-refused {
+  0%, 100% { transform: none; }
+  25%      { transform: translateX(-4px); }
+  75%      { transform: translateX(4px); }
+}
+
+.tc-level-name {
+  max-width: 170px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The list of levels on a phone: over the game (in its container), almost
+   the whole screen, slides up; bigger rows and play buttons; a tap opens */
+.lp-overlay.lp-mobile {
+  position: absolute;
+  z-index: 20;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.lp-mobile .lp-dialog {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+}
+
+.lp-overlay.lp-mobile.lp-open .lp-dialog {
+  animation: lp-slide-up 0.24s ease-out;
+}
+
+@keyframes lp-slide-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to   { transform: none;             opacity: 1; }
+}
+
+.lp-mobile .lp-header {
+  padding: 8px 10px 8px 12px;
+}
+
+.lp-mobile .lp-footer, .lp-mobile .lp-count {
+  display: none;
+}
+
+.lp-mobile .lp-list {
+  touch-action: pan-x pan-y; /* (turned with the game: the browser maps the swipe) */
+  -webkit-overflow-scrolling: touch;
+}
+
+.lp-mobile .lp-row {
+  height: 42px;
+}
+
+.lp-mobile .lp-watch, .lp-mobile .lp-row:hover .lp-watch {
+  width: 26px;
+  height: 26px;
+  max-width: 26px;
+  margin-right: 8px;
+}
+
+.lp-mobile .lp-watch svg {
+  width: 20px;
+  height: 20px;
+}
+
+.lp-mobile .lp-row .lp-heart {
+  width: 34px;
+  height: 34px;
+}
+
+.lp-mobile .lp-close {
+  width: 44px;
+  height: 44px;
+}

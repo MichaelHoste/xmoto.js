@@ -91,7 +91,15 @@ class Moto
 
     controller.set_change_dir(true) if input.space
 
-    @last_input = { up: input.up, down: input.down, left: input.left, right: input.right }
+    # the tilt of the phone (TouchControls): an analog lean, like the axis of a
+    # joystick in X-Moto (setPull with its value); the keys win
+    tilt = if input.left || input.right then null else input.tilt
+    if tilt?
+      controller.set_pull(tilt)
+    else if last.tilt? && !input.left && !input.right
+      controller.set_pull(0)
+
+    @last_input = { up: input.up, down: input.down, left: input.left, right: input.right, tilt: tilt }
 
   kill: ->
     return if @dead || @finished

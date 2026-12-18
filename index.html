@@ -10,6 +10,7 @@
     <meta name="author" content="Michaël Hoste">
 
     <link href="style.css" type="text/css" rel="stylesheet" >
+    <script src="mobile.js" type="text/javascript"></script> <!-- (a phone: the whole screen, before the page shows) -->
     <link href='https://fonts.googleapis.com/css?family=PT+Serif:400,700,400italic,700italic' rel='stylesheet' type='text/css'>
 
     <meta property="og:title"       content="XMoto.js - HTML5 Port of XMoto" />
@@ -160,11 +161,24 @@
     <script type="text/javascript">
       $(document).ready(function(){
         var params = $.url().param()
+        var mobile  = !!(window.XMotoMobile && XMotoMobile.enabled) // (a phone or a tablet: mobile.js)
         var options = {
           width:  parseInt(params.width)  || 1000,
           height: parseInt(params.height) || 600,
-          debug:  params.debug == 'true'
+          debug:  params.debug == 'true',
+          mobile: mobile,
+          open_levels: function() { if(picker) picker.open() } // (the button of the touch controls)
         }
+        // (a phone: "Tap to play", fullscreen and landscape, the level or the
+        // replay from the start; the tilt asks its permission on this tap)
+        if(mobile) XMotoMobile.show_start(document.getElementById('xmoto'), function() {
+          var level = window.xmoto_level
+          if(!level || !level.scene) return
+          if(level.options.playable) level.need_to_restart = true
+          else if(level.replay_player && level.replay_player.element) level.replay_player.seek(0)
+          if(level.touch_controls) level.touch_controls.resume_tilt()
+        })
+        var paused_by_list = null // (a phone: the level played waits while the list is open)
 
         // World records of xmoto.org (records/, see test/replays/download_world_records.js):
         // level file => { player:, time: (hundredths), replay: }
@@ -327,8 +341,19 @@
             format_time: function(time) { return format_time(time) + 's' },
             choose:      function(file, how) { how == 'watch-best' ? watch_best(file) : load_level(file, how) },
             // (the keys held when the list opens: released, the list keeps their keyup)
-            opened:      function() { var l = window.xmoto_level; if(l && l.input) l.input.release_keys() },
-            align_with:  function() { return document.querySelector('#xmoto canvas') }
+            opened:      function() {
+              var l = window.xmoto_level
+              if(l && l.input) l.input.release_keys()
+              if(mobile && l && l.options.playable && !l.paused) { l.paused = true; paused_by_list = l }
+            },
+            closed:      function() {
+              if(paused_by_list && window.xmoto_level == paused_by_list) paused_by_list.paused = false
+              paused_by_list = null
+            },
+            align_with:  function() { return document.querySelector('#xmoto canvas') },
+            // (a phone: the list is over the game, in its container, turned with it)
+            mobile:      mobile,
+            container:   mobile ? function() { return document.getElementById('xmoto') } : null
           })
           // (a level that doesn't exist: the first one)
           if(levels.length && !picker.level(current)) current = 'l' + levels[0][0] + '.lvl'
