@@ -15,7 +15,10 @@ class Sounds
     try localStorage.setItem(MUTED_KEY, String(muted))
     Sounds.apply_muted()
 
+  # (only a change: muteAll/unmuteAll set the volume of all the sounds
+  # playing again, ex. the music of the level left, fading out: stop_music)
   @apply_muted: ->
+    return if !!PIXI.sound.context.muted == Sounds.muted
     if Sounds.muted then PIXI.sound.muteAll() else PIXI.sound.unmuteAll()
 
   constructor: (level) ->
@@ -100,15 +103,33 @@ class Sounds
 
   stop_music: ->
     return if !@music
-    @music.stop() # (before the end of the loading, it cancels the autoPlay)
+    music  = @music
+    @music = null
+    # (playing: a short fade first, stopped dead in the middle of a wave, it pops)
+    if music.isLoaded && @fade_out(music)
+      setTimeout((-> music.stop(); music.destroy()), 80)
+      return
+    music.stop() # (before the end of the loading, it cancels the autoPlay)
     # (pixi-sound throws when the loading of a destroyed sound ends: a music
     # still loading, ex. when another level is loaded at once, is destroyed
     # once loaded)
-    if @music.isLoaded
-      @music.destroy()
+    if music.isLoaded
+      music.destroy()
     else
-      @music.stopped_while_loading = true
-    @music = null
+      music.stopped_while_loading = true
+
+  # The volume of the instances of a sound playing goes down to 0 in a few
+  # hundredths (their gain nodes, Web Audio: false if there's none)
+  fade_out: (sound) ->
+    context = PIXI.sound.context?.audioContext
+    gains   = (instance._gain?.gain for instance in (sound.instances || []))
+    return false if !context || !gains.length || gains.some((gain) -> !gain)
+    now = context.currentTime
+    for gain in gains
+      gain.cancelScheduledValues(now)
+      gain.setValueAtTime(gain.value, now)
+      gain.setTargetAtTime(0, now, 0.01)
+    true
 
   init: ->
     @engine.init()

@@ -1,5 +1,7 @@
 class EngineSound
 
+  FADE_OUT = 0.08 # (s) the level left, the voices fade out (time constant 0.01s) before they stop
+
   # Procedurally-synthesized motorcycle engine (layered Web Audio voices).
   #
   #   Wheel RPM  -> pitch/frequency of the tone (idle .. redline)
@@ -116,12 +118,18 @@ class EngineSound
     noise.connect(@noise_filter)
     @noise = noise
 
-  # The level is left: its voices stop (the AudioContext is shared)
+  # The level is left: its voices stop (the AudioContext is shared), after a
+  # short fade (stopped dead in the middle of a wave, they pop)
   destroy: ->
     return if !@ctx
-    voice.osc.stop() for voice in @voices
-    @noise.stop()
-    @compressor.disconnect()
+    now = @ctx.currentTime
+    @master.gain.cancelScheduledValues(now)
+    @master.gain.setValueAtTime(@master.gain.value, now)
+    @master.gain.setTargetAtTime(0, now, 0.01)
+    voice.osc.stop(now + FADE_OUT) for voice in @voices
+    @noise.stop(now + FADE_OUT)
+    compressor = @compressor
+    setTimeout((-> compressor.disconnect()), FADE_OUT * 1000 + 50)
     @ctx = null
 
   make_noise_buffer: ->

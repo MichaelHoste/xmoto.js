@@ -8848,7 +8848,12 @@
         return Sounds.apply_muted();
       }
 
+      // (only a change: muteAll/unmuteAll set the volume of all the sounds
+      // playing again, ex. the music of the level left, fading out: stop_music)
       static apply_muted() {
+        if (!!PIXI.sound.context.muted === Sounds.muted) {
+          return;
+        }
         if (Sounds.muted) {
           return PIXI.sound.muteAll();
         } else {
@@ -8973,19 +8978,59 @@
       }
 
       stop_music() {
+        var music;
         if (!this.music) {
           return;
         }
-        this.music.stop(); // (before the end of the loading, it cancels the autoPlay)
+        music = this.music;
+        this.music = null;
+        // (playing: a short fade first, stopped dead in the middle of a wave, it pops)
+        if (music.isLoaded && this.fade_out(music)) {
+          setTimeout((function() {
+            music.stop();
+            return music.destroy();
+          }), 80);
+          return;
+        }
+        music.stop(); // (before the end of the loading, it cancels the autoPlay)
         // (pixi-sound throws when the loading of a destroyed sound ends: a music
         // still loading, ex. when another level is loaded at once, is destroyed
         // once loaded)
-        if (this.music.isLoaded) {
-          this.music.destroy();
+        if (music.isLoaded) {
+          return music.destroy();
         } else {
-          this.music.stopped_while_loading = true;
+          return music.stopped_while_loading = true;
         }
-        return this.music = null;
+      }
+
+      // The volume of the instances of a sound playing goes down to 0 in a few
+      // hundredths (their gain nodes, Web Audio: false if there's none)
+      fade_out(sound) {
+        var context, gain, gains, instance, len1, now, q, ref1;
+        context = (ref1 = PIXI.sound.context) != null ? ref1.audioContext : void 0;
+        gains = (function() {
+          var len1, q, ref2, ref3, results1;
+          ref2 = sound.instances || [];
+          results1 = [];
+          for (q = 0, len1 = ref2.length; q < len1; q++) {
+            instance = ref2[q];
+            results1.push((ref3 = instance._gain) != null ? ref3.gain : void 0);
+          }
+          return results1;
+        })();
+        if (!context || !gains.length || gains.some(function(gain) {
+          return !gain;
+        })) {
+          return false;
+        }
+        now = context.currentTime;
+        for (q = 0, len1 = gains.length; q < len1; q++) {
+          gain = gains[q];
+          gain.cancelScheduledValues(now);
+          gain.setValueAtTime(gain.value, now);
+          gain.setTargetAtTime(0, now, 0.01);
+        }
+        return true;
       }
 
       init() {
@@ -22675,8 +22720,11 @@
   };
 
   EngineSound = (function() {
+    var FADE_OUT;
+
     class EngineSound {
-      // Procedurally-synthesized motorcycle engine (layered Web Audio voices).
+      
+        // Procedurally-synthesized motorcycle engine (layered Web Audio voices).
 
       //   Wheel RPM  -> pitch/frequency of the tone (idle .. redline)
       //   Throttle   -> loudness, harmonic richness, exhaust texture ("load")
@@ -22820,19 +22868,27 @@
         return this.noise = noise;
       }
 
-      // The level is left: its voices stop (the AudioContext is shared)
+      // The level is left: its voices stop (the AudioContext is shared), after a
+      // short fade (stopped dead in the middle of a wave, they pop)
       destroy() {
-        var len1, q, ref1, voice;
+        var compressor, len1, now, q, ref1, voice;
         if (!this.ctx) {
           return;
         }
+        now = this.ctx.currentTime;
+        this.master.gain.cancelScheduledValues(now);
+        this.master.gain.setValueAtTime(this.master.gain.value, now);
+        this.master.gain.setTargetAtTime(0, now, 0.01);
         ref1 = this.voices;
         for (q = 0, len1 = ref1.length; q < len1; q++) {
           voice = ref1[q];
-          voice.osc.stop();
+          voice.osc.stop(now + FADE_OUT);
         }
-        this.noise.stop();
-        this.compressor.disconnect();
+        this.noise.stop(now + FADE_OUT);
+        compressor = this.compressor;
+        setTimeout((function() {
+          return compressor.disconnect();
+        }), FADE_OUT * 1000 + 50);
         return this.ctx = null;
       }
 
@@ -22918,6 +22974,8 @@
       }
 
     };
+
+    FADE_OUT = 0.08; // (s) the level left, the voices fade out (time constant 0.01s) before they stop
 
     EngineSound.prototype.idle_hz = 30; // fundamental at standstill (deep)
 
