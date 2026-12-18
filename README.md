@@ -157,6 +157,11 @@ direction. Restart and the levels at the top right, a gear under the time for
 the sound, the tilt (lean the bike by turning the phone: the thumbs then
 brake and accelerate) and fullscreen. `?mobile=true` (or `false`) forces it.
 
+It can be installed on the home screen, and then opens like an app, on the
+whole screen, on the last level played: on Android, Chrome's menu "Add to home
+screen" (or "Install app"); on iPhone, Safari's Share button, "Add to Home
+Screen".
+
 #### Official X-Moto replays (world-record check)
 
 Official replays (`.rpl`) can be watched in the game, or raced as a ghost:

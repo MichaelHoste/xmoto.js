@@ -1490,6 +1490,11 @@ html.mobile .rp-ghost-action svg {
   height: 13px;
 }
 
+/* (installed on the home screen: already the whole screen) */
+html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
+  display: none !important;
+}
+
 /* "Tap to play" (the first tap: fullscreen, landscape) */
 .mobile-start {
   position: absolute;

@@ -9,11 +9,15 @@
 //   way, the touch controls follow (elementFromPoint), and so does the tilt
 //   (XMotoMobile.turned);
 // - the browsers only go fullscreen (and lock the landscape, Android) after a
-//   tap: "Tap to play" over the game, the level starts again from there.
+//   tap: "Tap to play" over the game, the level starts again from there;
+// - installed on the home screen (manifest.json, the apple-* tags of
+//   index.html: class "mobile-app"), the game already fills the screen: no
+//   fullscreen to ask, only the landscape.
 (function() {
   var XMotoMobile = window.XMotoMobile = {
-    enabled: false,
-    turned:  false, // the page is upright: the game is turned
+    enabled:   false,
+    turned:    false, // the page is upright: the game is turned
+    installed: false, // opened from the home screen
 
     // Called in the <head>: the layout is ready before the page shows
     setup: function() {
@@ -22,7 +26,10 @@
       this.enabled = param ? param === 'true' : !!touch;
       if (!this.enabled) return;
 
+      var display = function(mode) { return window.matchMedia && matchMedia('(display-mode: ' + mode + ')').matches; };
+      this.installed = display('fullscreen') || display('standalone') || navigator.standalone === true;
       document.documentElement.classList.add('mobile');
+      document.documentElement.classList.toggle('mobile-app', this.installed);
       var viewport = document.querySelector('meta[name=viewport]') || document.head.appendChild(document.createElement('meta'));
       viewport.name    = 'viewport';
       // (no viewport-fit=cover: the notch doesn't hide the time or the controls)
@@ -90,7 +97,7 @@
       var lock = function() {
         if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function() {});
       };
-      if (!request || document.fullscreenElement || document.webkitFullscreenElement) return lock();
+      if (this.installed || !request || document.fullscreenElement || document.webkitFullscreenElement) return lock();
       try {
         var result = request.call(root, { navigationUI: 'hide' });
         if (result && result.then) result.then(lock, function() {}); else lock();

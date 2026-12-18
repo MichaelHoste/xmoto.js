@@ -1,0 +1,19 @@
+{
+  "id": "./?app=true",
+  "name": "XMoto.js",
+  "short_name": "XMoto",
+  "description": "X-Moto, the 2D motocross platform game, in the browser: thousands of levels, the world records and their replays.",
+  "start_url": "./?app=true",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png",          "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png",          "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

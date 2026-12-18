@@ -20,6 +20,14 @@
     <link rel="icon" type="image/png" href="favicon-96x96.png">
     <link rel="shortcut icon" href="favicon.ico" />
 
+    <!-- Installed on a phone (home screen): Android (manifest.json), iPhone (apple-*) -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="XMoto">
+
     <!-- Analytics
     ================================================== -->
     <script>
@@ -221,6 +229,7 @@
         // The level being played: in the button under the game and in the list
         var set_current = function(file) {
           current = file
+          try { localStorage.setItem('xmoto-js-original-last-level', file) } catch(e) {} // (the app reopens there)
           show_favorite()
           var level = picker && picker.level(file)
           $("#level-picker-button .lpb-number").text('#' + level_number(file))
@@ -291,6 +300,9 @@
         var level = $.url().param('level')
         if(level) {
           current = "l" + level + ".lvl"
+        } else if(params.app == 'true') {
+          // (the app installed on the home screen, manifest.json: the last level played)
+          try { current = localStorage.getItem('xmoto-js-original-last-level') || current } catch(e) {}
         }
 
         // prev and next buttons: the levels by number

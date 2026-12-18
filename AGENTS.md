@@ -155,7 +155,12 @@ or deploy.
   `LevelPicker`). On a phone the bar of a level played only keeps "Race" and
   the ghosts (bottom middle); a watched replay keeps its bar, with the
   button of the levels. The renderer of the previous level is destroyed at
-  each new level (its WebGL context).
+  each new level (its WebGL context). It can be installed on the home screen
+  (`manifest.json`: fullscreen, landscape, `icons/`; the `apple-*` tags of
+  index.html for iOS; no service worker, the install from the menu of Chrome
+  doesn't need one): opened with `?app=true` (the last level played,
+  localStorage `xmoto-js-original-last-level`), class `mobile-app` (no
+  fullscreen buttons).
 - The runs of the player are recorded as X-Moto replays
   (`src/moto/replay_recorder.coffee`, `Replay::storeState`, `storeBlocks`,
   `saveReplay_1`/`_3`, `Scene::getSerializedBikeState`,
