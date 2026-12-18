@@ -16038,7 +16038,9 @@
         for (q = 0, len1 = ref1.length; q < len1; q++) {
           option_replay = ref1[q];
           if (!this.options.playable && option_replay.follow) {
-            results1.push(this.player = new OfficialGhost(this.level, option_replay.official, false));
+            results1.push(this.player = new OfficialGhost(this.level, option_replay.official, false, {
+              teleports: true
+            }));
           } else {
             ghost = new OfficialGhost(this.level, option_replay.official);
             ghost.label = option_replay.label;
@@ -17779,8 +17781,11 @@
         this.ended = false; // the end of the replay is reached
         this.cursor = 0;
         this.eof = false;
-        // (replay check) the times of the teleportations of the script: the bike
-        // isn't interpolated through them
+        // The times of the teleportations of the script: the bike isn't
+        // interpolated through them (replay check). Watched (teleports: true), the
+        // bike jumps in the step where the event is applied, with the camera moves
+        // of the script (X-Moto's ghost jumps at the next state it reads: up to 8
+        // steps later, the camera looks at nothing meanwhile)
         this.teleports = this.all_states ? (function() {
           var len1, q, ref1, ref2, results1;
           ref1 = replay.events;
@@ -17792,7 +17797,18 @@
             }
           }
           return results1;
-        }).call(this) : [];
+        }).call(this) : options.teleports ? (function() {
+          var len1, q, ref1, ref2, results1;
+          ref1 = replay.events;
+          results1 = [];
+          for (q = 0, len1 = ref1.length; q < len1; q++) {
+            e = ref1[q];
+            if ((ref2 = e.type) === 'SetPlayerPosition' || ref2 === 'SetPlayersPosition') {
+              results1.push(e.time);
+            }
+          }
+          return results1;
+        })() : [];
         first = this.peek_state();
         this.buffer = [
           first,
@@ -17932,6 +17948,9 @@
           if (this.all_states) {
             this.interpolate(time);
           }
+          if (!this.all_states && this.after_teleport(time)) {
+            this.set_state(b[2]);
+          }
           if (b[2].game_time - b[1].game_time > 0) {
             dx = F(b[2].center.x - b[1].center.x);
             dy = F(b[2].center.y - b[1].center.y);
@@ -17959,6 +17978,12 @@
         dy = F(b[2].center.y - b[1].center.y);
         distance = F(Math.sqrt(F(F(dx * dx) + F(dy * dy))));
         can = b[2].game_time - b[1].game_time < INTERPOLATION_MAXIMUM_TIME && distance < INTERPOLATION_MAXIMUM_SPACE && !this.teleported;
+        if (!this.all_states && this.teleport_between(b[1], b[2])) {
+          if (this.after_teleport(time)) {
+            this.set_state(b[2]);
+          }
+          return;
+        }
         // (replay check) a teleportation of the script between the 2 states:
         // before it, the bike goes on (from the 2 states before); after it, the
         // state after (a teleportation is a big move: X-Moto doesn't interpolate)
@@ -18008,6 +18033,17 @@
       teleport_between(a, b) {
         return this.teleports.some(function(t) {
           return t > a.game_time && t <= b.game_time;
+        });
+      }
+
+      // (watched) the time is after a teleportation between the 2 states around
+      // it: the event is applied in this step (GameScene#execute_events, the
+      // events of the step before)
+      after_teleport(time) {
+        var b;
+        b = this.buffer;
+        return this.teleports.some(function(t) {
+          return t > b[1].game_time && t <= b[2].game_time && time > t;
         });
       }
 
@@ -18410,179 +18446,195 @@
 
   }).call(this);
 
-  // A ghost (or the watched bike) from an official X-Moto replay
-  OfficialGhost = class OfficialGhost {
-    constructor(level, replay, transparent = true, options = {}) {
-      this.level = level;
-      this.replay = replay;
-      this.official = true;
-      this.transparent = transparent;
-      this.options = options;
-      this.moto = this.new_moto();
-    }
+  OfficialGhost = (function() {
+    var JUMP;
 
-    new_moto() {
-      return new Moto(this.level, this.transparent, () => {
-        return new ReplayBikePhysics(this.replay, this.options);
-      });
-    }
+    // A ghost (or the watched bike) from an official X-Moto replay
+    class OfficialGhost {
+      constructor(level, replay, transparent = true, options = {}) {
+        this.level = level;
+        this.replay = replay;
+        this.official = true;
+        this.transparent = transparent;
+        this.options = options;
+        this.moto = this.new_moto();
+      }
 
-    init() {
-      this.moto.init();
-      return this.reset_events();
-    }
+      new_moto() {
+        return new Moto(this.level, this.transparent, () => {
+          return new ReplayBikePhysics(this.replay, this.options);
+        });
+      }
 
-    reload() {
-      this.moto.destroy();
-      this.moto = this.new_moto();
-      return this.init();
-    }
+      init() {
+        this.moto.init();
+        return this.reset_events();
+      }
 
-    // Back to the start of the replay, with the same sprites (ReplayPlayer)
-    rewind() {
-      this.moto.rewind();
-      return this.reset_events();
-    }
+      reload() {
+        this.moto.destroy();
+        this.moto = this.new_moto();
+        return this.init();
+      }
 
-    reset_events() {
-      var m;
-      this.passed = 0;
-      return this.moving_blocks = (function() {
-        var len1, q, ref1, results1;
-        ref1 = this.replay.moving_blocks || [];
+      // Back to the start of the replay, with the same sprites (ReplayPlayer)
+      rewind() {
+        this.moto.rewind();
+        return this.reset_events();
+      }
+
+      reset_events() {
+        var m;
+        this.passed = 0;
+        return this.moving_blocks = (function() {
+          var len1, q, ref1, results1;
+          ref1 = this.replay.moving_blocks || [];
+          results1 = [];
+          for (q = 0, len1 = ref1.length; q < len1; q++) {
+            m = ref1[q];
+            results1.push({
+              id: m.id,
+              states: m.states,
+              read: 0
+            });
+          }
+          return results1;
+        }).call(this);
+      }
+
+      move() {
+        var a, b, physics;
+        this.moto.move({});
+        physics = this.moto.physics;
+        // a jump (a teleportation): not drawn between the 2 steps, like X-Moto
+        // doesn't interpolate the states that are too far
+        a = this.moto.previous.center;
+        b = this.moto.current.center;
+        if (Math.hypot(b.x - a.x, b.y - a.y) >= JUMP) {
+          this.moto.previous = this.moto.current;
+        }
+        if (physics.ended && !this.moto.finished && !this.moto.dead) {
+          if (this.replay.finished) {
+            this.moto.finish();
+            this.moto.end_time = this.replay.finish_time;
+            if (this.moto === this.level.scene.player()) {
+              // the watched replay reaches the end: the sound of the end of the
+              // level (X-Moto plays none when it shows a replay)
+              this.level.sounds.play_theme_sound('EndOfLevel', this.moto.sound_options());
+            }
+          } else {
+            this.moto.dead = true;
+            this.moto.end_time = physics.state.game_time;
+            physics.kill();
+          }
+        }
+        if (this.moto === this.level.scene.player()) {
+          return this.execute_events();
+        }
+      }
+
+      // FileGhost::execReplayEvents: the watched replay plays the events of the
+      // level (those of the step before)
+      execute_events() {
+        var events, scene;
+        events = this.replay.events;
+        scene = this.level.scene;
+        while (this.passed < events.length && events[this.passed].time < scene.time) {
+          scene.apply_event(events[this.passed]);
+          this.passed++;
+        }
+        if (!this.level.silent) {
+          // (a move in time of ReplayPlayer: only at its end, they only depend on the time)
+          return this.apply_moving_blocks(scene.time);
+        }
+      }
+
+      // The physics blocks where the replay recorded them (format 3), interpolated
+      // in between (execReplayEvents: SetBlockPos, SetBlockRotation)
+      apply_moving_blocks(time) {
+        var block, blocks, len1, m, p, q, ref1, results1, s, t;
+        blocks = this.level.blocks;
+        ref1 = this.moving_blocks;
         results1 = [];
         for (q = 0, len1 = ref1.length; q < len1; q++) {
           m = ref1[q];
-          results1.push({
-            id: m.id,
-            states: m.states,
-            read: 0
-          });
+          if (!m.states.length) {
+            continue;
+          }
+          block = blocks.by_id[m.id];
+          if (!block) {
+            continue;
+          }
+          while (m.read < m.states.length && m.states[m.read].time < time) {
+            m.read++;
+          }
+          if (m.read >= m.states.length) {
+            if (!m.last_applied) {
+              s = m.states[m.states.length - 1];
+              blocks.set_block_position(block, s.x, s.y);
+              blocks.set_block_rotation(block, s.rotation);
+              m.last_applied = true;
+            }
+            continue;
+          }
+          s = m.states[m.read];
+          if (s.time === time) {
+            blocks.set_block_position(block, s.x, s.y);
+            results1.push(blocks.set_block_rotation(block, s.rotation));
+          } else if (m.read > 0) {
+            p = m.states[m.read - 1];
+            t = F((time - p.time) / (s.time - p.time));
+            blocks.set_block_position(block, F(p.x + F(F(s.x - p.x) * t)), F(p.y + F(F(s.y - p.y) * t)));
+            results1.push(blocks.set_block_rotation(block, OfficialGhost.interpolate_angle(p.rotation, s.rotation, t)));
+          } else {
+            results1.push(void 0);
+          }
         }
         return results1;
-      }).call(this);
-    }
+      }
 
-    move() {
-      var physics;
-      this.moto.move({});
-      physics = this.moto.physics;
-      if (physics.ended && !this.moto.finished && !this.moto.dead) {
-        if (this.replay.finished) {
-          this.moto.finish();
-          this.moto.end_time = this.replay.finish_time;
-          if (this.moto === this.level.scene.player()) {
-            // the watched replay reaches the end: the sound of the end of the
-            // level (X-Moto plays none when it shows a replay)
-            this.level.sounds.play_theme_sound('EndOfLevel', this.moto.sound_options());
-          }
-        } else {
-          this.moto.dead = true;
-          this.moto.end_time = physics.state.game_time;
-          physics.kill();
+      // interpolateAngle (helpers/VMath.cpp)
+      static interpolate_angle(r1, r2, t) {
+        var turn;
+        turn = function(a, b) {
+          return (a - b >= 0 && a - b < Math.PI) || (b - a >= 0 && b - a < Math.PI);
+        };
+        if (turn(r1, r2)) {
+          return F(r1 + F(F(r2 - r1) * t));
         }
-      }
-      if (this.moto === this.level.scene.player()) {
-        return this.execute_events();
-      }
-    }
-
-    // FileGhost::execReplayEvents: the watched replay plays the events of the
-    // level (those of the step before)
-    execute_events() {
-      var events, scene;
-      events = this.replay.events;
-      scene = this.level.scene;
-      while (this.passed < events.length && events[this.passed].time < scene.time) {
-        scene.apply_event(events[this.passed]);
-        this.passed++;
-      }
-      if (!this.level.silent) {
-        // (a move in time of ReplayPlayer: only at its end, they only depend on the time)
-        return this.apply_moving_blocks(scene.time);
-      }
-    }
-
-    // The physics blocks where the replay recorded them (format 3), interpolated
-    // in between (execReplayEvents: SetBlockPos, SetBlockRotation)
-    apply_moving_blocks(time) {
-      var block, blocks, len1, m, p, q, ref1, results1, s, t;
-      blocks = this.level.blocks;
-      ref1 = this.moving_blocks;
-      results1 = [];
-      for (q = 0, len1 = ref1.length; q < len1; q++) {
-        m = ref1[q];
-        if (!m.states.length) {
-          continue;
-        }
-        block = blocks.by_id[m.id];
-        if (!block) {
-          continue;
-        }
-        while (m.read < m.states.length && m.states[m.read].time < time) {
-          m.read++;
-        }
-        if (m.read >= m.states.length) {
-          if (!m.last_applied) {
-            s = m.states[m.states.length - 1];
-            blocks.set_block_position(block, s.x, s.y);
-            blocks.set_block_rotation(block, s.rotation);
-            m.last_applied = true;
-          }
-          continue;
-        }
-        s = m.states[m.read];
-        if (s.time === time) {
-          blocks.set_block_position(block, s.x, s.y);
-          results1.push(blocks.set_block_rotation(block, s.rotation));
-        } else if (m.read > 0) {
-          p = m.states[m.read - 1];
-          t = F((time - p.time) / (s.time - p.time));
-          blocks.set_block_position(block, F(p.x + F(F(s.x - p.x) * t)), F(p.y + F(F(s.y - p.y) * t)));
-          results1.push(blocks.set_block_rotation(block, OfficialGhost.interpolate_angle(p.rotation, s.rotation, t)));
-        } else {
-          results1.push(void 0);
-        }
-      }
-      return results1;
-    }
-
-    // interpolateAngle (helpers/VMath.cpp)
-    static interpolate_angle(r1, r2, t) {
-      var turn;
-      turn = function(a, b) {
-        return (a - b >= 0 && a - b < Math.PI) || (b - a >= 0 && b - a < Math.PI);
-      };
-      if (turn(r1, r2)) {
-        return F(r1 + F(F(r2 - r1) * t));
-      }
-      while (r1 < 0) {
-        r1 += 2 * Math.PI;
-      }
-      while (r2 < 0) {
-        r2 += 2 * Math.PI;
-      }
-      while (r1 > 2 * Math.PI) {
-        r1 -= 2 * Math.PI;
-      }
-      while (r2 > 2 * Math.PI) {
-        r2 -= 2 * Math.PI;
-      }
-      if (!turn(r1, r2)) {
-        if (r1 - r2 > 0) {
-          r2 += 2 * Math.PI;
-        } else {
+        while (r1 < 0) {
           r1 += 2 * Math.PI;
         }
+        while (r2 < 0) {
+          r2 += 2 * Math.PI;
+        }
+        while (r1 > 2 * Math.PI) {
+          r1 -= 2 * Math.PI;
+        }
+        while (r2 > 2 * Math.PI) {
+          r2 -= 2 * Math.PI;
+        }
+        if (!turn(r1, r2)) {
+          if (r1 - r2 > 0) {
+            r2 += 2 * Math.PI;
+          } else {
+            r1 += 2 * Math.PI;
+          }
+        }
+        return F(r1 + (r2 - r1) * t);
       }
-      return F(r1 + (r2 - r1) * t);
-    }
 
-    update() {
-      return this.moto.update();
-    }
+      update() {
+        return this.moto.update();
+      }
 
-  };
+    };
+
+    JUMP = 5.0; // INTERPOLATION_MAXIMUM_SPACE (FileGhost::updateToTime)
+
+    return OfficialGhost;
+
+  }).call(this);
 
   // Replays of the original X-Moto (.rpl files of xmoto.org and of the game):
   // port of Replay::openReplay (src/xmoto/Replay.cpp), formats 0, 1 and 3.

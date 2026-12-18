@@ -32,10 +32,15 @@ class ReplayBikePhysics
     @cursor = 0
     @eof    = false
 
-    # (replay check) the times of the teleportations of the script: the bike
-    # isn't interpolated through them
+    # The times of the teleportations of the script: the bike isn't
+    # interpolated through them (replay check). Watched (teleports: true), the
+    # bike jumps in the step where the event is applied, with the camera moves
+    # of the script (X-Moto's ghost jumps at the next state it reads: up to 8
+    # steps later, the camera looks at nothing meanwhile)
     @teleports = if @all_states
       (@real_time(e.time) for e in replay.events when e.type in ['SetPlayerPosition', 'SetPlayersPosition'])
+    else if options.teleports
+      (e.time for e in replay.events when e.type in ['SetPlayerPosition', 'SetPlayersPosition'])
     else
       []
     first   = @peek_state()
@@ -116,6 +121,7 @@ class ReplayBikePhysics
       # late: the replay check interpolates instead)
       @set_state(b[1])
       @interpolate(time) if @all_states
+      @set_state(b[2]) if !@all_states && @after_teleport(time)
 
       if b[2].game_time - b[1].game_time > 0
         dx = F(b[2].center.x - b[1].center.x)
@@ -138,6 +144,12 @@ class ReplayBikePhysics
     dy       = F(b[2].center.y - b[1].center.y)
     distance = F(Math.sqrt(F(F(dx * dx) + F(dy * dy))))
     can      = b[2].game_time - b[1].game_time < INTERPOLATION_MAXIMUM_TIME && distance < INTERPOLATION_MAXIMUM_SPACE && !@teleported
+
+    # (watched) a teleportation between the 2 states: the state before it
+    # stays, then the state after it
+    if !@all_states && @teleport_between(b[1], b[2])
+      @set_state(b[2]) if @after_teleport(time)
+      return
 
     # (replay check) a teleportation of the script between the 2 states:
     # before it, the bike goes on (from the 2 states before); after it, the
@@ -177,6 +189,13 @@ class ReplayBikePhysics
 
   teleport_between: (a, b) ->
     @teleports.some((t) -> t > a.game_time && t <= b.game_time)
+
+  # (watched) the time is after a teleportation between the 2 states around
+  # it: the event is applied in this step (GameScene#execute_events, the
+  # events of the step before)
+  after_teleport: (time) ->
+    b = @buffer
+    @teleports.some((t) -> t > b[1].game_time && t <= b[2].game_time && time > t)
 
   set_state: (state) ->
     Object.assign(@state, state)
@@ -426,6 +445,8 @@ class ReplayBikePhysics
 # A ghost (or the watched bike) from an official X-Moto replay
 class OfficialGhost
 
+  JUMP = 5.0 # INTERPOLATION_MAXIMUM_SPACE (FileGhost::updateToTime)
+
   constructor: (level, replay, transparent = true, options = {}) ->
     @level       = level
     @replay      = replay
@@ -458,6 +479,12 @@ class OfficialGhost
   move: ->
     @moto.move({})
     physics = @moto.physics
+
+    # a jump (a teleportation): not drawn between the 2 steps, like X-Moto
+    # doesn't interpolate the states that are too far
+    a = @moto.previous.center
+    b = @moto.current.center
+    @moto.previous = @moto.current if Math.hypot(b.x - a.x, b.y - a.y) >= JUMP
 
     if physics.ended && !@moto.finished && !@moto.dead
       if @replay.finished

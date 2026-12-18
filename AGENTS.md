@@ -80,7 +80,11 @@ or deploy.
   `src/moto/official_ghost.coffee` plays them like X-Moto's `FileGhost`
   (4 states, cubic interpolation, 1 state out of 2). Watched (`follow`), the
   level isn't played (`GameScene#play_events`): the events of the replay are
-  applied.
+  applied, and the bike jumps at the teleportations of the script
+  (`SetPlayerPosition`) in the step of the event, with the camera moves
+  (X-Moto's ghost jumps at the next state it reads: the camera looks at
+  nothing for a few frames). A ghost isn't drawn between 2 steps more than
+  5m apart.
 - World records: `records/` (not in git, kept by deploy.sh, uploaded apart
   with rsync) holds the world-record replays of xmoto.org and
   `records/records.json` (level file => player, time, replay), from
