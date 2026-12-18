@@ -10,33 +10,22 @@
 #   short arrow, the pedals of the throttle (green when pressed) and of the
 #   brake (red); a glow and a short vibration when pressed, they fade after a
 #   while without a touch (the zones stay);
-# - the change of direction: a tap in the middle of the screen, where no zone
-#   is (the thumbs on their zones don't turn the bike), a "⇄" shows where;
+# - the change of direction: a tap anywhere else on the screen (the zones
+#   stay close around their icons: just above the throttle turns the bike),
+#   a "⇄" shows where;
 # - buttons: restart alone in the top right corner, the list of levels next to
 #   it (with the name of the level), the rest under a gear under the time
-#   (sound, tilt, fullscreen);
-# - the tilt: turning the phone like a steering wheel leans the bike, with
-#   the angle (an analog lean like the axis of a joystick in X-Moto:
-#   Input#tilt, setPull with its value). Off at first, kept by the browser.
-#   The left thumb brakes then, the right one accelerates (like Bike Race);
+#   (sound, fullscreen);
 # - after a death, a tap goes back to the checkpoint or restarts the level
 #   (Backspace or Enter on a keyboard);
 # - a watched replay (ReplayPlayer has its controls): only the list of levels.
 class TouchControls
 
-  TILT_KEY    = 'xmoto-js-original-tilt' # (localStorage)
-  TILT_DEAD   = 4    # degrees: no lean
-  TILT_FULL   = 24   # degrees: full lean
-  TILT_SMOOTH = 0.35 # (low-pass filter of the gravity)
-  TILT_WAIT   = 2000 # ms: no sensor data after that, the tilt isn't available
   DEAD_DELAY  = 400  # ms after a death before a tap goes on (the fingers still on the screen)
   FADE_DELAY  = 4000 # ms without a touch: the icons fade
 
-  # The keys of the zones (the tilt leans: the left thumb brakes, the right
-  # one accelerates)
-  KEYS =
-    normal: { 'lean-back': 'left', 'lean-forward': 'right', 'brake': 'down', 'throttle': 'up' }
-    tilt:   { 'lean-back': 'down', 'lean-forward': 'down',  'brake': 'up',   'throttle': 'up' }
+  # The keys of the zones
+  KEYS = { 'lean-back': 'left', 'lean-forward': 'right', 'brake': 'down', 'throttle': 'up' }
 
   # (a small bike, the arrow of its rotation above it: not the circle of restart)
   BIKE = '<g transform="rotate(-22 16 21)"><circle cx="9.5" cy="23" r="3.4"/><circle cx="22.5" cy="23" r="3.4"/>' +
@@ -54,7 +43,6 @@ class TouchControls
     settings:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
     sound:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.3 6.3a8.2 8.2 0 0 1 0 11.4"/></svg>'
     muted:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></svg>'
-    tilt:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3.5" width="8" height="15" rx="1.8" transform="rotate(-28 12 11)"/><path d="M3.5 17.5a9 9 0 0 0 5 3.5"/><path d="M20.5 6.5a9 9 0 0 0-5-3.5"/></svg>'
     fullscreen:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'
     exit:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
 
@@ -62,7 +50,6 @@ class TouchControls
     @level    = level
     @pointers = {} # pointerId => zone under the finger
     @pressed  = {} # key => pressed by a finger
-    @tilt     = false
 
   # A level played on a phone (a watched replay has the player of ReplayPlayer)
   active: ->
@@ -78,15 +65,9 @@ class TouchControls
     return if !@active()
 
     @wake()
-    # (iOS asks the permission of the sensor again after a reload: on a tap,
-    # resume_tilt; the tilt shows off until then)
-    saved = TouchControls.tilt_enabled()
-    if saved && TouchControls.needs_permission() then @show_tilt() else @set_tilt(saved, false)
 
   destroy: ->
-    clearTimeout(@tilt_timer)
     clearTimeout(@fade_timer)
-    window.removeEventListener('devicemotion', @motion)
     document.removeEventListener('fullscreenchange', @show_fullscreen)
     document.removeEventListener('webkitfullscreenchange', @show_fullscreen)
     @element?.remove()
@@ -103,11 +84,9 @@ class TouchControls
       @element = $("<div class=\"tc-layer tc-watching\"><div class=\"tc-top\">#{levels}</div></div>")
     else
       fullscreen = document.fullscreenEnabled || document.webkitFullscreenEnabled
-      # (with the tilt, the left thumb brakes: the pedal of the brake there)
-      brake_too = "<span class=\"tc-tilt-icon\">#{ICONS.brake}</span>"
       @element = $("""
         <div class="tc-layer">
-          #{zone('lean-back',    'lean_back',    'Lean back', brake_too)}
+          #{zone('lean-back',    'lean_back',    'Lean back')}
           #{zone('lean-forward', 'lean_forward', 'Lean forward')}
           #{zone('brake',        'brake',        'Brake')}
           #{zone('throttle',     'throttle',     'Throttle')}
@@ -120,7 +99,6 @@ class TouchControls
             <button class="tc-button tc-gear" type="button" title="Settings" aria-expanded="false">#{ICONS.settings}</button>
             <span class="tc-menu">
               <button class="tc-button tc-sound" type="button"></button>
-              <button class="tc-button tc-tilt" type="button" title="Lean by tilting the phone">#{ICONS.tilt}</button>
               #{if fullscreen then '<button class="tc-button tc-fullscreen" type="button" title="Fullscreen"></button>' else ''}
             </span>
           </div>
@@ -155,7 +133,6 @@ class TouchControls
     button('restart', => @level.need_to_restart = true)
     button('gear',    => @show_menu(!@menu))
     button('sound',   => Sounds.set_muted(!Sounds.muted); @show_sound())
-    button('tilt',    => @toggle_tilt())
     button('fullscreen', => @level.toggle_fullscreen())
 
     document.addEventListener('fullscreenchange',       @show_fullscreen)
@@ -171,7 +148,7 @@ class TouchControls
     if zone && @element?[0].contains(zone) then zone.getAttribute('data-zone') else null
 
   key_of: (zone) ->
-    KEYS[if @tilt then 'tilt' else 'normal'][zone] || null
+    KEYS[zone] || null
 
   pointer_down: (event) =>
     return if event.target.closest('.tc-top, .tc-settings') # (the buttons)
@@ -247,7 +224,7 @@ class TouchControls
     @pressed = pressed
 
     return if !@element
-    for zone of KEYS.normal
+    for zone of KEYS
       @element.find(".tc-zone[data-zone=#{zone}]").toggleClass('tc-on', !!pressed[@key_of(zone)])
 
   # The icons are bright while the fingers play, they fade after a while
@@ -260,116 +237,6 @@ class TouchControls
     @menu = open
     @element?.find('.tc-settings').toggleClass('tc-open', open)
     @element?.find('.tc-gear').attr('aria-expanded', String(open))
-
-  # TILT
-
-  @tilt_enabled: ->
-    try localStorage.getItem(TILT_KEY) == 'true' catch then false
-
-  # (iOS, recent browsers: the permission of the sensor is asked on a tap,
-  # once per page)
-  @permission_granted: false
-  @needs_permission: ->
-    typeof window.DeviceMotionEvent?.requestPermission == 'function' && !TouchControls.permission_granted
-
-  toggle_tilt: ->
-    if !@tilt && TouchControls.needs_permission()
-      DeviceMotionEvent.requestPermission()
-        .then((state) =>
-          if state == 'granted'
-            TouchControls.permission_granted = true
-            @set_tilt(true)
-          else
-            @tilt_refused()
-        ).catch(=> @tilt_refused())
-    else
-      @set_tilt(!@tilt)
-
-  # A tap ("Tap to play", mobile.js): the tilt saved on asks its permission
-  resume_tilt: ->
-    @toggle_tilt() if @active() && !@tilt && TouchControls.tilt_enabled()
-
-  # (no permission, or no sensor: the button shakes)
-  tilt_refused: ->
-    @set_tilt(false)
-    button = @element?.find('.tc-tilt')
-    button?.attr('title', 'The tilt of the phone is not available').removeClass('tc-refused')
-    button?[0]?.offsetWidth # (the animation again)
-    button?.addClass('tc-refused')
-
-  set_tilt: (on_, save = true) ->
-    @tilt         = on_ && !!window.DeviceMotionEvent
-    @gravity      = null
-    @sign_checked = false
-    try localStorage.setItem(TILT_KEY, String(@tilt)) if save
-    window.removeEventListener('devicemotion', @motion)
-    window.addEventListener('devicemotion', @motion) if @tilt
-    @level.input.tilt = null
-    @show_tilt()
-    @apply() # (the zones change: the left thumb brakes with the tilt)
-
-    # (no data from the sensor: not available)
-    clearTimeout(@tilt_timer)
-    @tilt_seen  = false
-    @tilt_timer = setTimeout((=> @tilt_refused() if @tilt && !@tilt_seen), TILT_WAIT) if @tilt
-
-  show_tilt: ->
-    @element?.toggleClass('tc-tilting', @tilt)
-    @element?.find('.tc-tilt').toggleClass('tc-active', @tilt).attr('aria-pressed', String(@tilt))
-
-  # The gravity in the plane of the screen gives the angle of the phone, like
-  # a steering wheel: turned clockwise, the bike leans clockwise (forward when
-  # it goes right)
-  motion: (event) =>
-    a = event.accelerationIncludingGravity
-    return if !a || !a.x? || !a.y?
-    @tilt_seen = true
-
-    # the gravity in the axes of the device (x: right, y: up, when it is held
-    # upright): Android gives the opposite of the gravity, iOS the gravity
-    # (checked below with the first values)
-    @inverted ?= TouchControls.ios()
-    sign = if @inverted then 1 else -1
-    gx   = sign * a.x
-    gy   = sign * a.y
-
-    # in the axes of the game: the rotation of the screen, and the one of the
-    # game when the page stays upright (mobile.js turns the game)
-    angle = (TouchControls.screen_angle() + (if window.XMotoMobile?.turned then 90 else 0)) * Math.PI / 180
-    x =  gx * Math.cos(angle) - gy * Math.sin(angle)
-    y =  gx * Math.sin(angle) + gy * Math.cos(angle)
-
-    @gravity ?= { x: x, y: y }
-    @gravity.x += (x - @gravity.x) * TILT_SMOOTH
-    @gravity.y += (y - @gravity.y) * TILT_SMOOTH
-
-    # (the phone lies flat: no angle)
-    if Math.hypot(@gravity.x, @gravity.y) < 3
-      @level.input.tilt = 0
-      return
-
-    degrees = Math.atan2(@gravity.x, -@gravity.y) * 180 / Math.PI # (> 0: turned clockwise)
-
-    # (the first values: a phone held to play is roughly level; upside down,
-    # the browser gives the other signs)
-    if !@sign_checked
-      @sign_checked = true
-      if Math.abs(degrees) > 120
-        @inverted = !@inverted
-        @gravity  = null
-        return
-    amount  = Math.min(1, Math.max(0, (Math.abs(degrees) - TILT_DEAD) / (TILT_FULL - TILT_DEAD)))
-    @level.input.tilt = -Math.sign(degrees) * amount # (pull: 1 counterclockwise, -1 clockwise)
-
-  # The rotation of the screen in degrees (90: the phone turned
-  # counterclockwise, the top on the left)
-  @screen_angle: ->
-    if window.orientation? then Number(window.orientation) else (screen.orientation?.angle ? 0)
-
-  # (iOS gives the gravity with the opposite signs; recent browsers elsewhere
-  # also have DeviceMotionEvent.requestPermission: the device tells)
-  @ios: ->
-    /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform == 'MacIntel' && navigator.maxTouchPoints > 1)
 
   # BUTTONS
 

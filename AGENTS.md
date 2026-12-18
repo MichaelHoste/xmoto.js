@@ -130,25 +130,19 @@ or deploy.
   on the size of the container, drawn at up to 2 pixels per pixel of the
   page), the rest of the page is hidden. When the page stays upright the
   game is turned a quarter (`mobile-turned`, CSS): the touch zones follow
-  (`elementFromPoint`), so does the tilt (`XMotoMobile.turned`). "Tap to
+  (`elementFromPoint`). "Tap to
   play" first: the browsers only go fullscreen (the whole page) and lock the
   landscape (Android) after a tap; the level starts again. `TouchControls`,
   like the mobile games of the kind (Trials, Bike Baron, Hill Climb Racing):
-  invisible zones bigger than their icons (left thumb: lean back outside,
-  lean forward inside; right thumb: brake inside, throttle outside; several
-  fingers, a finger can slide), icons that show the action (a small bike
-  leaning under a short arrow, pedals), glow and vibration when pressed,
-  faded after 4s without a touch; the change of direction is a tap in the
-  middle of the screen, where no zone is; restart alone in the top right corner,
-  the levels next to it, sound, tilt and fullscreen under a gear under the
-  time; a tap after a death (checkpoint, else restart). The tilt
-  (off at first, localStorage `xmoto-js-original-tilt`) leans the bike with
-  the angle of the phone: `Input#tilt`, an analog pull like X-Moto's
-  joystick axis (`setPull` with its value), the keys win; the left thumb
-  brakes then, the right one accelerates (like Bike Race). iOS asks the
-  permission of the sensor on a tap (the tilt saved on waits for "Tap to
-  play"), the signs of the gravity are checked on the first values (a phone
-  held to play is roughly level), no data for 2s: not available. The list of
+  invisible zones close around their icons at the bottom (left thumb: lean
+  back outside, lean forward inside; right thumb: brake inside, throttle
+  outside; several fingers, a finger can slide), icons that show the action
+  (a small bike leaning under a short arrow, pedals), glow and vibration
+  when pressed, faded after 4s without a touch; the change of direction is
+  a tap anywhere else on the screen (just above the throttle too); restart
+  alone in the top right corner, the levels next to it, sound and fullscreen
+  under a gear under the time; a tap after a death (checkpoint, else
+  restart). No tilt (leaning by turning the phone: tried, too difficult). The list of
   levels opens in the container of the game (turned with it), pauses the
   level played, and a tap opens a level (`options.mobile` of
   `LevelPicker`). On a phone the bar of a level played only keeps "Race" and

@@ -152,10 +152,9 @@ On a touch screen, the game fills the screen in landscape (turned when the
 phone stays upright), after a first tap ("Tap to play", which goes
 fullscreen where the browser can). Touch zones: lean back (outside) and
 forward (inside) under the left thumb, brake (inside) and throttle (outside)
-under the right thumb; a tap in the middle of the screen changes the
+under the right thumb; a tap anywhere else on the screen changes the
 direction. Restart and the levels at the top right, a gear under the time for
-the sound, the tilt (lean the bike by turning the phone: the thumbs then
-brake and accelerate) and fullscreen. `?mobile=true` (or `false`) forces it.
+the sound and fullscreen. `?mobile=true` (or `false`) forces it.
 
 It can be installed on the home screen, and then opens like an app, on the
 whole screen, on the last level played: on Android, Chrome's menu "Add to home

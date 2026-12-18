@@ -2478,7 +2478,7 @@
   }).call(this);
 
   TouchControls = (function() {
-    var BIKE, DEAD_DELAY, FADE_DELAY, ICONS, KEYS, TILT_DEAD, TILT_FULL, TILT_KEY, TILT_SMOOTH, TILT_WAIT;
+    var BIKE, DEAD_DELAY, FADE_DELAY, ICONS, KEYS;
 
     // The touch controls of a level played on a phone or a tablet
     // (options.mobile, see mobile.js), like the mobile games of the kind
@@ -2492,15 +2492,12 @@
     //   short arrow, the pedals of the throttle (green when pressed) and of the
     //   brake (red); a glow and a short vibration when pressed, they fade after a
     //   while without a touch (the zones stay);
-    // - the change of direction: a tap in the middle of the screen, where no zone
-    //   is (the thumbs on their zones don't turn the bike), a "⇄" shows where;
+    // - the change of direction: a tap anywhere else on the screen (the zones
+    //   stay close around their icons: just above the throttle turns the bike),
+    //   a "⇄" shows where;
     // - buttons: restart alone in the top right corner, the list of levels next to
     //   it (with the name of the level), the rest under a gear under the time
-    //   (sound, tilt, fullscreen);
-    // - the tilt: turning the phone like a steering wheel leans the bike, with
-    //   the angle (an analog lean like the axis of a joystick in X-Moto:
-    //   Input#tilt, setPull with its value). Off at first, kept by the browser.
-    //   The left thumb brakes then, the right one accelerates (like Bike Race);
+    //   (sound, fullscreen);
     // - after a death, a tap goes back to the checkpoint or restarts the level
     //   (Backspace or Enter on a keyboard);
     // - a watched replay (ReplayPlayer has its controls): only the list of levels.
@@ -2509,24 +2506,19 @@
         this.pointer_down = this.pointer_down.bind(this);
         this.pointer_move = this.pointer_move.bind(this);
         this.pointer_up = this.pointer_up.bind(this);
-        // The gravity in the plane of the screen gives the angle of the phone, like
-        // a steering wheel: turned clockwise, the bike leans clockwise (forward when
-        // it goes right)
-        this.motion = this.motion.bind(this);
         this.show_fullscreen = this.show_fullscreen.bind(this);
         this.level = level;
         this.pointers = {}; // pointerId => zone under the finger
         this.pressed = {}; // key => pressed by a finger
-        this.tilt = false;
       }
 
-      // A level played on a phone (a watched replay has the player of ReplayPlayer)
+      
+        // A level played on a phone (a watched replay has the player of ReplayPlayer)
       active() {
         return !!this.level.options.mobile && !!this.level.options.playable;
       }
 
       init() {
-        var saved;
         this.container = $(this.level.options.container);
         this.container.find('.tc-layer').remove(); // (the controls of the previous level)
         if (!this.level.options.mobile) {
@@ -2537,22 +2529,12 @@
         if (!this.active()) {
           return;
         }
-        this.wake();
-        // (iOS asks the permission of the sensor again after a reload: on a tap,
-        // resume_tilt; the tilt shows off until then)
-        saved = TouchControls.tilt_enabled();
-        if (saved && TouchControls.needs_permission()) {
-          return this.show_tilt();
-        } else {
-          return this.set_tilt(saved, false);
-        }
+        return this.wake();
       }
 
       destroy() {
         var ref1;
-        clearTimeout(this.tilt_timer);
         clearTimeout(this.fade_timer);
-        window.removeEventListener('devicemotion', this.motion);
         document.removeEventListener('fullscreenchange', this.show_fullscreen);
         document.removeEventListener('webkitfullscreenchange', this.show_fullscreen);
         if ((ref1 = this.element) != null) {
@@ -2562,7 +2544,7 @@
       }
 
       build() {
-        var brake_too, fullscreen, levels, zone;
+        var fullscreen, levels, zone;
         zone = function(name, icon, label, extra = '') {
           return `<div class=\"tc-zone tc-${name}\" data-zone=\"${name}\" aria-label=\"${label}\"><span class=\"tc-pad\">${ICONS[icon]}${extra}</span></div>`;
         };
@@ -2572,10 +2554,8 @@
           this.element = $(`<div class=\"tc-layer tc-watching\"><div class=\"tc-top\">${levels}</div></div>`);
         } else {
           fullscreen = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-          // (with the tilt, the left thumb brakes: the pedal of the brake there)
-          brake_too = `<span class=\"tc-tilt-icon\">${ICONS.brake}</span>`;
           this.element = $(`<div class="tc-layer">
-  ${zone('lean-back', 'lean_back', 'Lean back', brake_too)}
+  ${zone('lean-back', 'lean_back', 'Lean back')}
   ${zone('lean-forward', 'lean_forward', 'Lean forward')}
   ${zone('brake', 'brake', 'Brake')}
   ${zone('throttle', 'throttle', 'Throttle')}
@@ -2588,7 +2568,6 @@
     <button class="tc-button tc-gear" type="button" title="Settings" aria-expanded="false">${ICONS.settings}</button>
     <span class="tc-menu">
       <button class="tc-button tc-sound" type="button"></button>
-      <button class="tc-button tc-tilt" type="button" title="Lean by tilting the phone">${ICONS.tilt}</button>
       ${fullscreen ? '<button class="tc-button tc-fullscreen" type="button" title="Fullscreen"></button>' : ''}
     </span>
   </div>
@@ -2648,9 +2627,6 @@
           Sounds.set_muted(!Sounds.muted);
           return this.show_sound();
         });
-        button('tilt', () => {
-          return this.toggle_tilt();
-        });
         button('fullscreen', () => {
           return this.level.toggle_fullscreen();
         });
@@ -2674,7 +2650,7 @@
       }
 
       key_of(zone) {
-        return KEYS[this.tilt ? 'tilt' : 'normal'][zone] || null;
+        return KEYS[zone] || null;
       }
 
       pointer_down(event) {
@@ -2803,7 +2779,7 @@
           return;
         }
         results1 = [];
-        for (zone in KEYS.normal) {
+        for (zone in KEYS) {
           results1.push(this.element.find(`.tc-zone[data-zone=${zone}]`).toggleClass('tc-on', !!pressed[this.key_of(zone)]));
         }
         return results1;
@@ -2833,162 +2809,6 @@
         return (ref2 = this.element) != null ? ref2.find('.tc-gear').attr('aria-expanded', String(open)) : void 0;
       }
 
-      // TILT
-      static tilt_enabled() {
-        try {
-          return localStorage.getItem(TILT_KEY) === 'true';
-        } catch (error1) {
-          return false;
-        }
-      }
-
-      static needs_permission() {
-        var ref1;
-        return typeof ((ref1 = window.DeviceMotionEvent) != null ? ref1.requestPermission : void 0) === 'function' && !TouchControls.permission_granted;
-      }
-
-      toggle_tilt() {
-        if (!this.tilt && TouchControls.needs_permission()) {
-          return DeviceMotionEvent.requestPermission().then((state) => {
-            if (state === 'granted') {
-              TouchControls.permission_granted = true;
-              return this.set_tilt(true);
-            } else {
-              return this.tilt_refused();
-            }
-          }).catch(() => {
-            return this.tilt_refused();
-          });
-        } else {
-          return this.set_tilt(!this.tilt);
-        }
-      }
-
-      // A tap ("Tap to play", mobile.js): the tilt saved on asks its permission
-      resume_tilt() {
-        if (this.active() && !this.tilt && TouchControls.tilt_enabled()) {
-          return this.toggle_tilt();
-        }
-      }
-
-      // (no permission, or no sensor: the button shakes)
-      tilt_refused() {
-        var button, ref1, ref2;
-        this.set_tilt(false);
-        button = (ref1 = this.element) != null ? ref1.find('.tc-tilt') : void 0;
-        if (button != null) {
-          button.attr('title', 'The tilt of the phone is not available').removeClass('tc-refused');
-        }
-        if (button != null) {
-          if ((ref2 = button[0]) != null) {
-            ref2.offsetWidth; // (the animation again)
-          }
-        }
-        return button != null ? button.addClass('tc-refused') : void 0;
-      }
-
-      set_tilt(on_, save = true) {
-        this.tilt = on_ && !!window.DeviceMotionEvent;
-        this.gravity = null;
-        this.sign_checked = false;
-        try {
-          if (save) {
-            localStorage.setItem(TILT_KEY, String(this.tilt));
-          }
-        } catch (error1) {}
-        window.removeEventListener('devicemotion', this.motion);
-        if (this.tilt) {
-          window.addEventListener('devicemotion', this.motion);
-        }
-        this.level.input.tilt = null;
-        this.show_tilt();
-        this.apply(); // (the zones change: the left thumb brakes with the tilt)
-        
-        // (no data from the sensor: not available)
-        clearTimeout(this.tilt_timer);
-        this.tilt_seen = false;
-        if (this.tilt) {
-          return this.tilt_timer = setTimeout((() => {
-            if (this.tilt && !this.tilt_seen) {
-              return this.tilt_refused();
-            }
-          }), TILT_WAIT);
-        }
-      }
-
-      show_tilt() {
-        var ref1, ref2;
-        if ((ref1 = this.element) != null) {
-          ref1.toggleClass('tc-tilting', this.tilt);
-        }
-        return (ref2 = this.element) != null ? ref2.find('.tc-tilt').toggleClass('tc-active', this.tilt).attr('aria-pressed', String(this.tilt)) : void 0;
-      }
-
-      motion(event) {
-        var a, amount, angle, degrees, gx, gy, ref1, sign, x, y;
-        a = event.accelerationIncludingGravity;
-        if (!a || (a.x == null) || (a.y == null)) {
-          return;
-        }
-        this.tilt_seen = true;
-        // the gravity in the axes of the device (x: right, y: up, when it is held
-        // upright): Android gives the opposite of the gravity, iOS the gravity
-        // (checked below with the first values)
-        if (this.inverted == null) {
-          this.inverted = TouchControls.ios();
-        }
-        sign = this.inverted ? 1 : -1;
-        gx = sign * a.x;
-        gy = sign * a.y;
-        // in the axes of the game: the rotation of the screen, and the one of the
-        // game when the page stays upright (mobile.js turns the game)
-        angle = (TouchControls.screen_angle() + (((ref1 = window.XMotoMobile) != null ? ref1.turned : void 0) ? 90 : 0)) * Math.PI / 180;
-        x = gx * Math.cos(angle) - gy * Math.sin(angle);
-        y = gx * Math.sin(angle) + gy * Math.cos(angle);
-        if (this.gravity == null) {
-          this.gravity = {
-            x: x,
-            y: y
-          };
-        }
-        this.gravity.x += (x - this.gravity.x) * TILT_SMOOTH;
-        this.gravity.y += (y - this.gravity.y) * TILT_SMOOTH;
-        // (the phone lies flat: no angle)
-        if (Math.hypot(this.gravity.x, this.gravity.y) < 3) {
-          this.level.input.tilt = 0;
-          return;
-        }
-        degrees = Math.atan2(this.gravity.x, -this.gravity.y) * 180 / Math.PI; // (> 0: turned clockwise)
-        if (!this.sign_checked) {
-          this.sign_checked = true;
-          if (Math.abs(degrees) > 120) {
-            this.inverted = !this.inverted;
-            this.gravity = null;
-            return;
-          }
-        }
-        amount = Math.min(1, Math.max(0, (Math.abs(degrees) - TILT_DEAD) / (TILT_FULL - TILT_DEAD)));
-        return this.level.input.tilt = -Math.sign(degrees) * amount; // (pull: 1 counterclockwise, -1 clockwise)
-      }
-
-      
-        // The rotation of the screen in degrees (90: the phone turned
-      // counterclockwise, the top on the left)
-      static screen_angle() {
-        var ref1, ref2;
-        if (window.orientation != null) {
-          return Number(window.orientation);
-        } else {
-          return (ref1 = (ref2 = screen.orientation) != null ? ref2.angle : void 0) != null ? ref1 : 0;
-        }
-      }
-
-      // (iOS gives the gravity with the opposite signs; recent browsers elsewhere
-      // also have DeviceMotionEvent.requestPermission: the device tells)
-      static ios() {
-        return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      }
-
       // BUTTONS
       show_sound() {
         var ref1;
@@ -3003,36 +2823,17 @@
 
     };
 
-    TILT_KEY = 'xmoto-js-original-tilt'; // (localStorage)
-
-    TILT_DEAD = 4; // degrees: no lean
-
-    TILT_FULL = 24; // degrees: full lean
-
-    TILT_SMOOTH = 0.35; // (low-pass filter of the gravity)
-
-    TILT_WAIT = 2000; // ms: no sensor data after that, the tilt isn't available
-
     DEAD_DELAY = 400; // ms after a death before a tap goes on (the fingers still on the screen)
 
     FADE_DELAY = 4000; // ms without a touch: the icons fade
 
     
-    // The keys of the zones (the tilt leans: the left thumb brakes, the right
-    // one accelerates)
+    // The keys of the zones
     KEYS = {
-      normal: {
-        'lean-back': 'left',
-        'lean-forward': 'right',
-        'brake': 'down',
-        'throttle': 'up'
-      },
-      tilt: {
-        'lean-back': 'down',
-        'lean-forward': 'down',
-        'brake': 'up',
-        'throttle': 'up'
-      }
+      'lean-back': 'left',
+      'lean-forward': 'right',
+      'brake': 'down',
+      'throttle': 'up'
     };
 
     // (a small bike, the arrow of its rotation above it: not the circle of restart)
@@ -3049,14 +2850,9 @@
       settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
       sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.3 6.3a8.2 8.2 0 0 1 0 11.4"/></svg>',
       muted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></svg>',
-      tilt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3.5" width="8" height="15" rx="1.8" transform="rotate(-28 12 11)"/><path d="M3.5 17.5a9 9 0 0 0 5 3.5"/><path d="M20.5 6.5a9 9 0 0 0-5-3.5"/></svg>',
       fullscreen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
       exit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
     };
-
-    // (iOS, recent browsers: the permission of the sensor is asked on a tap,
-    // once per page)
-    TouchControls.permission_granted = false;
 
     return TouchControls;
 
@@ -17268,7 +17064,7 @@
     // events of StatePlaying::handleInput: the last key pressed wins (ex. brake
     // while accelerating, then release the brake to accelerate again).
     update_controller(input) {
-      var controller, last, tilt;
+      var controller, last;
       controller = this.physics.controller;
       last = this.last_input || {};
       if (last.up && !input.up) {
@@ -17300,20 +17096,11 @@
       if (input.space) {
         controller.set_change_dir(true);
       }
-      // the tilt of the phone (TouchControls): an analog lean, like the axis of a
-      // joystick in X-Moto (setPull with its value); the keys win
-      tilt = input.left || input.right ? null : input.tilt;
-      if (tilt != null) {
-        controller.set_pull(tilt);
-      } else if ((last.tilt != null) && !input.left && !input.right) {
-        controller.set_pull(0);
-      }
       return this.last_input = {
         up: input.up,
         down: input.down,
         left: input.left,
-        right: input.right,
-        tilt: tilt
+        right: input.right
       };
     }
 

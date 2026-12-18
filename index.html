@@ -178,13 +178,12 @@
           open_levels: function() { if(picker) picker.open() } // (the button of the touch controls)
         }
         // (a phone: "Tap to play", fullscreen and landscape, the level or the
-        // replay from the start; the tilt asks its permission on this tap)
+        // replay from the start)
         if(mobile) XMotoMobile.show_start(document.getElementById('xmoto'), function() {
           var level = window.xmoto_level
           if(!level || !level.scene) return
           if(level.options.playable) level.need_to_restart = true
           else if(level.replay_player && level.replay_player.element) level.replay_player.seek(0)
-          if(level.touch_controls) level.touch_controls.resume_tilt()
         })
         var paused_by_list = null // (a phone: the level played waits while the list is open)
 

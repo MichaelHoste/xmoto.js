@@ -6,8 +6,7 @@
 // - the game takes the size of the screen. When the page stays upright
 //   (portrait: a phone that doesn't turn, or locked), the game is turned a
 //   quarter (class "mobile-turned"): turning the phone shows it the right
-//   way, the touch controls follow (elementFromPoint), and so does the tilt
-//   (XMotoMobile.turned);
+//   way, the touch controls follow (elementFromPoint);
 // - the browsers only go fullscreen (and lock the landscape, Android) after a
 //   tap: "Tap to play" over the game, the level starts again from there;
 // - installed on the home screen (manifest.json, the apple-* tags of

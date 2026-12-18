@@ -1593,11 +1593,11 @@ html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
   opacity: 0.85;
 }
 
-/* The touch controls (src/touch_controls.coffee): invisible zones at the
-   bottom (left thumb: lean back outside, lean forward inside; right thumb:
-   brake inside, throttle outside), their icons near the bottom; the middle
-   of the screen for the double tap (change of direction); restart and the
-   levels at the top right, the settings under the time */
+/* The touch controls (src/touch_controls.coffee): invisible zones close
+   around their icons at the bottom (left thumb: lean back outside, lean
+   forward inside; right thumb: brake inside, throttle outside); a tap
+   anywhere else turns the bike; restart and the levels at the top right,
+   the settings under the time */
 .tc-layer {
   /* the size of the controls follows the height of the game (the short side
      of a phone: the same look on every phone), within limits (a tablet: not
@@ -1616,8 +1616,9 @@ html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
 
 .tc-zone {
   position: absolute;
-  top: 45%;
+  z-index: 1; /* (above the rest of the screen: the change of direction) */
   bottom: 0;
+  height: calc(var(--tc-pad) * 1.8); /* (close around the icon: above it, a tap turns the bike) */
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1631,11 +1632,12 @@ html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
 .tc-brake        { right: var(--tc-zone); }
 .tc-throttle     { right: 0; }
 
+/* the rest of the screen: a tap turns the bike */
 .tc-middle {
-  left: calc(var(--tc-zone) * 2);
-  right: calc(var(--tc-zone) * 2);
-  top: 18%;
+  z-index: 0;
+  inset: 0;
   width: auto;
+  height: auto;
 }
 
 /* (a watched replay: only the button of the levels, the rest goes to the
@@ -1684,7 +1686,7 @@ html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
   box-shadow: 0 0 0 6px rgba(80, 230, 120, 0.4);
 }
 
-.tc-brake.tc-on .tc-pad, .tc-tilting .tc-lean-back.tc-on .tc-pad {
+.tc-brake.tc-on .tc-pad {
   color: #ff8a8a;
   box-shadow: 0 0 0 6px rgba(255, 90, 90, 0.4);
 }
@@ -1694,25 +1696,7 @@ html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
   opacity: 0.22;
 }
 
-/* the tilt leans: the left thumb brakes (a pedal), the right one accelerates */
-.tc-tilt-icon {
-  display: none;
-}
-
-.tc-tilting .tc-lean-back .tc-pad > svg, .tc-tilting .tc-lean-forward .tc-pad,
-.tc-tilting .tc-brake .tc-pad {
-  display: none;
-}
-
-.tc-tilting .tc-tilt-icon {
-  display: flex;
-}
-
-.tc-tilting .tc-lean-back, .tc-tilting .tc-throttle {
-  width: calc(var(--tc-zone) * 2);
-}
-
-/* the double tap in the middle: "⇄" where it was */
+/* the tap that turns the bike: "⇄" where it was */
 .tc-flash {
   position: absolute;
   width: 56px;
@@ -1812,16 +1796,6 @@ html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
 
 .tc-button.tc-active {
   background: #1ea7f0;
-}
-
-.tc-button.tc-refused {
-  animation: tc-refused 0.4s ease-in-out;
-}
-
-@keyframes tc-refused {
-  0%, 100% { transform: none; }
-  25%      { transform: translateX(-4px); }
-  75%      { transform: translateX(4px); }
 }
 
 .tc-level-name {
