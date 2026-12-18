@@ -88,6 +88,9 @@ class Entities
             entity.center.y    = theme_center_y
 
           entity.aabb = @compute_aabb(entity)
+
+          # (a checkpoint: its sprite once activated, see update_checkpoint)
+          entity.up_sprite = @assets.theme.sprite_params('Checkpoint_1') if entity.typeid == 'Checkpoint'
         else
           console.error("XMoto error: texture file \"#{texture_name}\" was not found in the theme and is ignored.")
 
@@ -116,6 +119,9 @@ class Entities
         else
           for i in [0..entity.frames_count-1]
             @assets.anims.push(@frame_name(entity, i))
+        if entity.up_sprite
+          for i in [0...entity.up_sprite.frames_count]
+            @assets.anims.push(@frame_name(entity.up_sprite, i))
 
   init: ->
     @init_physics()
@@ -177,6 +183,10 @@ class Entities
         textures.push(PIXI.Texture.from(@assets.get_url(@frame_name(entity, i))))
 
       sprite = new PIXI.AnimatedSprite({ textures: textures, autoUpdate: false }) # frames from level.time (see update_animation)
+    else if entity.up_sprite # (a checkpoint: its frames change once activated, see update_checkpoint)
+      entity.down_textures = [PIXI.Texture.from(@assets.get_url(entity.file))]
+      entity.up_textures   = (PIXI.Texture.from(@assets.get_url(@frame_name(entity.up_sprite, i))) for i in [0...entity.up_sprite.frames_count])
+      sprite = new PIXI.AnimatedSprite({ textures: entity.down_textures, autoUpdate: false })
     else if entity.file
       sprite = PIXI.Sprite.from(@assets.get_url(entity.file))
 
@@ -259,6 +269,7 @@ class Entities
 
           entity.graphics.visible = @visible(entity)
           @update_animation(entity) if entity.graphics.visible && entity.frames_count
+          @update_checkpoint(entity) if entity.graphics.visible && entity.up_sprite
 
     if Constants.debug_culling
       @draw_debug_culling()
@@ -267,6 +278,17 @@ class Entities
     frame = @level.animations.frame(entity.theme_sprite)
 
     entity.graphics.currentFrame = frame if frame != entity.graphics.currentFrame
+
+  # Checkpoint_0, then Checkpoint_1 (animated) once it's the checkpoint of the
+  # player (Renderer::_GetSpriteDetails). One sprite whose frames change: the
+  # 2 sprites have the same size and center in the theme
+  update_checkpoint: (entity) ->
+    up       = @level.scene.checkpoint?.entity == entity
+    textures = if up then entity.up_textures else entity.down_textures
+    entity.graphics.textures = textures if entity.graphics.textures != textures
+    if up
+      frame = @level.animations.frame(entity.up_sprite)
+      entity.graphics.currentFrame = frame if frame != entity.graphics.currentFrame
 
   draw_debug_culling: ->
     @culling_debug.clear()
@@ -291,6 +313,8 @@ class Entities
       name = 'Flower'
     else if entity.typeid in ['Strawberry', 'Wrecker'] # hard-coded entities
       name = entity.typeid
+    else if entity.typeid == 'Checkpoint' # hard-coded entity, not activated (its other sprite: Checkpoint_1)
+      return 'Checkpoint_0' # (no theme_replacements: X-Moto only reads them for the others, Level.cpp)
 
     # theme_replacements in XML
     if @level.replacements.sprites[name]

@@ -51,6 +51,10 @@ or deploy.
   with the C version. `src/level_elements/particle_sources.coffee`: smoke,
   fire, sparkles, stars and debris.
 - Ghosts don't run the script: they follow the positions of their replay.
+- A checkpoint is drawn with `Checkpoint_0`, then `Checkpoint_1` (animated)
+  once it's the checkpoint of the player (`Renderer::_GetSpriteDetails`;
+  `Entities#update_checkpoint`, `GameScene#checkpoint`); no theme
+  replacement for them.
 - `node test/check_levels.js --scripted --steps=3000` runs every scripted level
   for 30s and lists the script errors (`test/script_errors.txt`).
 - The bike calls the script hooks of X-Moto (`Moto#script_hooks`, for the

@@ -5522,6 +5522,10 @@
               entity.center.y = theme_center_y;
             }
             entity.aabb = this.compute_aabb(entity);
+            if (entity.typeid === 'Checkpoint') {
+              // (a checkpoint: its sprite once activated, see update_checkpoint)
+              entity.up_sprite = this.assets.theme.sprite_params('Checkpoint_1');
+            }
           } else {
             console.error(`XMoto error: texture file \"${texture_name}\" was not found in the theme and is ignored.`);
           }
@@ -5553,23 +5557,30 @@
     }
 
     load_assets() {
-      var entity, i, len1, q, ref1, results1;
+      var entity, i, j1, len1, q, ref1, ref2, results1;
       ref1 = this.list;
       results1 = [];
       for (q = 0, len1 = ref1.length; q < len1; q++) {
         entity = ref1[q];
         if (entity.display) {
           if (entity.frames_count === 0) {
-            results1.push(this.assets.anims.push(entity.file));
+            this.assets.anims.push(entity.file);
           } else {
+            for (i = j1 = 0, ref2 = entity.frames_count - 1; (0 <= ref2 ? j1 <= ref2 : j1 >= ref2); i = 0 <= ref2 ? ++j1 : --j1) {
+              this.assets.anims.push(this.frame_name(entity, i));
+            }
+          }
+          if (entity.up_sprite) {
             results1.push((function() {
-              var j1, ref2, results2;
+              var l1, ref3, results2;
               results2 = [];
-              for (i = j1 = 0, ref2 = entity.frames_count - 1; (0 <= ref2 ? j1 <= ref2 : j1 >= ref2); i = 0 <= ref2 ? ++j1 : --j1) {
-                results2.push(this.assets.anims.push(this.frame_name(entity, i)));
+              for (i = l1 = 0, ref3 = entity.up_sprite.frames_count; (0 <= ref3 ? l1 < ref3 : l1 > ref3); i = 0 <= ref3 ? ++l1 : --l1) {
+                results2.push(this.assets.anims.push(this.frame_name(entity.up_sprite, i)));
               }
               return results2;
             }).call(this));
+          } else {
+            results1.push(void 0);
           }
         } else {
           results1.push(void 0);
@@ -5661,6 +5672,20 @@
         sprite = new PIXI.AnimatedSprite({
           textures: textures,
           autoUpdate: false // frames from level.time (see update_animation)
+        });
+      } else if (entity.up_sprite) { // (a checkpoint: its frames change once activated, see update_checkpoint)
+        entity.down_textures = [PIXI.Texture.from(this.assets.get_url(entity.file))];
+        entity.up_textures = (function() {
+          var j1, ref2, results1;
+          results1 = [];
+          for (i = j1 = 0, ref2 = entity.up_sprite.frames_count; (0 <= ref2 ? j1 < ref2 : j1 > ref2); i = 0 <= ref2 ? ++j1 : --j1) {
+            results1.push(PIXI.Texture.from(this.assets.get_url(this.frame_name(entity.up_sprite, i))));
+          }
+          return results1;
+        }).call(this);
+        sprite = new PIXI.AnimatedSprite({
+          textures: entity.down_textures,
+          autoUpdate: false
         });
       } else if (entity.file) {
         sprite = PIXI.Sprite.from(this.assets.get_url(entity.file));
@@ -5790,6 +5815,9 @@
             if (entity.graphics.visible && entity.frames_count) {
               this.update_animation(entity);
             }
+            if (entity.graphics.visible && entity.up_sprite) {
+              this.update_checkpoint(entity);
+            }
           }
         }
       }
@@ -5803,6 +5831,24 @@
       frame = this.level.animations.frame(entity.theme_sprite);
       if (frame !== entity.graphics.currentFrame) {
         return entity.graphics.currentFrame = frame;
+      }
+    }
+
+    // Checkpoint_0, then Checkpoint_1 (animated) once it's the checkpoint of the
+    // player (Renderer::_GetSpriteDetails). One sprite whose frames change: the
+    // 2 sprites have the same size and center in the theme
+    update_checkpoint(entity) {
+      var frame, ref1, textures, up;
+      up = ((ref1 = this.level.scene.checkpoint) != null ? ref1.entity : void 0) === entity;
+      textures = up ? entity.up_textures : entity.down_textures;
+      if (entity.graphics.textures !== textures) {
+        entity.graphics.textures = textures;
+      }
+      if (up) {
+        frame = this.level.animations.frame(entity.up_sprite);
+        if (frame !== entity.graphics.currentFrame) {
+          return entity.graphics.currentFrame = frame;
+        }
       }
     }
 
@@ -5832,7 +5878,10 @@
         name = 'Flower';
       } else if ((ref1 = entity.typeid) === 'Strawberry' || ref1 === 'Wrecker') { // hard-coded entities
         name = entity.typeid;
+      } else if (entity.typeid === 'Checkpoint') { // hard-coded entity, not activated (its other sprite: Checkpoint_1)
+        return 'Checkpoint_0'; // (no theme_replacements: X-Moto only reads them for the others, Level.cpp)
       }
+      
       // theme_replacements in XML
       if (this.level.replacements.sprites[name]) {
         name = this.level.replacements.sprites[name];
