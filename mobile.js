@@ -11,13 +11,17 @@
 // - the browsers only go fullscreen (and lock the landscape, Android) after a
 //   tap: "Tap to play" over the game, the level starts again from there;
 // - installed on the home screen (manifest.json, the apple-* tags of
-//   index.html: class "mobile-app"), the game already fills the screen: no
-//   fullscreen to ask, only the landscape.
+//   index.html): opened fullscreen (class "mobile-app"), no fullscreen to ask,
+//   only the landscape; opened "standalone" (a shortcut: the status bar
+//   stays), the tap asks the fullscreen too;
+// - the game is drawn under the cutout of the camera too (viewport-fit=cover:
+//   no black band; nothing is moved out of it for now).
 (function() {
   var XMotoMobile = window.XMotoMobile = {
     enabled:   false,
     turned:    false, // the page is upright: the game is turned
     installed: false, // opened from the home screen
+    app_fullscreen: false, // (installed, and opened fullscreen)
 
     // Called in the <head>: the layout is ready before the page shows
     setup: function() {
@@ -27,13 +31,13 @@
       if (!this.enabled) return;
 
       var display = function(mode) { return window.matchMedia && matchMedia('(display-mode: ' + mode + ')').matches; };
-      this.installed = display('fullscreen') || display('standalone') || navigator.standalone === true;
+      this.app_fullscreen = display('fullscreen');
+      this.installed      = this.app_fullscreen || display('standalone') || navigator.standalone === true;
       document.documentElement.classList.add('mobile');
-      document.documentElement.classList.toggle('mobile-app', this.installed);
+      document.documentElement.classList.toggle('mobile-app', this.app_fullscreen);
       var viewport = document.querySelector('meta[name=viewport]') || document.head.appendChild(document.createElement('meta'));
       viewport.name    = 'viewport';
-      // (no viewport-fit=cover: the notch doesn't hide the time or the controls)
-      viewport.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
+      viewport.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
       document.addEventListener('gesturestart', function(event) { event.preventDefault(); }); // (iOS: no pinch zoom)
 
       var self = this, layout = function() { self.layout(); };
@@ -97,7 +101,7 @@
       var lock = function() {
         if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function() {});
       };
-      if (this.installed || !request || document.fullscreenElement || document.webkitFullscreenElement) return lock();
+      if (this.app_fullscreen || !request || document.fullscreenElement || document.webkitFullscreenElement) return lock();
       try {
         var result = request.call(root, { navigationUI: 'hide' });
         if (result && result.then) result.then(lock, function() {}); else lock();

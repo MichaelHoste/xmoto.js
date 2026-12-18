@@ -160,8 +160,11 @@ or deploy.
   (`manifest.json`: fullscreen, landscape, `icons/`; the `apple-*` tags of
   index.html for iOS; no service worker, the install from the menu of Chrome
   doesn't need one): opened with `?app=true` (the last level played,
-  localStorage `xmoto-js-original-last-level`), class `mobile-app` (no
-  fullscreen buttons).
+  localStorage `xmoto-js-original-last-level`). Opened fullscreen: class
+  `mobile-app` (no fullscreen buttons); opened "standalone" (the status bar
+  stays), the first tap asks the fullscreen. The game is drawn under the
+  cutout of the camera too (`viewport-fit=cover`); nothing is moved out of
+  it for now.
 - The runs of the player are recorded as X-Moto replays
   (`src/moto/replay_recorder.coffee`, `Replay::storeState`, `storeBlocks`,
   `saveReplay_1`/`_3`, `Scene::getSerializedBikeState`,
