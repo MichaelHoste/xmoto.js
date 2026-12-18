@@ -167,6 +167,7 @@ class Level
 
     @time_panel.init()
     @replay_player.init()
+    @enter_fullscreen() if document.fullscreenElement # (a level loaded in fullscreen: × or ▶ of the bar)
 
     @hide_loading()
     @show_level_name()
@@ -176,6 +177,7 @@ class Level
     @input .destroy()
     @sounds.destroy()
     @replay_player.destroy()
+    Constants.default_scale = @original_scale if @fullscreen # (the next level starts from the scale of the page)
 
   # Lines touched by the wheels (Scene::_GenerateLevel and Block::loadToPlay of X-Moto)
   build_collision_system: ->
@@ -364,45 +366,53 @@ class Level
     $(@options.container).off('dblclick') # unbind if level changed to avoid binding several times
                          .on('dblclick', => @toggle_fullscreen())
 
+  # In fullscreen, the game fills the screen; the window is resized (the
+  # zoom of the browser changes the size of the screen in pixels of the page):
+  # the game follows
   bind_fullscreen_change: ->
     $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange') # unbind if level changed to avoid binding several times
                .on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', =>
-      debug_canvas = $('#xmoto-debug')[0]
-
-      if document.fullscreenElement
-        @original_width   = @options.width
-        @original_height  = @options.height
-        @original_scale_x = Constants.default_scale.x
-        @original_scale_y = Constants.default_scale.y
-
-        @renderer.resize(screen.width, screen.height)
-
-        @options.width  = screen.width
-        @options.height = screen.height
-
-        if debug_canvas
-          debug_canvas.width   = screen.width
-          debug_canvas.height  = screen.height
-          @debug_ctx.lineWidth = 0.03 # must be redefined
-
-        ratio       = Math.min(screen.width / @original_width, screen.height / @original_height)
-        new_scale_x = @original_scale_x * ratio
-        new_scale_y = @original_scale_y * ratio
-
-        Constants.default_scale = { x: new_scale_x, y: new_scale_y }
-        @camera.scale.x = new_scale_x
-        @camera.scale.y = new_scale_y
-      else
-        @renderer.resize(@original_width, @original_height)
-        @options.width  = @original_width
-        @options.height = @original_height
-
-        if debug_canvas
-          debug_canvas.width   = @original_width
-          debug_canvas.height  = @original_height
-          @debug_ctx.lineWidth = 0.03 # must be redefined
-
-        Constants.default_scale = { x: @original_scale_x, y: @original_scale_y }
-        @camera.scale.x = @original_scale_x
-        @camera.scale.y = @original_scale_y
+      if document.fullscreenElement then @enter_fullscreen() else @exit_fullscreen()
     )
+    $(window).off('resize.xmoto').on('resize.xmoto', => @fit_fullscreen() if @fullscreen)
+
+  enter_fullscreen: ->
+    if !@fullscreen
+      @fullscreen      = true
+      @original_width  = @options.width
+      @original_height = @options.height
+      @original_scale  = Constants.default_scale
+    @fit_fullscreen()
+
+  # The size of the window (in pixels of the page), the scale of the camera
+  # in proportion (the same part of the level is seen)
+  fit_fullscreen: ->
+    width  = window.innerWidth
+    height = window.innerHeight
+    return if !width || !height
+    @resize(width, height)
+
+    ratio = Math.min(width / @original_width, height / @original_height)
+    Constants.default_scale = { x: @original_scale.x * ratio, y: @original_scale.y * ratio }
+    @camera.scale.x = Constants.default_scale.x
+    @camera.scale.y = Constants.default_scale.y
+
+  exit_fullscreen: ->
+    return if !@fullscreen
+    @fullscreen = false
+    @resize(@original_width, @original_height)
+    Constants.default_scale = @original_scale
+    @camera.scale.x = @original_scale.x
+    @camera.scale.y = @original_scale.y
+
+  resize: (width, height) ->
+    return if width == @options.width && height == @options.height
+    @renderer.resize(width, height)
+    @options.width  = width
+    @options.height = height
+
+    debug_canvas = $('#xmoto-debug')[0]
+    if debug_canvas
+      debug_canvas.width   = width
+      debug_canvas.height  = height
+      @debug_ctx.lineWidth = 0.03 # must be redefined

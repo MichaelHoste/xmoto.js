@@ -978,6 +978,9 @@
       this.scene.init(); // script: OnLoad()
       this.time_panel.init();
       this.replay_player.init();
+      if (document.fullscreenElement) { // (a level loaded in fullscreen: × or ▶ of the bar)
+        this.enter_fullscreen();
+      }
       this.hide_loading();
       return this.show_level_name();
     }
@@ -986,10 +989,14 @@
     destroy() {
       this.input.destroy();
       this.sounds.destroy();
-      return this.replay_player.destroy();
+      this.replay_player.destroy();
+      if (this.fullscreen) { // (the next level starts from the scale of the page)
+        return Constants.default_scale = this.original_scale;
+      }
     }
 
-    // Lines touched by the wheels (Scene::_GenerateLevel and Block::loadToPlay of X-Moto)
+    
+      // Lines touched by the wheels (Scene::_GenerateLevel and Block::loadToPlay of X-Moto)
     build_collision_system() {
       var F, block, block_grip, blocks, collision, grip, i, j1, l1, len1, len2, len3, len4, len5, len6, limits, line, lines, max_x, max_y, min_x, min_y, n1, next, o1, q, ref1, ref2, ref3, ref4, u1, v, vertex, vertices;
       F = Math.fround;
@@ -1252,54 +1259,84 @@
       });
     }
 
+    // In fullscreen, the game fills the screen; the window is resized (the
+    // zoom of the browser changes the size of the screen in pixels of the page):
+    // the game follows
     bind_fullscreen_change() {
-      return $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange').on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', () => { // unbind if level changed to avoid binding several times
-        var debug_canvas, new_scale_x, new_scale_y, ratio;
-        debug_canvas = $('#xmoto-debug')[0];
+      $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange').on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', () => { // unbind if level changed to avoid binding several times
         if (document.fullscreenElement) {
-          this.original_width = this.options.width;
-          this.original_height = this.options.height;
-          this.original_scale_x = Constants.default_scale.x;
-          this.original_scale_y = Constants.default_scale.y;
-          this.renderer.resize(screen.width, screen.height);
-          this.options.width = screen.width;
-          this.options.height = screen.height;
-          if (debug_canvas) {
-            debug_canvas.width = screen.width;
-            debug_canvas.height = screen.height;
-            this.debug_ctx.lineWidth = 0.03; // must be redefined
-          }
-          ratio = Math.min(screen.width / this.original_width, screen.height / this.original_height);
-          new_scale_x = this.original_scale_x * ratio;
-          new_scale_y = this.original_scale_y * ratio;
-          Constants.default_scale = {
-            x: new_scale_x,
-            y: new_scale_y
-          };
-          this.camera.scale.x = new_scale_x;
-          return this.camera.scale.y = new_scale_y;
+          return this.enter_fullscreen();
         } else {
-          this.renderer.resize(this.original_width, this.original_height);
-          this.options.width = this.original_width;
-          this.options.height = this.original_height;
-          if (debug_canvas) {
-            debug_canvas.width = this.original_width;
-            debug_canvas.height = this.original_height;
-            this.debug_ctx.lineWidth = 0.03; // must be redefined
-          }
-          Constants.default_scale = {
-            x: this.original_scale_x,
-            y: this.original_scale_y
-          };
-          this.camera.scale.x = this.original_scale_x;
-          return this.camera.scale.y = this.original_scale_y;
+          return this.exit_fullscreen();
+        }
+      });
+      return $(window).off('resize.xmoto').on('resize.xmoto', () => {
+        if (this.fullscreen) {
+          return this.fit_fullscreen();
         }
       });
     }
 
+    enter_fullscreen() {
+      if (!this.fullscreen) {
+        this.fullscreen = true;
+        this.original_width = this.options.width;
+        this.original_height = this.options.height;
+        this.original_scale = Constants.default_scale;
+      }
+      return this.fit_fullscreen();
+    }
+
+    // The size of the window (in pixels of the page), the scale of the camera
+    // in proportion (the same part of the level is seen)
+    fit_fullscreen() {
+      var height, ratio, width;
+      width = window.innerWidth;
+      height = window.innerHeight;
+      if (!width || !height) {
+        return;
+      }
+      this.resize(width, height);
+      ratio = Math.min(width / this.original_width, height / this.original_height);
+      Constants.default_scale = {
+        x: this.original_scale.x * ratio,
+        y: this.original_scale.y * ratio
+      };
+      this.camera.scale.x = Constants.default_scale.x;
+      return this.camera.scale.y = Constants.default_scale.y;
+    }
+
+    exit_fullscreen() {
+      if (!this.fullscreen) {
+        return;
+      }
+      this.fullscreen = false;
+      this.resize(this.original_width, this.original_height);
+      Constants.default_scale = this.original_scale;
+      this.camera.scale.x = this.original_scale.x;
+      return this.camera.scale.y = this.original_scale.y;
+    }
+
+    resize(width, height) {
+      var debug_canvas;
+      if (width === this.options.width && height === this.options.height) {
+        return;
+      }
+      this.renderer.resize(width, height);
+      this.options.width = width;
+      this.options.height = height;
+      debug_canvas = $('#xmoto-debug')[0];
+      if (debug_canvas) {
+        debug_canvas.width = width;
+        debug_canvas.height = height;
+        return this.debug_ctx.lineWidth = 0.03; // must be redefined
+      }
+    }
+
   };
 
-  // Events of the game that go beyond the bike: sounds, end of the level
+  
+    // Events of the game that go beyond the bike: sounds, end of the level
   Listeners = class Listeners {
     constructor(level) {
       this.level = level;
@@ -1339,6 +1376,13 @@
     var bind_render_to_dom, bind_stats_fps, bind_stats_ms, initialize, load_options, main_loop;
     initialize = async function() {
       var ref1, renderer;
+      // the previous level stops (its music, sounds, keys), and gives back the
+      // scale of the page if it was in fullscreen (load_options reads it)
+      window.cancelAnimationFrame(window.game_loop);
+      if ((ref1 = window.xmoto_level) != null) {
+        ref1.destroy();
+      }
+      window.xmoto_level = null;
       options = load_options(options);
       renderer = (await PIXI.autoDetectRenderer({
         preference: 'webgl', // or 'webgpu' or 'canvas'
@@ -1352,11 +1396,6 @@
       }));
       //preserveDrawingBuffer: true  # Need to be true when capturing with "toDataUrl" (may have low performance impact)
       //transparent: true            # May be useful later (moto on website)
-      window.cancelAnimationFrame(window.game_loop);
-      if ((ref1 = window.xmoto_level) != null) {
-        ref1.destroy(); // the previous level (its music, sounds, keys)
-      }
-      window.xmoto_level = null;
       bind_render_to_dom(renderer, options);
       return main_loop(level_filename, renderer, options);
     };
@@ -1931,7 +1970,7 @@
           this.build_game();
         }
         this.container.append(this.element);
-        this.element.find('.rp-fullscreen').html(ICONS.fullscreen);
+        this.element.find('.rp-fullscreen').html(document.fullscreenElement ? ICONS.exit : ICONS.fullscreen);
         return this.show_sound();
       }
 

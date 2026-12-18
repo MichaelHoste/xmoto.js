@@ -69,7 +69,7 @@ class ReplayPlayer
   build: ->
     if @watching then @build_replay() else @build_game()
     @container.append(@element)
-    @element.find('.rp-fullscreen').html(ICONS.fullscreen)
+    @element.find('.rp-fullscreen').html(if document.fullscreenElement then ICONS.exit else ICONS.fullscreen)
     @show_sound()
 
   # A level played: restart, the sound and the fullscreen

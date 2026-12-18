@@ -1,5 +1,11 @@
 $.xmoto = (level_filename, options = {}) ->
   initialize = ->
+    # the previous level stops (its music, sounds, keys), and gives back the
+    # scale of the page if it was in fullscreen (load_options reads it)
+    window.cancelAnimationFrame(window.game_loop)
+    window.xmoto_level?.destroy()
+    window.xmoto_level = null
+
     options = load_options(options)
 
     renderer = await PIXI.autoDetectRenderer({
@@ -14,10 +20,6 @@ $.xmoto = (level_filename, options = {}) ->
       #preserveDrawingBuffer: true  # Need to be true when capturing with "toDataUrl" (may have low performance impact)
       #transparent: true            # May be useful later (moto on website)
     })
-
-    window.cancelAnimationFrame(window.game_loop)
-    window.xmoto_level?.destroy() # the previous level (its music, sounds, keys)
-    window.xmoto_level = null
 
     bind_render_to_dom(renderer, options)
     main_loop(level_filename, renderer, options)
