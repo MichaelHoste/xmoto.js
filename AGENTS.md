@@ -100,7 +100,8 @@ or deploy.
   each level. Double-click, Enter or Open (the see-through footer) plays the
   level; the play button before a time watches that run (Shift+Enter: the
   world record). Favorite levels (`LevelFavorites`, localStorage
-  `xmoto-js-original-favorites`): a heart on each row, in the filter (only
+  `xmoto-js-original-favorites`; a browser that never had any starts with
+  level 943, removed it stays removed): a heart on each row, in the filter (only
   the favorites) and next to the level button under the game. index.html
   keeps the level in the URL (`?level=N&record=watch`); without `?level=`, the
   page opens the last level played (localStorage

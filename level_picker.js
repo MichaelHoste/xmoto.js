@@ -177,14 +177,21 @@
   }
 
   // The favorite levels, kept by the browser (apart from the other versions
-  // of the site). A change sends "xmoto-favorites" ({ file, favorite }) on window
+  // of the site). A change sends "xmoto-favorites" ({ file, favorite }) on window.
+  // A browser that never had favorites starts with one (the first level of a
+  // first visit, index.html), to show the feature: removed, it stays removed
   var FAVORITES_KEY = 'xmoto-js-original-favorites';
+  var FIRST_FAVORITES = ['l943.lvl'];
   var LevelFavorites = {
     files: null,
     load: function() {
       if (!this.files) {
         var list = [];
-        try { list = JSON.parse(localStorage.getItem(FAVORITES_KEY)) || []; } catch (e) { list = []; }
+        try {
+          var saved = localStorage.getItem(FAVORITES_KEY);
+          if (saved === null) localStorage.setItem(FAVORITES_KEY, saved = JSON.stringify(FIRST_FAVORITES));
+          list = JSON.parse(saved) || [];
+        } catch (e) { list = []; }
         this.files = {};
         list.forEach(function(file) { this.files[file] = true; }, this);
       }
