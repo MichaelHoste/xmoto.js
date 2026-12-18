@@ -52,7 +52,7 @@ class Ghosts
     for option_replay in @options.replays
       if !@options.playable && option_replay.follow
         @player = new OfficialGhost(@level, option_replay.official, false, { teleports: true })
-        @player.label = option_replay.label # (in the bar: "Replay (WR)")
+        @player.label = option_replay.label # (in the bar: "Replay WR")
       else
         ghost = new OfficialGhost(@level, option_replay.official)
         ghost.label = option_replay.label

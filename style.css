@@ -1137,7 +1137,7 @@ html.lp-no-scroll {
   margin: 0 -9px; /* (the icons at the ends of the timeline, not their buttons) */
 }
 
-/* "Replay (WR)" and the × that leaves the replay, in the middle of the bar:
+/* "Replay WR" and the × that leaves the replay, in the middle of the bar:
    a translucent pill, the text breathes slowly */
 .rp-center {
   position: absolute;
@@ -1161,6 +1161,12 @@ html.lp-no-scroll {
   white-space: nowrap;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   animation: rp-mode 3.2s ease-in-out infinite;
+}
+
+.rp-mode-label {
+  margin-left: 5px;
+  font-weight: 400;
+  opacity: 0.85;
 }
 
 @keyframes rp-mode {

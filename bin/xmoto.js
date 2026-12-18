@@ -1856,7 +1856,7 @@
     // pauses it (a big icon fades in the middle), the timeline (a click or a drag
     // moves in time), play/pause, the time, the speed (×0.5 to ×3), the sound and
     // the fullscreen. Space plays or pauses, ← and → move by 5 seconds. In the
-    // middle of the bar, "Replay (WR)" (the label of the replay, or its player)
+    // middle of the bar, "Replay WR" (the label of the replay, or its player)
     // blinks slowly, with a × that leaves the replay: the level is played
     // (options.exit_replay).
 
@@ -1931,7 +1931,7 @@
       }
 
       build_replay() {
-        var exit, ghost, label, speed, speeds;
+        var exit, ghost, label, mode, speed, speeds;
         speeds = ((function() {
           var q, results1;
           results1 = [];
@@ -1976,7 +1976,10 @@
         this.show_speed();
         ghost = this.level.ghosts.player;
         label = ghost.label || ghost.replay.player;
-        this.element.find('.rp-mode').text(label ? `Replay (${label})` : 'Replay');
+        mode = this.element.find('.rp-mode').text('Replay');
+        if (label) { // (bold "Replay", then "WR")
+          mode.append($('<span class="rp-mode-label"></span>').text(label));
+        }
         exit = this.element.find('.rp-exit');
         if (this.level.options.exit_replay) {
           return exit.html(ICONS.close);
@@ -16063,7 +16066,7 @@
             this.player = new OfficialGhost(this.level, option_replay.official, false, {
               teleports: true
             });
-            results1.push(this.player.label = option_replay.label); // (in the bar: "Replay (WR)")
+            results1.push(this.player.label = option_replay.label); // (in the bar: "Replay WR")
           } else {
             ghost = new OfficialGhost(this.level, option_replay.official);
             ghost.label = option_replay.label;

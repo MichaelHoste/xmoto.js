@@ -7,7 +7,7 @@
 # pauses it (a big icon fades in the middle), the timeline (a click or a drag
 # moves in time), play/pause, the time, the speed (×0.5 to ×3), the sound and
 # the fullscreen. Space plays or pauses, ← and → move by 5 seconds. In the
-# middle of the bar, "Replay (WR)" (the label of the replay, or its player)
+# middle of the bar, "Replay WR" (the label of the replay, or its player)
 # blinks slowly, with a × that leaves the replay: the level is played
 # (options.exit_replay).
 #
@@ -124,7 +124,8 @@ class ReplayPlayer
 
     ghost = @level.ghosts.player
     label = ghost.label || ghost.replay.player
-    @element.find('.rp-mode').text(if label then "Replay (#{label})" else 'Replay')
+    mode  = @element.find('.rp-mode').text('Replay')
+    mode.append($('<span class="rp-mode-label"></span>').text(label)) if label # (bold "Replay", then "WR")
     exit = @element.find('.rp-exit')
     if @level.options.exit_replay then exit.html(ICONS.close) else exit.remove()
 
