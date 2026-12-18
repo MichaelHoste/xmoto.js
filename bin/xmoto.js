@@ -1867,8 +1867,8 @@
     // mouse), the same for a level played and a watched replay.
 
     // Played: restart (like Enter), the sound and the fullscreen. In the middle,
-    // "Play" and a chip for the ghost of the world record ("WR") and for the one
-    // of the best run of the player ("Your best"), when they exist: a click on
+    // "Race" and a chip for the ghost of the best run of the player ("Your best")
+    // and for the one of the world record ("WR"), when they exist: a click on
     // its name shows or hides the ghost (Ghosts#toggle, kept by the browser), its
     // ▶ watches that run (options.watch_replay).
 
@@ -1942,7 +1942,7 @@
     <div class="rp-controls">
       <button class="rp-button rp-restart" type="button" title="Restart (enter)"></button>
       <div class="rp-center">
-        <span class="rp-mode">Play</span>
+        <span class="rp-mode">Race</span>
         <span class="rp-ghosts"></span>
       </div>
       <span class="rp-spacer"></span>
@@ -2010,8 +2010,9 @@
           chip.append($('<button class="rp-ghost-action rp-exit" type="button" title="Leave the replay (play the level)"></button>').html(ICONS.close));
         }
         if (chip.children().length) {
-          return this.element.find('.rp-ghosts').append(chip);
+          this.element.find('.rp-ghosts').append(chip);
         }
+        return this.element.find('.rp-center').toggleClass('rp-alone', !chip.children().length);
       }
 
       bind() {
@@ -2066,11 +2067,11 @@
         var chip, chips, ghosts, key, kind, kinds, on_, ref1;
         ghosts = this.level.ghosts;
         kinds = [];
-        if ((ref1 = this.level.options.world_record) != null ? ref1.replay : void 0) {
-          kinds.push('record');
-        }
         if (ghosts.replays.personal) {
           kinds.push('personal');
+        }
+        if ((ref1 = this.level.options.world_record) != null ? ref1.replay : void 0) {
+          kinds.push('record');
         }
         key = ((function() {
           var len1, q, results1;
@@ -2098,7 +2099,8 @@
           }
           return results1;
         })();
-        return this.element.find('.rp-ghosts').empty().append(chips);
+        this.element.find('.rp-ghosts').empty().append(chips);
+        return this.element.find('.rp-center').toggleClass('rp-alone', !chips.length); // (no chip: the word centered)
       }
 
       bind_replay() {

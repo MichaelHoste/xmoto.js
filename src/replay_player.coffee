@@ -2,8 +2,8 @@
 # mouse), the same for a level played and a watched replay.
 #
 # Played: restart (like Enter), the sound and the fullscreen. In the middle,
-# "Play" and a chip for the ghost of the world record ("WR") and for the one
-# of the best run of the player ("Your best"), when they exist: a click on
+# "Race" and a chip for the ghost of the best run of the player ("Your best")
+# and for the one of the world record ("WR"), when they exist: a click on
 # its name shows or hides the ghost (Ghosts#toggle, kept by the browser), its
 # ▶ watches that run (options.watch_replay).
 #
@@ -80,7 +80,7 @@ class ReplayPlayer
           <div class="rp-controls">
             <button class="rp-button rp-restart" type="button" title="Restart (enter)"></button>
             <div class="rp-center">
-              <span class="rp-mode">Play</span>
+              <span class="rp-mode">Race</span>
               <span class="rp-ghosts"></span>
             </div>
             <span class="rp-spacer"></span>
@@ -140,6 +140,7 @@ class ReplayPlayer
     if @level.options.exit_replay
       chip.append($('<button class="rp-ghost-action rp-exit" type="button" title="Leave the replay (play the level)"></button>').html(ICONS.close))
     @element.find('.rp-ghosts').append(chip) if chip.children().length
+    @element.find('.rp-center').toggleClass('rp-alone', !chip.children().length)
 
   bind: ->
     element = @element
@@ -188,8 +189,8 @@ class ReplayPlayer
   show_ghosts: ->
     ghosts = @level.ghosts
     kinds  = []
-    kinds.push('record')   if @level.options.world_record?.replay
     kinds.push('personal') if ghosts.replays.personal
+    kinds.push('record')   if @level.options.world_record?.replay
     key = ("#{kind}:#{Ghosts.enabled[kind]}" for kind in kinds).join(' ')
     return if key == @ghosts_key
     @ghosts_key = key
@@ -204,6 +205,7 @@ class ReplayPlayer
                     .attr('title', "Watch #{GHOSTS[kind].title}"))
       chip
     @element.find('.rp-ghosts').empty().append(chips)
+    @element.find('.rp-center').toggleClass('rp-alone', !chips.length) # (no chip: the word centered)
 
   bind_replay: ->
     element  = @element

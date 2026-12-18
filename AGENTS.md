@@ -106,9 +106,9 @@ or deploy.
   is open it keeps the keys (the game listens to the whole page).
 - The bar at the bottom of the game (`src/replay_player.coffee`, hidden
   after a while without moving the mouse) is the same in both modes. Played:
-  restart (like Enter), sound, fullscreen, and in its middle "Play" with a
-  chip for the ghost of the world record ("WR") and for the best run ("Your
-  best"): its name shows/hides the ghost (`Ghosts#toggle`, at once, where it
+  restart (like Enter), sound, fullscreen, and in its middle "Race" with a
+  chip for the ghost of the best run ("Your best") and for the world record
+  ("WR"): its name shows/hides the ghost (`Ghosts#toggle`, at once, where it
   is in its run; `Ghosts.enabled`, localStorage `xmoto-js-original-ghosts`,
   both on at first; the record is only downloaded when its switch is on),
   its ▶ watches that run (`options.watch_replay`). A watched replay has a player

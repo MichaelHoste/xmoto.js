@@ -184,7 +184,7 @@ have them read by X-Moto):
 The list of levels shows the world record of xmoto.org of each level (holder
 and time): its play button watches it (`?level=189&record=watch` in the URL).
 A level played has the ghost of its world record and of your best run: the
-chips "WR" and "Your best" of the bar under the game show or hide them, their
+chips "Your best" and "WR" of the bar under the game show or hide them, their
 ▶ watches that run. The records are a copy of the replays of
 xmoto.org, in `records/` (not in git, ~175 MB):
 

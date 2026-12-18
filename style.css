@@ -1154,6 +1154,11 @@ html.lp-no-scroll {
   transform: translate(-50%, -50%);
 }
 
+/* (no chip: the same space on both sides of the word) */
+.rp-center.rp-alone {
+  padding-right: 12px;
+}
+
 .rp-mode {
   font-size: 13px;
   font-weight: 600;
@@ -1168,7 +1173,7 @@ html.lp-no-scroll {
   50%      { opacity: 0.72; }
 }
 
-/* (a level played: "Play" doesn't blink, the chips of the ghosts follow it) */
+/* (a level played: "Race" doesn't blink, the chips of the ghosts follow it) */
 .rp-game .rp-mode {
   animation: none;
 }
@@ -1177,7 +1182,6 @@ html.lp-no-scroll {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-left: 4px;
 }
 
 .rp-ghosts:empty {
