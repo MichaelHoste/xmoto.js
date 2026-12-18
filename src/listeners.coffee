@@ -5,13 +5,17 @@ class Listeners
     @level  = level
     @assets = level.assets
 
-  # The player reached the end of the level
-  trigger_ends_and_restart: (moto) ->
+  # The player reached the end of the level: the run is kept if it's the best
+  # one, and the panel of the end shows it (FinishPanel: try again, the next
+  # level...). The level doesn't start again by itself (X-Moto's StateFinished)
+  trigger_ends: (moto) ->
     return if moto.ghost
 
     @level.sounds.play_theme_sound('EndOfLevel', moto.sound_options())
     @level.recorder.finish(true)
-    @level.need_to_restart = true if !@level.options.check_replay # (the replay check stops at the end)
+    previous_best = @level.personal_best
+    @level.save_personal_best(@level.recorder)
+    @level.finish_panel.finish(@level.recorder, previous_best)
 
   # The rider of the player died
   # (louder with the speed, like Biker::setDead)

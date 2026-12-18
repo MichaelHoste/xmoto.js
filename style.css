@@ -1481,6 +1481,190 @@ html.lp-no-scroll {
   font-weight: 600;
 }
 
+/* THE END OF A LEVEL (src/finish_panel.coffee): a card over the game, a
+   little after the flower; the level goes on behind it */
+.fp-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 7; /* (over the bar of the game and the touch controls) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: #ffffff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fp-card {
+  pointer-events: auto;
+  min-width: 300px;
+  padding: 20px 26px 16px;
+  border-radius: 16px;
+  background: rgba(16, 18, 22, 0.72);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  text-align: center;
+  animation: fp-in 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes fp-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+.fp-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.fp-time {
+  margin-top: 2px;
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.fp-caption {
+  margin-top: 2px;
+  color: #4FC0FF; /* (the blue of the ghosts of the bar, lighter) */
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.fp-note {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.fp-lines {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: center;
+  column-gap: 14px;
+  row-gap: 3px;
+  margin: 12px auto 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fp-line {
+  display: contents;
+}
+
+.fp-label {
+  max-width: 170px; /* (a long name of player: "WR (Good times of Xmo…") */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  opacity: 0.7;
+}
+
+.fp-value {
+  text-align: right;
+}
+
+.fp-diff {
+  min-width: 48px;
+  text-align: right;
+  font-weight: 700;
+}
+
+.fp-ahead  { color: #3DFF6A; } /* (earlier: the colors of the times of the strawberries, GameScene) */
+.fp-behind { color: #FF5959; }
+
+.fp-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.fp-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.fp-button:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.fp-button.fp-primary {
+  background: #ffffff;
+  box-shadow: none;
+  color: #1A1C20;
+}
+
+.fp-button.fp-primary:hover {
+  background: #E8E8E8;
+}
+
+.fp-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.fp-button kbd {
+  margin-left: 2px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(127, 127, 127, 0.22);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+/* (a phone: bigger buttons, no keys; compact, above the "Race" pill) */
+.fp-touch {
+  padding-bottom: 36px;
+}
+
+.fp-touch .fp-card {
+  padding: 12px 22px 8px;
+}
+
+.fp-touch .fp-time {
+  font-size: 36px;
+}
+
+.fp-touch .fp-lines {
+  margin-top: 6px;
+}
+
+.fp-touch .fp-buttons {
+  margin-top: 10px;
+}
+
+.fp-touch .fp-button {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  font-size: 15px;
+}
+
 /* MOBILE: a phone or a tablet (mobile.js, src/touch_controls.coffee). The
    game fills the screen (turned a quarter when the page stays upright), the
    rest of the page is hidden */

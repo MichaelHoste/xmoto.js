@@ -115,7 +115,7 @@ class Moto
 
   win: ->
     @finish()
-    @level.listeners.trigger_ends_and_restart(this)
+    @level.listeners.trigger_ends(this)
 
   # The level changes the bike (Game.SetGravity, SetPlayerPosition,
   # AddForceToPlayer)

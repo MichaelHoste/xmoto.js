@@ -47,8 +47,8 @@ class Physics
     @steps        = 0
     @step_ms      = 1000 / STEPS_PER_SEC # Time in ms of a single step
 
-  # After the end of the level: a better run of the player is kept (its
-  # replay and its ghost), and the level starts again
+  # Another run (Enter, the buttons): a better run of the player is kept (its
+  # replay and its ghost; already done at the end of the level: Listeners)
   restart: ->
     @level.save_personal_best(@level.recorder)
     @level.restart()

@@ -214,12 +214,16 @@
         var level_number = function(file) { return file.replace(/\D/g, '') }
 
         // The options of the game for a level: its world record (under the time,
-        // and its ghost), the ▶ of the ghosts in the bar (watch that run)
+        // and its ghost), the ▶ of the ghosts in the bar (watch that run), the
+        // buttons of the panel of the end (FinishPanel: the next level like the
+        // arrows)
         var level_options = function(file, more) {
           var record = records[file]
           return $.extend({}, options, {
-            world_record: record ? { time: record.time, player: record.player, replay: 'records/' + record.replay } : null,
-            watch_replay: function(kind) { kind == 'record' ? load_level(file, 'watch') : watch_best(file) }
+            world_record:   record ? { time: record.time, player: record.player, replay: 'records/' + record.replay } : null,
+            watch_replay:   function(kind) { kind == 'record' ? load_level(file, 'watch') : watch_best(file) },
+            next_level:     function() { switch_level(1) },
+            has_next_level: function() { return !!neighbour(1) }
           }, more)
         }
 

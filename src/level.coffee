@@ -47,6 +47,7 @@ class Level
     @time_panel   = new TimePanel(this)
     @replay_player = new ReplayPlayer(this) # (a watched replay: like a video)
     @touch_controls = new TouchControls(this) # (a phone: options.mobile)
+    @finish_panel   = new FinishPanel(this) # (the end of the level: try again, next level...)
 
     # The run of the player, recorded as an X-Moto replay (.rpl)
     @recorder = new ReplayRecorder(this)
@@ -181,6 +182,7 @@ class Level
     @sounds.destroy()
     @replay_player.destroy()
     @touch_controls.destroy()
+    @finish_panel.hide()
     Constants.default_scale = @original_scale if @fullscreen # (the next level starts from the scale of the page)
 
   # Lines touched by the wheels (Scene::_GenerateLevel and Block::loadToPlay of X-Moto)
@@ -315,6 +317,7 @@ class Level
     @collision = @build_collision_system()
 
   restart: ->
+    @finish_panel.hide()
     @recorder = new ReplayRecorder(this)
     @reset_level_state()
 

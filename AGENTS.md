@@ -193,9 +193,15 @@ or deploy.
   ghost of the player (`Ghosts#personal`, if its switch is on), its time is under the chrono
   (once: X-Moto's "best of all the profiles / of the profile", then the world record: `options.world_record`, like
   `StateScene::setScoresTimes`) and in the list of levels ("Your best").
-  A run back from a checkpoint isn't kept. The ghosts raced have a label
-  under them (`GhostLabels`, X-Moto's ghost description without the player
-  and the time): "Your best", "WR" or the `label` of `options.replays`.
+  A run back from a checkpoint isn't kept. At the end of a level, the level
+  doesn't start again by itself (X-Moto's `StateFinished`): at the flower,
+  `FinishPanel` (src/finish_panel.coffee) shows "Level #54", the time, "New World
+  Record!" / "New Personal Record!", the run compared with the
+  best one before it and with the world record (if its ghost is on), and Try
+  again (Enter), Next level (→, `options.next_level`, the order of the
+  arrows). The ghosts
+  raced have a label under them (`GhostLabels`, X-Moto's ghost description
+  without the player and the time): "Your best", "WR" or the `label` of `options.replays`.
   Each strawberry taken shows the difference with the same strawberry of
   these 2 ghosts ("+0.25", the biggest: `GameScene#show_ghost_time_diff`,
   X-Moto's `DisplayDiffFromGhost`; green when earlier, red when later, white
