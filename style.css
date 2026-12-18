@@ -41,8 +41,11 @@ body::after {
   color: black;
 }
 
-/* Deployed commit, added by deploy.sh at the end of the page */
+/* Deployed commit, added by deploy.sh at the end of the page: shown when
+   the mouse is on it */
 #deploy-info {
+  opacity: 0;
+  transition: opacity 0.2s ease-in-out;
   position: fixed;
   left: 0;
   right: 0;
@@ -55,6 +58,10 @@ body::after {
   font-size: 12px;
   font-family: "Helvetica Neue",Helvetica,Arial,sans-serif;
   color: #888;
+}
+
+#deploy-info:hover {
+  opacity: 1;
 }
 
 #deploy-info a {
@@ -244,7 +251,7 @@ div#debug {
   z-index: 2;
 }
 
-#debug .debug-button, .normal-button {
+.normal-button {
   color: #08c;
   text-decoration: none;
   font-size: 14px;
@@ -258,7 +265,7 @@ div#debug {
   display:none;
 }
 
-#debug .debug-button:hover, .normal-button:hover {
+.normal-button:hover {
   color: black;
 }
 

@@ -43,7 +43,8 @@ Master branch is frequently deployed here: http://js.xmoto.io
 
 This branch is deployed here: https://js.xmoto.io/planck/
 
-Click on the "debug mode" button and have fun with the simulation parameters.
+Add `debug=true` to the URL (ex. `?level=1&debug=true`) and have fun with the
+simulation parameters.
 You can copy-paste the generated URL to keep the custom physics.
 
 **Examples:**

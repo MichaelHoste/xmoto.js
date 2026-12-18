@@ -1,13 +1,8 @@
 # Special debug mode to change constants visually
 
-bind_debug_button = ->
+bind_normal_button = ->
   # (index.html keeps the level being played in the URL: ?level=N)
   current_level = -> new URLSearchParams(window.location.search).get('level') || '1'
-
-  $('#debug .debug-button').on('click', ->
-    window.location = '?level=' + current_level() + '&debug=true'
-    false
-  )
 
   $('.normal-button').on('click', ->
     window.location = '?level=' + current_level()
@@ -70,12 +65,11 @@ $ ->
 
   if Constants.debug || params.debug == 'true'
     $('.debug').show()
-    $('.debug-button').hide()
     $('body').addClass('debug')
 
     override_constants_by_url_params(params)
     create_form_with_url_params(params)
     display_constants()
 
-  bind_debug_button()
+  bind_normal_button()
   bind_delete_params_buttons()
