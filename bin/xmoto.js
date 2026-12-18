@@ -22911,11 +22911,10 @@
   };
 
   EngineSound = (function() {
-    var FADE_OUT, LOOKAHEAD;
+    var FADE_OUT;
 
     class EngineSound {
-      // sound thread late, a change that should have started in the past jumps (a click: crackles)
-
+      
         // Procedurally-synthesized motorcycle engine (layered Web Audio voices).
 
       //   Wheel RPM  -> pitch/frequency of the tone (idle .. redline)
@@ -23110,7 +23109,7 @@
 
       // Called once per frame (from Sounds.update) with live inputs.
       update(rpm01, throttle01) {
-        var TWO_PI, at, brightness, chug, ctx, detune, effort, freq, g, idle, len1, moto, now, q, ref1, rpm, rpm_eff, rumble, thr, voice, volume, wobble;
+        var TWO_PI, brightness, chug, ctx, detune, effort, freq, g, idle, len1, moto, now, q, ref1, rpm, rpm_eff, rumble, thr, voice, volume, wobble;
         ctx = this.ctx;
         if (!ctx) {
           return;
@@ -23127,7 +23126,6 @@
         rpm = this.rpm;
         thr = this.throttle;
         now = ctx.currentTime;
-        at = now + LOOKAHEAD; // (the changes start a little later: arrived late, in the past, they'd jump and click)
         TWO_PI = 2 * Math.PI;
         // Compress wheel speed so the engine stays deep until real revs build up,
         // instead of ramping to a high whine early.
@@ -23149,19 +23147,19 @@
           voice = ref1[q];
           // Per-voice detune creates beating roughness, strongest at idle
           detune = 1 + voice.detune * (0.35 + idle * 0.55) * Math.sin(now * TWO_PI * voice.beat + voice.phase);
-          voice.osc.frequency.setTargetAtTime(freq * voice.ratio * detune, at, 0.02);
+          voice.osc.frequency.setTargetAtTime(freq * voice.ratio * detune, now, 0.02);
           // Harmonics fatten up under load (throttle), lean while coasting
           g = voice.base_gain * (1 + thr * (voice.ratio - 0.5) * 0.30) * (1 + wobble * voice.ratio * 0.5);
-          voice.gain.gain.setTargetAtTime(g, at, 0.02);
+          voice.gain.gain.setTargetAtTime(g, now, 0.02);
         }
         // Brightness is gated by throttle: muffled + low on lift-off, opens up
         // under load. This keeps the tone from sounding shrill while coasting.
         brightness = 0.3 + 0.5 * thr;
-        this.lowpass.frequency.setTargetAtTime(100 + (rpm_eff * 700 + thr * 200) * brightness, at, 0.03);
+        this.lowpass.frequency.setTargetAtTime(100 + (rpm_eff * 700 + thr * 200) * brightness, now, 0.03);
         // Mechanical/exhaust texture: a little (so the tone isn't sterile), more
         // under load
-        this.noise_gain.gain.setTargetAtTime(0.03 + thr * 0.09 + idle * 0.02, at, 0.03);
-        this.noise_filter.frequency.setTargetAtTime(300 + rpm_eff * 900, at, 0.03);
+        this.noise_gain.gain.setTargetAtTime(0.03 + thr * 0.09 + idle * 0.02, now, 0.03);
+        this.noise_filter.frequency.setTargetAtTime(300 + rpm_eff * 900, now, 0.03);
         // Master: bold idle floor + throttle-driven load, with chug/rumble motion
         volume = this.coast_vol + thr * (this.throttle_vol - this.coast_vol);
         volume += chug + rumble;
@@ -23176,14 +23174,12 @@
         if (Sounds.muted) { // (the sound button of the bar)
           volume = 0;
         }
-        return this.master.gain.setTargetAtTime(volume, at, 0.03);
+        return this.master.gain.setTargetAtTime(volume, now, 0.03);
       }
 
     };
 
     FADE_OUT = 0.08; // (s) the level left, the voices fade out (time constant 0.01s) before they stop
-
-    LOOKAHEAD = 0.04; // (s) the changes of each frame are scheduled that much ahead: on a busy phone, they reach the
 
     EngineSound.prototype.idle_hz = 30; // fundamental at standstill (deep)
 
