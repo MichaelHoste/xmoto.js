@@ -1163,12 +1163,6 @@ html.lp-no-scroll {
   animation: rp-mode 3.2s ease-in-out infinite;
 }
 
-.rp-mode-label {
-  margin-left: 5px;
-  font-weight: 400;
-  opacity: 0.85;
-}
-
 @keyframes rp-mode {
   0%, 100% { opacity: 1; }
   50%      { opacity: 0.72; }
@@ -1190,7 +1184,9 @@ html.lp-no-scroll {
   display: none;
 }
 
-/* a ghost: its name (with a dot: on or off) shows or hides it, ▶ watches it */
+/* A chip, the same in both modes: a name, then a round button. Played: the
+   ghost of the world record or of the best run (its name with a dot, on or
+   off, shows or hides it; ▶ watches it). Watched: the replay (× leaves it) */
 .rp-ghost {
   display: inline-flex;
   align-items: center;
@@ -1200,12 +1196,12 @@ html.lp-no-scroll {
   transition: background 0.15s;
 }
 
-.rp-ghost-toggle {
+.rp-ghost-name {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 20px;
-  padding: 0 3px 0 8px;
+  padding: 0 6px 0 8px;
   border: none;
   background: transparent;
   color: #ffffff;
@@ -1213,8 +1209,15 @@ html.lp-no-scroll {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  cursor: pointer;
   transition: opacity 0.15s;
+}
+
+.rp-ghost-name:only-child {
+  padding-right: 8px;
+}
+
+.rp-ghost-toggle {
+  cursor: pointer;
 }
 
 .rp-ghost-toggle::before {
@@ -1244,7 +1247,7 @@ html.lp-no-scroll {
   opacity: 1 !important;
 }
 
-.rp-ghost-watch {
+.rp-ghost-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1253,42 +1256,25 @@ html.lp-no-scroll {
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
   cursor: pointer;
-  opacity: 0.8;
+  opacity: 0.85;
   transition: opacity 0.15s, background 0.15s;
 }
 
-.rp-ghost-watch:hover {
-  background: rgba(255, 255, 255, 0.22);
-  opacity: 1;
-}
-
-.rp-ghost-watch svg {
-  width: 12px;
-  height: 12px;
-  margin-left: 1px;
-}
-
-.rp-button.rp-exit {
-  width: 20px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-  opacity: 0.85;
-}
-
-.rp-button.rp-exit:hover {
+.rp-ghost-action:hover {
   background: rgba(255, 255, 255, 0.3);
   opacity: 1;
 }
 
-.rp-exit svg {
+.rp-ghost-action svg {
   width: 11px;
   height: 11px;
+}
+
+.rp-ghost-watch svg {
+  margin-left: 2px; /* (the triangle looks centered) */
 }
 
 .rp-button {

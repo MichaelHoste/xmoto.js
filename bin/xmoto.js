@@ -1955,7 +1955,7 @@
       }
 
       build_replay() {
-        var exit, ghost, label, mode, speed, speeds;
+        var chip, ghost, label, speed, speeds;
         speeds = ((function() {
           var q, results1;
           results1 = [];
@@ -1978,8 +1978,8 @@
       <button class="rp-button rp-play" type="button"></button>
       <span class="rp-time"></span>
       <div class="rp-center">
-        <span class="rp-mode"></span>
-        <button class="rp-button rp-exit" type="button" title="Leave the replay (play the level)"></button>
+        <span class="rp-mode">Replay</span>
+        <span class="rp-ghosts"></span>
       </div>
       <span class="rp-spacer"></span>
       <div class="rp-speed">
@@ -1998,17 +1998,19 @@
         this.tooltip = this.element.find('.rp-tooltip');
         this.time = this.element.find('.rp-time');
         this.show_speed();
+        // the chip of the replay, like those of the ghosts of a level played: its
+        // name, and × (instead of ▶) to leave it
         ghost = this.level.ghosts.player;
         label = ghost.label || ghost.replay.player;
-        mode = this.element.find('.rp-mode').text('Replay');
-        if (label) { // (bold "Replay", then "WR")
-          mode.append($('<span class="rp-mode-label"></span>').text(label));
+        chip = $('<span class="rp-ghost"></span>');
+        if (label) {
+          chip.append($('<span class="rp-ghost-name"></span>').text(label));
         }
-        exit = this.element.find('.rp-exit');
         if (this.level.options.exit_replay) {
-          return exit.html(ICONS.close);
-        } else {
-          return exit.remove();
+          chip.append($('<button class="rp-ghost-action rp-exit" type="button" title="Leave the replay (play the level)"></button>').html(ICONS.close));
+        }
+        if (chip.children().length) {
+          return this.element.find('.rp-ghosts').append(chip);
         }
       }
 
@@ -2090,8 +2092,8 @@
             kind = kinds[q];
             on_ = Ghosts.enabled[kind];
             chip = $('<span class="rp-ghost"></span>').attr('data-kind', kind).toggleClass('rp-off', !on_);
-            chip.append($('<button class="rp-ghost-toggle" type="button"></button>').text(GHOSTS[kind].name).attr('title', `${on_ ? 'Hide' : 'Show'} the ghost of ${GHOSTS[kind].title}`).attr('aria-pressed', String(on_)));
-            chip.append($('<button class="rp-ghost-watch" type="button"></button>').html(ICONS.watch).attr('title', `Watch ${GHOSTS[kind].title}`));
+            chip.append($('<button class="rp-ghost-name rp-ghost-toggle" type="button"></button>').text(GHOSTS[kind].name).attr('title', `${on_ ? 'Hide' : 'Show'} the ghost of ${GHOSTS[kind].title}`).attr('aria-pressed', String(on_)));
+            chip.append($('<button class="rp-ghost-action rp-ghost-watch" type="button"></button>').html(ICONS.watch).attr('title', `Watch ${GHOSTS[kind].title}`));
             results1.push(chip);
           }
           return results1;

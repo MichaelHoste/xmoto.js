@@ -108,8 +108,8 @@ class ReplayPlayer
             <button class="rp-button rp-play" type="button"></button>
             <span class="rp-time"></span>
             <div class="rp-center">
-              <span class="rp-mode"></span>
-              <button class="rp-button rp-exit" type="button" title="Leave the replay (play the level)"></button>
+              <span class="rp-mode">Replay</span>
+              <span class="rp-ghosts"></span>
             </div>
             <span class="rp-spacer"></span>
             <div class="rp-speed">
@@ -131,12 +131,15 @@ class ReplayPlayer
     @time     = @element.find('.rp-time')
     @show_speed()
 
+    # the chip of the replay, like those of the ghosts of a level played: its
+    # name, and × (instead of ▶) to leave it
     ghost = @level.ghosts.player
     label = ghost.label || ghost.replay.player
-    mode  = @element.find('.rp-mode').text('Replay')
-    mode.append($('<span class="rp-mode-label"></span>').text(label)) if label # (bold "Replay", then "WR")
-    exit = @element.find('.rp-exit')
-    if @level.options.exit_replay then exit.html(ICONS.close) else exit.remove()
+    chip  = $('<span class="rp-ghost"></span>')
+    chip.append($('<span class="rp-ghost-name"></span>').text(label)) if label
+    if @level.options.exit_replay
+      chip.append($('<button class="rp-ghost-action rp-exit" type="button" title="Leave the replay (play the level)"></button>').html(ICONS.close))
+    @element.find('.rp-ghosts').append(chip) if chip.children().length
 
   bind: ->
     element = @element
@@ -194,10 +197,10 @@ class ReplayPlayer
     chips = for kind in kinds
       on_   = Ghosts.enabled[kind]
       chip  = $('<span class="rp-ghost"></span>').attr('data-kind', kind).toggleClass('rp-off', !on_)
-      chip.append($('<button class="rp-ghost-toggle" type="button"></button>').text(GHOSTS[kind].name)
+      chip.append($('<button class="rp-ghost-name rp-ghost-toggle" type="button"></button>').text(GHOSTS[kind].name)
                     .attr('title', "#{if on_ then 'Hide' else 'Show'} the ghost of #{GHOSTS[kind].title}")
                     .attr('aria-pressed', String(on_)))
-      chip.append($('<button class="rp-ghost-watch" type="button"></button>').html(ICONS.watch)
+      chip.append($('<button class="rp-ghost-action rp-ghost-watch" type="button"></button>').html(ICONS.watch)
                     .attr('title', "Watch #{GHOSTS[kind].title}"))
       chip
     @element.find('.rp-ghosts').empty().append(chips)
