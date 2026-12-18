@@ -22924,7 +22924,8 @@
       // full-throttle character. When coasting (no throttle) at high RPM the tone
       // stays low and quiet, with a bold idle floor.
 
-      // Built lazily and resumed after the first user gesture (autoplay-safe).
+      // Built with each level, in the AudioContext of pixi-sound, resumed after a
+      // gesture of the player (EngineSound.unlock: autoplay).
       constructor(level) {
         this.level = level;
         this.ctx = null;
@@ -22934,45 +22935,56 @@
       }
 
       
-        // A single shared AudioContext across every level/game, so we don't leak a
-      // context per `.xmoto()` load (Level has no destroy path). On a phone, a
-      // bigger buffer ("playback"): busy drawing the game, the phone runs out of
-      // sound with the small one and the engine crackles
+        // The AudioContext of pixi-sound (the music and the sounds of the game):
+      // one for the whole page. A second one (it was the engine's own) is a second
+      // stream of sound on a phone, and they crackle. (Without Web Audio in
+      // pixi-sound: an own one, shared by the levels)
       audio_context() {
-        var Context;
+        var Context, context, ref1, ref2;
+        context = (ref1 = PIXI.sound) != null ? (ref2 = ref1.context) != null ? ref2.audioContext : void 0 : void 0;
+        if (context && !PIXI.sound.useLegacy) {
+          return context;
+        }
         Context = window.AudioContext || window.webkitAudioContext;
-        return window.__xmoto_audio_ctx != null ? window.__xmoto_audio_ctx : window.__xmoto_audio_ctx = (function() {
-          if (this.level.options.mobile) {
-            try {
-              return new Context({
-                latencyHint: 'playback'
-              });
-            } catch (error1) {
-              return new Context();
-            }
-          } else {
-            return new Context();
-          }
-        }).call(this);
+        return window.__xmoto_audio_ctx != null ? window.__xmoto_audio_ctx : window.__xmoto_audio_ctx = new Context();
       }
 
       init() {
-        var ctx, unlock;
         this.ctx = this.audio_context();
         this.build_graph();
-        // Autoplay policy: unlock once after the first user gesture.
-        ctx = this.ctx; // (shared: still there when the level is left)
-        unlock = function() {
-          if (ctx.state === 'suspended') {
-            return ctx.resume();
-          }
+        return EngineSound.unlock(this.ctx);
+      }
+
+      // Autoplay policy: the sound starts after a gesture of the player. On a
+      // phone, the start of a touch (pointerdown, touchstart) isn't one for the
+      // browser, its end is (touchend, pointerup): every gesture tries until the
+      // sound runs (like pixi-sound's own unlock, which doesn't listen to the keys)
+      static unlock(ctx) {
+        var event, events, len1, q, results1, resume;
+        if (ctx.state !== 'suspended' || EngineSound.unlocking) {
+          return;
+        }
+        EngineSound.unlocking = true;
+        events = ['keydown', 'pointerup', 'touchend', 'click', 'mousedown'];
+        resume = function() {
+          return ctx.resume().then(function() {
+            var event, len1, q;
+            if (ctx.state !== 'running') {
+              return;
+            }
+            for (q = 0, len1 = events.length; q < len1; q++) {
+              event = events[q];
+              document.removeEventListener(event, resume, true);
+            }
+            return EngineSound.unlocking = false;
+          }).catch(function() {});
         };
-        document.addEventListener('keydown', unlock, {
-          once: true
-        });
-        return document.addEventListener('pointerdown', unlock, {
-          once: true
-        });
+        results1 = [];
+        for (q = 0, len1 = events.length; q < len1; q++) {
+          event = events[q];
+          results1.push(document.addEventListener(event, resume, true));
+        }
+        return results1;
       }
 
       build_graph() {

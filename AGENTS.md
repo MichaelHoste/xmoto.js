@@ -170,8 +170,10 @@ or deploy.
   `LevelPicker`). On a phone the bar of a level played only keeps "Race" and
   the ghosts (bottom middle); a watched replay keeps its bar, with the
   button of the levels (a tap while the bar is hidden only shows it). The
-  engine sound uses a bigger audio buffer on a phone (`latencyHint:
-  'playback'`: it crackled). The renderer of the previous level is destroyed at
+  engine sound (and the sounds of the list) plays in the AudioContext of
+  pixi-sound: one stream of sound (2 contexts crackle on a phone); it starts
+  at the end of a tap (`EngineSound.unlock`: a touchstart/pointerdown isn't a
+  gesture for the browser). The renderer of the previous level is destroyed at
   each new level (its WebGL context). It can be installed on the home screen
   (`manifest.json`: fullscreen, landscape, `icons/`; the `apple-*` tags of
   index.html for iOS; no service worker, the install from the menu of Chrome

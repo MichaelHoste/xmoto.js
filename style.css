@@ -1634,12 +1634,12 @@ html.lp-no-scroll {
   vertical-align: calc((1cap - 16px) / 2);
 }
 
-.fp-text svg:first-child {
-  margin-right: 7px;
+.fp-retry .fp-text svg {
+  margin-right: 7px; /* (before the text) */
 }
 
-.fp-text svg:last-child {
-  margin-left: 7px;
+.fp-next .fp-text svg {
+  margin-left: 7px; /* (after the text) */
 }
 
 .fp-button kbd {
@@ -1679,6 +1679,15 @@ html.lp-no-scroll {
   padding: 0 18px;
   border-radius: 22px;
   font-size: 15px;
+}
+
+/* (the icon at the edge: a little less padding, its drawing has margins) */
+.fp-touch .fp-retry {
+  padding-left: 16px;
+}
+
+.fp-touch .fp-next {
+  padding-right: 16px;
 }
 
 /* MOBILE: a phone or a tablet (mobile.js, src/touch_controls.coffee). The

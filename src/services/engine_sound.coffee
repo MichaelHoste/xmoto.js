@@ -11,7 +11,8 @@ class EngineSound
   # full-throttle character. When coasting (no throttle) at high RPM the tone
   # stays low and quiet, with a bold idle floor.
   #
-  # Built lazily and resumed after the first user gesture (autoplay-safe).
+  # Built with each level, in the AudioContext of pixi-sound, resumed after a
+  # gesture of the player (EngineSound.unlock: autoplay).
 
   constructor: (level) ->
     @level    = level
@@ -26,27 +27,36 @@ class EngineSound
   coast_vol: 0.20  # idle floor: bold, audible ticking while rolling/stopped
   throttle_vol: 0.55 # volume under full throttle
 
-  # A single shared AudioContext across every level/game, so we don't leak a
-  # context per `.xmoto()` load (Level has no destroy path). On a phone, a
-  # bigger buffer ("playback"): busy drawing the game, the phone runs out of
-  # sound with the small one and the engine crackles
+  # The AudioContext of pixi-sound (the music and the sounds of the game):
+  # one for the whole page. A second one (it was the engine's own) is a second
+  # stream of sound on a phone, and they crackle. (Without Web Audio in
+  # pixi-sound: an own one, shared by the levels)
   audio_context: ->
+    context = PIXI.sound?.context?.audioContext
+    return context if context && !PIXI.sound.useLegacy
     Context = window.AudioContext || window.webkitAudioContext
-    window.__xmoto_audio_ctx ?= if @level.options.mobile
-      try new Context({ latencyHint: 'playback' }) catch then new Context()
-    else
-      new Context()
+    window.__xmoto_audio_ctx ?= new Context()
 
   init: ->
     @ctx = @audio_context()
     @build_graph()
+    EngineSound.unlock(@ctx)
 
-    # Autoplay policy: unlock once after the first user gesture.
-    ctx    = @ctx # (shared: still there when the level is left)
-    unlock = ->
-      ctx.resume() if ctx.state == 'suspended'
-    document.addEventListener('keydown',   unlock, { once: true })
-    document.addEventListener('pointerdown', unlock, { once: true })
+  # Autoplay policy: the sound starts after a gesture of the player. On a
+  # phone, the start of a touch (pointerdown, touchstart) isn't one for the
+  # browser, its end is (touchend, pointerup): every gesture tries until the
+  # sound runs (like pixi-sound's own unlock, which doesn't listen to the keys)
+  @unlock: (ctx) ->
+    return if ctx.state != 'suspended' || EngineSound.unlocking
+    EngineSound.unlocking = true
+    events = ['keydown', 'pointerup', 'touchend', 'click', 'mousedown']
+    resume = ->
+      ctx.resume().then(->
+        return if ctx.state != 'running'
+        document.removeEventListener(event, resume, true) for event in events
+        EngineSound.unlocking = false
+      ).catch(->)
+    document.addEventListener(event, resume, true) for event in events
 
   build_graph: ->
     ctx = @ctx

@@ -90,13 +90,16 @@
   // down (no more favorite). Web Audio, no file to load
   var audio_context = null;
 
-  // (null: no Web Audio, or the sound button of the game is off: Sounds.muted)
+  // (null: no Web Audio, or the sound button of the game is off: Sounds.muted).
+  // The AudioContext of the game (pixi-sound's): one for the page, a second
+  // one is a second stream of sound on a phone, and they crackle
   function sound_context() {
     var AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return null;
     try { if (localStorage.getItem('xmoto-js-original-muted') === 'true') return null; } catch (e) {}
     try {
-      audio_context = audio_context || new AudioContext();
+      var game = window.PIXI && PIXI.sound && !PIXI.sound.useLegacy && PIXI.sound.context && PIXI.sound.context.audioContext;
+      audio_context = audio_context || game || new AudioContext();
       if (audio_context.state === 'suspended') audio_context.resume();
       return audio_context;
     } catch (e) { return null; }
