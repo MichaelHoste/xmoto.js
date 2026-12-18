@@ -35,7 +35,7 @@ $.xmoto = (level_filename, options = {}) ->
       height: 600
 
       # Replays (official X-Moto replays, OfficialReplay)
-      replays:       []    # [ { official: , follow: , name: }, ... ]
+      replays:       []    # [ { official: , follow: , name: , label: (the text under the ghost) }, ... ]
       playable:      true  # if false, just watch the replay that is followed
       local_records: true  # best runs of the player kept in the browser (LocalRecords), with their ghost
       world_record:  null  # { time: (hundredths), player: } shown under the time (time panel)

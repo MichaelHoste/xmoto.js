@@ -120,7 +120,9 @@ or deploy.
   ghost of the player (`Ghosts#personal`), its time is under the chrono
   (once: X-Moto's "best of all the profiles / of the profile", then the world record: `options.world_record`, like
   `StateScene::setScoresTimes`) and in the list of levels ("Your best").
-  A run back from a checkpoint isn't kept. `yarn test:recording`
+  A run back from a checkpoint isn't kept. The ghosts raced have a label
+  under them (`GhostLabels`, X-Moto's ghost description without the player
+  and the time): "Your best" or "WR" (`label` of `options.replays`). `yarn test:recording`
   (`test/replays/check_recording.js`, `--xmoto=path` to also check the files
   with X-Moto) plays levels, saves the runs and reads them back.
 - `yarn test:replays` (world-record check, `test/replays/check_replays.js`):

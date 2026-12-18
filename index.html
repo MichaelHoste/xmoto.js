@@ -231,7 +231,8 @@
 
         // Official X-Moto replays (.rpl): race against them (or watch them with
         // shift, or with &watch=true), from a dropped file or from ?rpl=url
-        var play_official_replay = function(source, watch) {
+        // (label: the text under the ghost raced, "WR" for the world record)
+        var play_official_replay = function(source, watch, label) {
           return OfficialReplay.load(source).then(function(replay) {
             return $.getJSON('data/Levels/levels.json').then(function(ids) {
               var file = ids[replay.level_id]
@@ -243,7 +244,7 @@
               set_current(file)
               $.xmoto(file, level_options(file, {
                 playable: !watch,
-                replays:  [{ official: replay, follow: watch, name: replay.player }]
+                replays:  [{ official: replay, follow: watch, name: replay.player, label: label }]
               }))
             })
           }).catch(function(error) { alert('This replay can\'t be read: ' + error.message) })
@@ -254,7 +255,7 @@
           set_current(file)
           if(with_record && records[file]) {
             mode = with_record
-            play_official_replay('records/' + records[file].replay, with_record == 'watch')
+            play_official_replay('records/' + records[file].replay, with_record == 'watch', 'WR')
           } else {
             mode = 'play'
             $.xmoto(file, level_options(file))
