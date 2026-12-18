@@ -16,6 +16,7 @@ body::before, body::after {
 
 body::before {
   flex: 1;
+  min-height: 16px; /* (a short window: the room of the logo above the game, #site-logo, with the padding) */
 }
 
 body::after {
@@ -73,12 +74,103 @@ body::after {
   color: black;
 }
 
-.github-banner {
+/* The link to the source code, at the top right of the page: a pill like
+   the ones of the bar of the game */
+.fork-pill {
   position: absolute;
-  top: 0;
-  right: 0;
-  border: 0;
+  top: 12px;
+  right: 12px;
   z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 12px 0 9px;
+  border-radius: 13px;
+  background: rgba(0, 0, 0, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  color: #555555;
+  font-family: "Helvetica Neue",Helvetica,Arial,sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.fork-pill:hover {
+  background: rgba(0, 0, 0, 0.09);
+  color: #222222;
+}
+
+.fork-pill svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* XMoto.io above the game (out of the layout: the game doesn't move):
+   images/logo.svg, drawn in units of 1/100 of the capitals (--unit: their
+   height / 100). The dot is X-Moto's strawberry over the slot of the logo,
+   turning (images/strawberry.png: its 26 frames, 0.05s each) and going up
+   and down a little, like in the game (the centerY of its frames) */
+#site-logo {
+  --unit: 0.28px;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 40px);
+  height: calc(107 * var(--unit));
+  margin: 0;
+  transform: translateX(-50%);
+  line-height: 0;
+  opacity: 0.6; /* (discreet next to the game) */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#site-logo img {
+  display: block;
+  height: 100%;
+}
+
+/* (a frame of 54 units, centered on the slot of logo.svg, x=356..413: the
+   fruit, 45 units high, ends on the baseline at the bottom of its bob. It
+   turns for 10s once loaded (index.html), then only under the mouse, and
+   stops where it is) */
+.site-logo-dot {
+  position: absolute;
+  left: calc(356.5 * var(--unit));
+  top: calc(54.05 * var(--unit));
+  width: calc(54 * var(--unit));
+  height: calc(54 * var(--unit));
+  background: url('images/strawberry.png') 0 0 / 2600% 100% no-repeat;
+  animation: strawberry-turn 1.3s steps(26) infinite, strawberry-bob 1.3s linear infinite;
+  animation-play-state: paused;
+}
+
+#site-logo:hover .site-logo-dot, #site-logo.site-logo-turning .site-logo-dot {
+  animation-play-state: running;
+}
+
+@keyframes strawberry-turn {
+  to { background-position-x: 104%; } /* (26/25: the 26 frames) */
+}
+
+@keyframes strawberry-bob {
+  0%, 100% { transform: translateY(-6%); }
+  50%      { transform: translateY(7%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-logo-dot { animation: none; transform: translateY(5%); }
+}
+
+/* (a short window: the game is near the top, the logo smaller and closer) */
+@media (max-height: 880px) {
+  #site-logo {
+    --unit: 0.21px;
+    bottom: calc(100% + 24px);
+  }
 }
 
 /* The game, centered horizontally and at 1/3 of the free height (body):
@@ -1406,7 +1498,7 @@ html.mobile body {
 }
 
 html.mobile body::before, html.mobile body::after, html.mobile #deploy-info,
-html.mobile .github-banner, html.mobile #content > *:not(#xmoto):not(#loading) {
+html.mobile .fork-pill, html.mobile #site-logo, html.mobile #content > *:not(#xmoto):not(#loading) {
   display: none !important;
 }
 

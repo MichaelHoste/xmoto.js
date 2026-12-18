@@ -130,6 +130,14 @@ or deploy.
   when going back: watched, the level only applies the recorded events, so
   it's the same at each time (the recorded positions of the physics blocks
   are only applied at the end of the move).
+- The page: the logo "XMoto.io" above the game (the name for the root of
+  xmoto.io; out of the layout, the game doesn't move): `images/logo.svg`
+  (letters drawn as paths, no font), its dot is an empty slot where the page
+  lays X-Moto's strawberry of the original theme, turning 10s after the
+  load and under the mouse
+  (`images/strawberry.png`, its 26 frames from `Textures/Anims/Strawberry*`,
+  CSS, `--unit` in style.css); a "Fork me" pill at the top right (the GitHub
+  branch). Neither on a phone.
 - Phones and tablets (`mobile.js`, `options.mobile`, `src/touch_controls.coffee`):
   a touch screen without a mouse (`?mobile=true|false` forces it) gets the
   class `mobile` on `<html>`: the game fills the screen (`Level#fit_fullscreen`

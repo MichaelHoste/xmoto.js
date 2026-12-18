@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -3.5 511 107" width="511" height="107">
+  <title>XMoto.io</title>
+  <!-- (units: the capitals are 100 high, from y=0 to the baseline y=100; the
+       x-height is 68. Monoline, 8 thick, the diagonals and the horizontals a
+       little thinner. The slot of the dot, between the o and the i (x=356..413), is empty: the page lays
+       X-Moto's turning strawberry over it, style.css) -->
+  <clipPath id="capitals"><rect x="-10" y="0" width="531" height="100"/></clipPath>
+  <g fill="none" stroke="#383838" stroke-width="8">
+    <!-- X (its top a little narrower) -->
+    <path clip-path="url(#capitals)" stroke-width="7.2" d="M6.83 -15L74.17 115M71.17 -15L3.83 115"/>
+    <!-- M -->
+    <path clip-path="url(#capitals)" d="M87 100V0M153 0V100"/>
+    <path clip-path="url(#capitals)" stroke-width="7.2" stroke-miterlimit="20" d="M86.6 -12V0L120 80L153.4 0V-12"/>
+    <!-- o, t, o -->
+    <path stroke="none" fill="#383838" fill-rule="evenodd" d="M169 66a35.5 35.5 0 1 0 71 0a35.5 35.5 0 1 0 -71 0ZM177.16 66a27.34 28.3 0 1 1 54.68 0a27.34 28.3 0 1 1 -54.68 0Z"/>
+    <path d="M263 18V80A16 16 0 0 0 279 96H280"/>
+    <path stroke-width="6.88" d="M248 35.44H280"/>
+    <path stroke="none" fill="#383838" fill-rule="evenodd" d="M285 66a35.5 35.5 0 1 0 71 0a35.5 35.5 0 1 0 -71 0ZM293.16 66a27.34 28.3 0 1 1 54.68 0a27.34 28.3 0 1 1 -54.68 0Z"/>
+    <!-- i, o (the domain, lighter) -->
+    <path stroke="#767676" d="M417 32V100"/>
+    <circle fill="#767676" stroke="none" cx="417" cy="14" r="5"/>
+    <path stroke="none" fill="#767676" fill-rule="evenodd" d="M434 66a35.5 35.5 0 1 0 71 0a35.5 35.5 0 1 0 -71 0ZM442.16 66a27.34 28.3 0 1 1 54.68 0a27.34 28.3 0 1 1 -54.68 0Z"/>
+  </g>
+</svg>
