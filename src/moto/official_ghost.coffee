@@ -439,13 +439,21 @@ class OfficialGhost
 
   init: ->
     @moto.init()
-    @passed = 0
-    @moving_blocks = ({ id: m.id, states: m.states, read: 0 } for m in @replay.moving_blocks || [])
+    @reset_events()
 
   reload: ->
     @moto.destroy()
     @moto = @new_moto()
     @init()
+
+  # Back to the start of the replay, with the same sprites (ReplayPlayer)
+  rewind: ->
+    @moto.rewind()
+    @reset_events()
+
+  reset_events: ->
+    @passed = 0
+    @moving_blocks = ({ id: m.id, states: m.states, read: 0 } for m in @replay.moving_blocks || [])
 
   move: ->
     @moto.move({})

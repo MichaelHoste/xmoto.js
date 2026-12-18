@@ -340,8 +340,7 @@
     this.favorites_button.addEventListener('click', function(event) {
       event.preventDefault(); // (in the label: not a click on the input)
       self.favorites_only = !self.favorites_only;
-      heart_animation(self.favorites_button, self.favorites_only);
-      heart_sound(self.favorites_only);
+      heart_animation(self.favorites_button, self.favorites_only); // (without sound)
       self.favorites_button.classList.toggle('lp-favorite', self.favorites_only);
       self.favorites_button.setAttribute('aria-pressed', String(self.favorites_only));
       self.query = null; // (filtered again)

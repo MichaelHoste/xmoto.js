@@ -32,6 +32,9 @@ class Ghosts
   reload: ->
     ghost.reload() for ghost in @all_ghosts()
 
+  rewind: ->
+    ghost.rewind() for ghost in @all_ghosts()
+
   move: ->
     ghost.move() for ghost in @all_ghosts()
 

@@ -202,7 +202,7 @@ class ReplayPlayer
     time  = Math.round(Math.max(0, Math.min(@duration, time)))
     level.silent = true
     if time < level.scene.time
-      level.restart()
+      level.rewind()
       level.physics.init()
     guard = 0
     level.physics.step() while level.scene.time < time && guard++ < 1000000

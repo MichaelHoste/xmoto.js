@@ -1184,6 +1184,17 @@
       return this.scene.restart();
     }
 
+    // Back to the start of a watched replay (ReplayPlayer going back in time):
+    // like restart, but the bikes keep their sprites (no blink)
+    rewind() {
+      this.reset_level_state();
+      this.ghosts.rewind();
+      this.moto.rewind();
+      this.physics_blocks.reset([this.moto]);
+      this.camera.restart();
+      return this.scene.restart();
+    }
+
     // Back to the last checkpoint after a death (Scene::playToCheckpoint): the
     // time goes on, and this run can't be saved anymore
     restart_at_checkpoint(position, direction) {
@@ -2106,7 +2117,7 @@
         time = Math.round(Math.max(0, Math.min(this.duration, time)));
         level.silent = true;
         if (time < level.scene.time) {
-          level.restart();
+          level.rewind();
           level.physics.init();
         }
         guard = 0;
@@ -15900,6 +15911,17 @@
       return results1;
     }
 
+    rewind() {
+      var ghost, len1, q, ref1, results1;
+      ref1 = this.all_ghosts();
+      results1 = [];
+      for (q = 0, len1 = ref1.length; q < len1; q++) {
+        ghost = ref1[q];
+        results1.push(ghost.rewind());
+      }
+      return results1;
+    }
+
     move() {
       var ghost, len1, q, ref1, results1;
       ref1 = this.all_ghosts();
@@ -16001,6 +16023,18 @@
         quad.destroy();
       }
       return this.rider.destroy();
+    }
+
+    // Back to the start with the same sprites (ReplayPlayer going back in time:
+    // rebuilt, the bike would disappear for a moment)
+    rewind(position = this.level.entities.player_start, direction = 1) {
+      this.dead = false;
+      this.finished = false;
+      this.end_time = null;
+      this.touching = [];
+      this.last_input = {};
+      this.somersaults = null;
+      return this.init_physics(position, direction);
     }
 
     // One step of physics (1/100s). input: up, down, left, right, space.
@@ -18086,8 +18120,24 @@
     }
 
     init() {
-      var m;
       this.moto.init();
+      return this.reset_events();
+    }
+
+    reload() {
+      this.moto.destroy();
+      this.moto = this.new_moto();
+      return this.init();
+    }
+
+    // Back to the start of the replay, with the same sprites (ReplayPlayer)
+    rewind() {
+      this.moto.rewind();
+      return this.reset_events();
+    }
+
+    reset_events() {
+      var m;
       this.passed = 0;
       return this.moving_blocks = (function() {
         var len1, q, ref1, results1;
@@ -18103,12 +18153,6 @@
         }
         return results1;
       }).call(this);
-    }
-
-    reload() {
-      this.moto.destroy();
-      this.moto = this.new_moto();
-      return this.init();
     }
 
     move() {

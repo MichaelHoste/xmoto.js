@@ -312,6 +312,16 @@ class Level
     @camera.restart()
     @scene.restart()
 
+  # Back to the start of a watched replay (ReplayPlayer going back in time):
+  # like restart, but the bikes keep their sprites (no blink)
+  rewind: ->
+    @reset_level_state()
+    @ghosts.rewind()
+    @moto.rewind()
+    @physics_blocks.reset([@moto])
+    @camera.restart()
+    @scene.restart()
+
   # Back to the last checkpoint after a death (Scene::playToCheckpoint): the
   # time goes on, and this run can't be saved anymore
   restart_at_checkpoint: (position, direction) ->

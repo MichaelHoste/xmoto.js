@@ -34,6 +34,17 @@ class Moto
     quad.destroy() for quad in @quads
     @rider.destroy()
 
+  # Back to the start with the same sprites (ReplayPlayer going back in time:
+  # rebuilt, the bike would disappear for a moment)
+  rewind: (position = @level.entities.player_start, direction = 1) ->
+    @dead        = false
+    @finished    = false
+    @end_time    = null
+    @touching    = []
+    @last_input  = {}
+    @somersaults = null
+    @init_physics(position, direction)
+
   # One step of physics (1/100s). input: up, down, left, right, space.
   # The entities and the events of the step are managed by the GameScene
   # (except for the ghosts, which only replay a run)
