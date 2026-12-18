@@ -9318,7 +9318,7 @@
   }).call(this);
 
   TimePanel = (function() {
-    var FONT_SIZE, HIGHSCORE_NONE, ROOM_NAME, SMALL_FONT_SIZE, STATUS_X1, STATUS_X2, STATUS_Y1, STATUS_Y2;
+    var FONT_SIZE, HIGHSCORE_NONE, MARGIN, ROOM_NAME, SMALL_FONT_SIZE, STATUS_X1, STATUS_X2, STATUS_Y1, STATUS_Y2;
 
     // Time of the game drawn in the canvas, like X-Moto's GameRenderer::renderTimePanel:
     // top left corner, medium font (DejaVu Sans, 22px), white with a black copy
@@ -9376,6 +9376,7 @@
         this.shadow.position.set(0, 0);
         this.text.position.set(1, 1);
         this.container = new PIXI.Container();
+        this.container.position.set(MARGIN, MARGIN);
         this.container.addChild(this.shadow);
         this.container.addChild(this.text);
         small_style = Object.assign({}, style, {
@@ -9579,6 +9580,10 @@
     FONT_SIZE = 22;
 
     SMALL_FONT_SIZE = 14;
+
+    MARGIN = 8; // px from the corner (X-Moto draws at 0, 0: here, the
+
+    // border of the page or of the screen is too close)
 
     // Square of the strawberries left ("dude::where are these values from ???")
     STATUS_X1 = 125;

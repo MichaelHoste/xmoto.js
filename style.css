@@ -1752,8 +1752,8 @@ html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
 /* the settings: a gear under the time, the menu opens on its right */
 .tc-settings {
   position: absolute;
-  top: 70px;
-  left: 6px;
+  top: 78px;  /* (under the time: TimePanel, 8px from the corner) */
+  left: 8px;
   z-index: 1;
   display: flex;
   gap: 6px;

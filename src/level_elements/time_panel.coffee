@@ -14,6 +14,8 @@ class TimePanel
 
   FONT_SIZE       = 22
   SMALL_FONT_SIZE = 14
+  MARGIN          = 8  # px from the corner (X-Moto draws at 0, 0: here, the
+                       # border of the page or of the screen is too close)
 
   # Square of the strawberries left ("dude::where are these values from ???")
   STATUS_X1 = 125
@@ -41,6 +43,7 @@ class TimePanel
     @text  .position.set(1, 1)
 
     @container = new PIXI.Container()
+    @container.position.set(MARGIN, MARGIN)
     @container.addChild(@shadow)
     @container.addChild(@text)
 
