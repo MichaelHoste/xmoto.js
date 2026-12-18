@@ -89,6 +89,7 @@
   function heart_sound(favorite) {
     var AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
+    try { if (localStorage.getItem('xmoto-js-original-muted') === 'true') return; } catch (e) {} // (the sound button of the game: off, Sounds.muted)
     try {
       audio_context = audio_context || new AudioContext();
       if (audio_context.state === 'suspended') audio_context.resume();

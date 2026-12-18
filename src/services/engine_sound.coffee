@@ -194,4 +194,5 @@ class EngineSound
     volume *= (1 + wobble * 0.6)
     volume  = 0 if @level.camera.active_object().dead # engine cuts on crash
     volume  = 0 if @level.paused || @level.silent     # (a watched replay paused)
+    volume  = 0 if Sounds.muted                       # (the sound button of the bar)
     @master.gain.setTargetAtTime(volume, now, 0.03)

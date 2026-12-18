@@ -4,9 +4,24 @@ class Sounds
   DB_FADE_RANGE   = 60 # dB attenuation from full volume (0dB) down to silence (60dB = 0.001x volume)
   DB_TO_LINEAR    = 20 # standard dB -> linear amplitude divisor
 
+  MUTED_KEY = 'xmoto-js-original-muted' # (localStorage)
+
+  # The sound button of the bar (ReplayPlayer): all the sounds of the game
+  # (music, sounds, engine) off, kept by the browser
+  @muted: try localStorage.getItem(MUTED_KEY) == 'true' catch then false
+
+  @set_muted: (muted) ->
+    Sounds.muted = muted
+    try localStorage.setItem(MUTED_KEY, String(muted))
+    Sounds.apply_muted()
+
+  @apply_muted: ->
+    if Sounds.muted then PIXI.sound.muteAll() else PIXI.sound.unmuteAll()
+
   constructor: (level) ->
     @level  = level
     @assets = level.assets
+    Sounds.apply_muted()
 
     @engine = new EngineSound(level)
     @list   = {} # sounds of the level, from the theme (event name => theme sound)

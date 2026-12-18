@@ -88,33 +88,6 @@ body::after {
   box-shadow: 0px 0px 30px #888;
 }
 
-#xmoto .fullscreen-button {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  z-index: 5;
-  width: 36px;
-  height: 36px;
-  padding: 6px;
-  border: none;
-  border-radius: 5px;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  cursor: pointer;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.2s ease-in-out ;
-}
-
-#xmoto:hover .fullscreen-button {
-  opacity: 0.5;
-  visibility: visible;
-}
-
-#xmoto:hover .fullscreen-button:hover {
-  opacity: 0.7;
-}
-
 /* The counters of debug mode (in #xmoto), above the top right corner of the
    game, on the left of the "normal mode" link and on its bottom line */
 .stats-fps {
@@ -1001,11 +974,9 @@ html.lp-no-scroll {
   box-shadow: 0 0 0 3px rgba(0, 136, 204, 0.25);
 }
 
-/* REPLAYS: the player of a watched replay, like a video (src/replay_player.coffee) */
-#xmoto.rp-active .fullscreen-button {
-  display: none !important; /* (in the bar) */
-}
-
+/* The bar at the bottom of the game (src/replay_player.coffee): restart,
+   sound and fullscreen when the level is played, the player of a watched
+   replay (like a video) */
 .rp-player {
   position: absolute;
   inset: 0;
@@ -1162,6 +1133,7 @@ html.lp-no-scroll {
   display: flex;
   align-items: center;
   height: 38px;
+  margin: 0 -9px; /* (the icons at the ends of the timeline, not their buttons) */
 }
 
 .rp-button {
@@ -1209,11 +1181,11 @@ html.lp-no-scroll {
 
 .rp-speed {
   position: relative;
-  margin-right: 4px;
 }
 
+/* (the same space around the text as around the icons: the same gaps) */
 .rp-speed-button {
-  min-width: 46px;
+  padding: 0 9px;
   font-size: 14px;
   font-weight: 600;
 }

@@ -1228,7 +1228,6 @@
 
     bind_fullscreen() {
       this.bind_fullscreen_double_click();
-      this.bind_fullscreen_button();
       return this.bind_fullscreen_change();
     }
 
@@ -1238,26 +1237,11 @@
       });
     }
 
-    bind_fullscreen_button(container_selector, level) {
-      return $(this.options.container).find('.fullscreen-button').off('click').on('click', () => { // unbind if level changed to avoid binding several times
-        return this.toggle_fullscreen();
-      });
-    }
-
-    show_fullscreen_button() {
-      return $(this.options.container).find('.fullscreen-button').show();
-    }
-
-    hide_fullscreen_button() {
-      return $(this.options.container).find('.fullscreen-button').hide();
-    }
-
     bind_fullscreen_change() {
       return $(document).off('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange').on('fullscreenchange webkitfullscreenchange mozfullscreenchange MSFullscreenChange', () => { // unbind if level changed to avoid binding several times
         var debug_canvas, new_scale_x, new_scale_y, ratio;
         debug_canvas = $('#xmoto-debug')[0];
         if (document.fullscreenElement) {
-          this.hide_fullscreen_button();
           this.original_width = this.options.width;
           this.original_height = this.options.height;
           this.original_scale_x = Constants.default_scale.x;
@@ -1280,7 +1264,6 @@
           this.camera.scale.x = new_scale_x;
           return this.camera.scale.y = new_scale_y;
         } else {
-          this.show_fullscreen_button();
           this.renderer.resize(this.original_width, this.original_height);
           this.options.width = this.original_width;
           this.options.height = this.original_height;
@@ -1863,11 +1846,15 @@
   ReplayPlayer = (function() {
     var ICONS, IDLE_TIME, JUMP, SPEEDS;
 
-    // The player of a watched replay, like a video: a click on the game plays or
-    // pauses it (a big icon fades in the middle), a bar at the bottom of the game
-    // (hidden after a while when the replay plays): the timeline (a click or a
-    // drag moves in time), play/pause, the time, the speed (×0.5 to ×3) and the
-    // fullscreen. Space plays or pauses, ← and → move by 5 seconds.
+    // The bar at the bottom of the game (hidden after a while without moving the
+    // mouse), the same for a level played and a watched replay.
+
+    // Played: restart (like Enter), the sound and the fullscreen.
+
+    // Watched, the replay has a player like a video: a click on the game plays or
+    // pauses it (a big icon fades in the middle), the timeline (a click or a drag
+    // moves in time), play/pause, the time, the speed (×0.5 to ×3), the sound and
+    // the fullscreen. Space plays or pauses, ← and → move by 5 seconds.
 
     // Moving in time: the level is played again without drawing nor sound, from
     // the start (back in time) or from now (forward). Watched, the level only
@@ -1886,16 +1873,16 @@
       init() {
         var replay, states;
         this.container = $(this.level.options.container);
-        this.container.find('.rp-player').remove(); // (the player of the previous level)
-        this.container.toggleClass('rp-active', this.active());
-        if (!this.active()) {
-          return;
+        this.container.find('.rp-player').remove(); // (the bar of the previous level)
+        this.watching = this.active();
+        this.container.toggleClass('rp-active', this.watching);
+        if (this.watching) {
+          replay = this.level.ghosts.player.replay;
+          states = replay.states;
+          this.duration = replay.finished ? replay.finish_time : states[states.length - 1].game_time;
+          this.ended = false;
+          this.pending = null; // time asked by the timeline (moved at the next frame)
         }
-        replay = this.level.ghosts.player.replay;
-        states = replay.states;
-        this.duration = replay.finished ? replay.finish_time : states[states.length - 1].game_time;
-        this.ended = false;
-        this.pending = null; // time asked by the timeline (moved at the next frame)
         this.build();
         this.bind();
         return this.show_bar();
@@ -1914,6 +1901,32 @@
       }
 
       build() {
+        if (this.watching) {
+          this.build_replay();
+        } else {
+          this.build_game();
+        }
+        this.container.append(this.element);
+        this.element.find('.rp-fullscreen').html(ICONS.fullscreen);
+        return this.show_sound();
+      }
+
+      // A level played: restart, the sound and the fullscreen
+      build_game() {
+        this.element = $(`<div class="rp-player rp-game">
+  <div class="rp-bar">
+    <div class="rp-controls">
+      <button class="rp-button rp-restart" type="button" title="Restart (enter)"></button>
+      <span class="rp-spacer"></span>
+      <button class="rp-button rp-sound" type="button"></button>
+      <button class="rp-button rp-fullscreen" type="button" title="Fullscreen (f)"></button>
+    </div>
+  </div>
+</div>`);
+        return this.element.find('.rp-restart').html(ICONS.restart);
+      }
+
+      build_replay() {
         var speed, speeds;
         speeds = ((function() {
           var q, results1;
@@ -1941,22 +1954,59 @@
         <button class="rp-button rp-speed-button" type="button" title="Speed"></button>
         <div class="rp-speed-menu">${speeds}</div>
       </div>
+      <button class="rp-button rp-sound" type="button"></button>
       <button class="rp-button rp-fullscreen" type="button" title="Fullscreen (f)"></button>
     </div>
   </div>
 </div>`);
-        this.container.append(this.element);
         this.feedback = this.element.find('.rp-feedback');
         this.progress = this.element.find('.rp-progress');
         this.handle = this.element.find('.rp-handle');
         this.hover = this.element.find('.rp-hover');
         this.tooltip = this.element.find('.rp-tooltip');
         this.time = this.element.find('.rp-time');
-        this.element.find('.rp-fullscreen').html(ICONS.fullscreen);
         return this.show_speed();
       }
 
       bind() {
+        var element;
+        element = this.element;
+        element.find('.rp-sound').on('click', (event) => {
+          Sounds.set_muted(!Sounds.muted);
+          this.show_sound();
+          return event.currentTarget.blur();
+        });
+        element.find('.rp-fullscreen').on('click', (event) => {
+          this.level.toggle_fullscreen();
+          return event.currentTarget.blur();
+        });
+        $(document).off('fullscreenchange.rp').on('fullscreenchange.rp', () => {
+          var ref1;
+          return (ref1 = this.element) != null ? ref1.find('.rp-fullscreen').html(document.fullscreenElement ? ICONS.exit : ICONS.fullscreen) : void 0;
+        });
+        // the bar is hidden after a while without moving the mouse (the game
+        // played, the replay playing)
+        element.on('mousemove', () => {
+          return this.show_bar();
+        });
+        element.on('mouseleave', () => {
+          return this.hide_bar_later(0);
+        });
+        if (this.watching) {
+          return this.bind_replay();
+        } else {
+          return this.bind_game();
+        }
+      }
+
+      bind_game() {
+        return this.element.find('.rp-restart').on('click', (event) => {
+          this.level.need_to_restart = true;
+          return event.currentTarget.blur(); // (Space flips the bike: it would press the button)
+        });
+      }
+
+      bind_replay() {
         var element, menu, time_at, timeline;
         element = this.element;
         timeline = element.find('.rp-timeline');
@@ -2011,21 +2061,6 @@
           menu.removeClass('rp-open');
           return this.show_speed();
         });
-        element.find('.rp-fullscreen').on('click', (event) => {
-          this.level.toggle_fullscreen();
-          return event.currentTarget.blur();
-        });
-        $(document).off('fullscreenchange.rp').on('fullscreenchange.rp', () => {
-          var ref1;
-          return (ref1 = this.element) != null ? ref1.find('.rp-fullscreen').html(document.fullscreenElement ? ICONS.exit : ICONS.fullscreen) : void 0;
-        });
-        // the bar is hidden after a while without moving the mouse (playing)
-        element.on('mousemove', () => {
-          return this.show_bar();
-        });
-        element.on('mouseleave', () => {
-          return this.hide_bar_later(0);
-        });
         // the keys (not when the list of levels or a field has them)
         this.keys = (event) => {
           var base1;
@@ -2055,7 +2090,7 @@
       // replay, the bar
       update() {
         var scene, state;
-        if (!this.element) {
+        if (!this.element || !this.watching) {
           return;
         }
         if (this.pending != null) {
@@ -2167,6 +2202,10 @@
         });
       }
 
+      show_sound() {
+        return this.element.find('.rp-sound').html(Sounds.muted ? ICONS.muted : ICONS.sound).attr('title', Sounds.muted ? 'Sound off' : 'Sound on').toggleClass('rp-off', Sounds.muted);
+      }
+
       show_bar() {
         var ref1;
         if ((ref1 = this.element) != null) {
@@ -2178,7 +2217,7 @@
       hide_bar_later(delay) {
         clearTimeout(this.idle_timer);
         return this.idle_timer = setTimeout(() => {
-          if (!this.element || this.level.paused || this.dragging || this.element.find('.rp-speed-menu').hasClass('rp-open')) {
+          if (!this.element || (this.watching && this.level.paused) || this.dragging || this.element.find('.rp-speed-menu').hasClass('rp-open')) {
             return;
           }
           if (delay > 0 && this.element.find('.rp-bar:hover').length) {
@@ -2215,6 +2254,9 @@
       pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>',
       replay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>',
       fullscreen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+      restart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>',
+      sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.3 6.3a8.2 8.2 0 0 1 0 11.4"/></svg>',
+      muted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></svg>',
       exit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
     };
 
@@ -8219,12 +8261,29 @@
   }).call(this);
 
   Sounds = (function() {
-    var DB_FADE_RANGE, DB_TO_LINEAR, MAX_AUDIBLE_PAN;
+    var DB_FADE_RANGE, DB_TO_LINEAR, MAX_AUDIBLE_PAN, MUTED_KEY;
 
     class Sounds {
+      static set_muted(muted) {
+        Sounds.muted = muted;
+        try {
+          localStorage.setItem(MUTED_KEY, String(muted));
+        } catch (error1) {}
+        return Sounds.apply_muted();
+      }
+
+      static apply_muted() {
+        if (Sounds.muted) {
+          return PIXI.sound.muteAll();
+        } else {
+          return PIXI.sound.unmuteAll();
+        }
+      }
+
       constructor(level) {
         this.level = level;
         this.assets = level.assets;
+        Sounds.apply_muted();
         this.engine = new EngineSound(level);
         this.list = {}; // sounds of the level, from the theme (event name => theme sound)
       }
@@ -8443,6 +8502,19 @@
     DB_FADE_RANGE = 60; // dB attenuation from full volume (0dB) down to silence (60dB = 0.001x volume)
 
     DB_TO_LINEAR = 20; // standard dB -> linear amplitude divisor
+
+    MUTED_KEY = 'xmoto-js-original-muted'; // (localStorage)
+
+    
+    // The sound button of the bar (ReplayPlayer): all the sounds of the game
+    // (music, sounds, engine) off, kept by the browser
+    Sounds.muted = (function() {
+      try {
+        return localStorage.getItem(MUTED_KEY) === 'true';
+      } catch (error1) {
+        return false;
+      }
+    })();
 
     return Sounds;
 
@@ -22007,6 +22079,9 @@
           volume = 0;
         }
         if (this.level.paused || this.level.silent) { // (a watched replay paused)
+          volume = 0;
+        }
+        if (Sounds.muted) { // (the sound button of the bar)
           volume = 0;
         }
         return this.master.gain.setTargetAtTime(volume, now, 0.03);
