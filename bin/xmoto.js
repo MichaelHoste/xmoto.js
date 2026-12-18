@@ -712,8 +712,8 @@
     ${!kept ? '<div class="fp-note">From a checkpoint: this run isn\'t kept</div>' : ''}
     ${lines.length ? `<div class=\"fp-lines\">${lines.join('')}</div>` : ''}
     <div class="fp-buttons">
-      <button type="button" class="fp-button fp-primary fp-retry">${touch ? ICONS.retry : ''}Try again${key('Enter')}</button>
-      ${this.has_next ? `<button type=\"button\" class=\"fp-button fp-next\">Next level${touch ? ICONS.next : key('→')}</button>` : ''}
+      <button type="button" class="fp-button fp-primary fp-retry"><span class="fp-text">${touch ? ICONS.retry : ''}Try again</span>${key('Enter')}</button>
+      ${this.has_next ? `<button type=\"button\" class=\"fp-button fp-next\"><span class=\"fp-text\">Next level${touch ? ICONS.next : ''}</span>${key('→')}</button>` : ''}
     </div>
   </div>
 </div>`);

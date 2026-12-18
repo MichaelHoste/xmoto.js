@@ -1621,10 +1621,25 @@ html.lp-no-scroll {
   background: #E8E8E8;
 }
 
-.fp-button svg {
+.fp-text {
+  white-space: nowrap;
+}
+
+/* (in the line of the text: centered on its capitals, whatever the font of
+   the phone; 1cap: the height of its capitals) */
+.fp-text svg {
   width: 16px;
   height: 16px;
-  transform: translateY(0.1em); /* (centered on the capitals, not on the line with its descenders) */
+  vertical-align: -0.17em;
+  vertical-align: calc((1cap - 16px) / 2);
+}
+
+.fp-text svg:first-child {
+  margin-right: 7px;
+}
+
+.fp-text svg:last-child {
+  margin-left: 7px;
 }
 
 .fp-button kbd {

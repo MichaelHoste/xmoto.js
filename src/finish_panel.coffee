@@ -62,8 +62,8 @@ class FinishPanel
           #{if !kept then '<div class="fp-note">From a checkpoint: this run isn\'t kept</div>' else ''}
           #{if lines.length then "<div class=\"fp-lines\">#{lines.join('')}</div>" else ''}
           <div class="fp-buttons">
-            <button type="button" class="fp-button fp-primary fp-retry">#{if touch then ICONS.retry else ''}Try again#{key('Enter')}</button>
-            #{if @has_next then "<button type=\"button\" class=\"fp-button fp-next\">Next level#{if touch then ICONS.next else key('→')}</button>" else ''}
+            <button type="button" class="fp-button fp-primary fp-retry"><span class="fp-text">#{if touch then ICONS.retry else ''}Try again</span>#{key('Enter')}</button>
+            #{if @has_next then "<button type=\"button\" class=\"fp-button fp-next\"><span class=\"fp-text\">Next level#{if touch then ICONS.next else ''}</span>#{key('→')}</button>" else ''}
           </div>
         </div>
       </div>
