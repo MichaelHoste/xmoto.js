@@ -25,9 +25,15 @@ class EngineSound
   throttle_vol: 0.55 # volume under full throttle
 
   # A single shared AudioContext across every level/game, so we don't leak a
-  # context per `.xmoto()` load (Level has no destroy path).
+  # context per `.xmoto()` load (Level has no destroy path). On a phone, a
+  # bigger buffer ("playback"): busy drawing the game, the phone runs out of
+  # sound with the small one and the engine crackles
   audio_context: ->
-    window.__xmoto_audio_ctx ?= new (window.AudioContext || window.webkitAudioContext)()
+    Context = window.AudioContext || window.webkitAudioContext
+    window.__xmoto_audio_ctx ?= if @level.options.mobile
+      try new Context({ latencyHint: 'playback' }) catch then new Context()
+    else
+      new Context()
 
   init: ->
     @ctx = @audio_context()

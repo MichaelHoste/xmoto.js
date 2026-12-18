@@ -1490,6 +1490,44 @@ html.mobile .rp-ghost-action svg {
   height: 13px;
 }
 
+/* (a phone: the bar of the replays and its buttons bigger for the fingers) */
+html.mobile .rp-controls {
+  height: 50px;
+}
+
+html.mobile .rp-button {
+  height: 46px;
+  min-width: 46px;
+}
+
+html.mobile .rp-timeline {
+  height: 28px;
+}
+
+html.mobile .rp-track {
+  top: 12px;
+}
+
+html.mobile .rp-handle {
+  top: 14px;
+  transform: scale(1);
+}
+
+html.mobile .rp-center:not(.rp-alone) {
+  height: 40px;
+  border-radius: 20px;
+}
+
+html.mobile .rp-ghost, html.mobile .rp-ghost-name {
+  height: 32px;
+  border-radius: 16px;
+}
+
+html.mobile .rp-ghost-action {
+  width: 32px;
+  height: 32px;
+}
+
 /* (installed on the home screen: already the whole screen) */
 html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
   display: none !important;
@@ -1565,7 +1603,7 @@ html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
      of a phone: the same look on every phone), within limits (a tablet: not
      huge); the zones start from the corners, where the thumbs are */
   --tc-pad:  clamp(64px, calc(var(--mobile-height, 100vh) * 0.2), 100px);
-  --tc-zone: min(calc(var(--tc-pad) * 1.9), calc(var(--mobile-width, 100vw) * 0.16));
+  --tc-zone: min(calc(var(--tc-pad) * 1.4), calc(var(--mobile-width, 100vw) * 0.14));
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -1578,13 +1616,13 @@ html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
 
 .tc-zone {
   position: absolute;
-  top: 35%;
+  top: 45%;
   bottom: 0;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   width: var(--tc-zone);
-  padding-bottom: calc(var(--tc-pad) * 0.55);
+  padding-bottom: calc(var(--tc-pad) * 0.28);
   box-sizing: border-box;
 }
 

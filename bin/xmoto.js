@@ -2176,12 +2176,21 @@
       }
 
       bind_replay() {
-        var element, menu, time_at, timeline;
+        var element, menu, screen, time_at, timeline;
         element = this.element;
         timeline = element.find('.rp-timeline');
-        // a click on the game: play or pause (a double click: the fullscreen)
-        element.find('.rp-screen').on('click', () => {
-          return this.toggle(true);
+        // a click on the game: play or pause (a double click: the fullscreen). On a
+        // phone, a tap while the bar is hidden only shows it (like the videos)
+        screen = element.find('.rp-screen');
+        screen.on('pointerdown', () => {
+          return this.hidden_on_press = element.hasClass('rp-idle');
+        });
+        screen.on('click', () => {
+          if (this.level.options.mobile && this.hidden_on_press) {
+            return this.show_bar();
+          } else {
+            return this.toggle(true);
+          }
         });
         element.find('.rp-play').on('click', (event) => {
           this.toggle(false);
@@ -2388,7 +2397,7 @@
         if ((ref1 = this.element) != null) {
           ref1.removeClass('rp-idle');
         }
-        return this.hide_bar_later(IDLE_TIME);
+        return this.hide_bar_later(this.level.options.mobile ? IDLE_TIME * 2 : IDLE_TIME);
       }
 
       hide_bar_later(delay) {
@@ -2469,7 +2478,7 @@
   }).call(this);
 
   TouchControls = (function() {
-    var BIKE, DEAD_DELAY, DOUBLE_NEAR, DOUBLE_TAP, FADE_DELAY, ICONS, KEYS, TAP_LENGTH, TILT_DEAD, TILT_FULL, TILT_KEY, TILT_SMOOTH, TILT_WAIT;
+    var BIKE, DEAD_DELAY, FADE_DELAY, ICONS, KEYS, TILT_DEAD, TILT_FULL, TILT_KEY, TILT_SMOOTH, TILT_WAIT;
 
     // The touch controls of a level played on a phone or a tablet
     // (options.mobile, see mobile.js), like the mobile games of the kind
@@ -2483,9 +2492,8 @@
     //   short arrow, the pedals of the throttle (green when pressed) and of the
     //   brake (red); a glow and a short vibration when pressed, they fade after a
     //   while without a touch (the zones stay);
-    // - the change of direction: a double tap in the middle of the screen, where
-    //   no zone is (a quick tap again on the throttle doesn't turn the bike), a
-    //   "⇄" shows where;
+    // - the change of direction: a tap in the middle of the screen, where no zone
+    //   is (the thumbs on their zones don't turn the bike), a "⇄" shows where;
     // - buttons: restart alone in the top right corner, the list of levels next to
     //   it (with the name of the level), the rest under a gear under the time
     //   (sound, tilt, fullscreen);
@@ -2510,11 +2518,9 @@
         this.pointers = {}; // pointerId => zone under the finger
         this.pressed = {}; // key => pressed by a finger
         this.tilt = false;
-        this.last_tap = null; // (the change of direction: the first tap in the middle)
       }
 
-      
-        // A level played on a phone (a watched replay has the player of ReplayPlayer)
+      // A level played on a phone (a watched replay has the player of ReplayPlayer)
       active() {
         return !!this.level.options.mobile && !!this.level.options.playable;
       }
@@ -2573,7 +2579,7 @@
   ${zone('lean-forward', 'lean_forward', 'Lean forward')}
   ${zone('brake', 'brake', 'Brake')}
   ${zone('throttle', 'throttle', 'Throttle')}
-  <div class="tc-zone tc-middle" data-zone="middle" aria-label="Double tap: change of direction"></div>
+  <div class="tc-zone tc-middle" data-zone="middle" aria-label="Tap: change of direction"></div>
   <div class="tc-top">
     ${levels}
     <button class="tc-button tc-restart" type="button" title="Restart">${ICONS.restart}</button>
@@ -2672,7 +2678,7 @@
       }
 
       pointer_down(event) {
-        var zone;
+        var going_on, zone;
         if (event.target.closest('.tc-top, .tc-settings')) { // (the buttons)
           return;
         }
@@ -2681,7 +2687,8 @@
         this.show_menu(false);
         // after a death: a tap goes on (checkpoint, or the level again), and the
         // finger still presses its zone
-        if (this.level.moto.dead && (this.dead_since != null) && performance.now() - this.dead_since > DEAD_DELAY) {
+        going_on = this.level.moto.dead && (this.dead_since != null) && performance.now() - this.dead_since > DEAD_DELAY;
+        if (going_on) {
           if (this.level.scene.checkpoint) {
             this.level.scene.play_to_checkpoint();
           } else {
@@ -2689,8 +2696,8 @@
           }
         }
         zone = this.zone_at(event.clientX, event.clientY);
-        if (zone === 'middle') {
-          this.double_tap(event);
+        if (zone === 'middle' && !going_on && !this.level.moto.dead) { // (the tap after a death doesn't turn the new bike)
+          this.flip(event);
         }
         this.pointers[event.pointerId] = zone;
         return this.apply();
@@ -2710,14 +2717,10 @@
       }
 
       pointer_up(event) {
-        var ref1;
         if (!(event.pointerId in this.pointers)) {
           return;
         }
         delete this.pointers[event.pointerId];
-        if (((ref1 = this.last_tap) != null ? ref1.id : void 0) === event.pointerId) {
-          this.last_tap.length = performance.now() - this.last_tap.time;
-        }
         this.apply();
         if (Object.keys(this.pointers).length === 0) { // (the fade starts again)
           return this.wake();
@@ -2725,29 +2728,14 @@
       }
 
       
-        // The change of direction: a second short tap, near the first one, in the
-      // middle of the screen (where no zone is: a single tap does nothing, nothing
-      // waits)
-      double_tap(event) {
-        var first, now, ref1;
-        now = performance.now();
-        first = this.last_tap;
-        if (first && now - first.time < DOUBLE_TAP && ((ref1 = first.length) != null ? ref1 : 0) < TAP_LENGTH && Math.hypot(event.clientX - first.x, event.clientY - first.y) < DOUBLE_NEAR) {
-          this.last_tap = null;
-          this.level.input.space = true;
-          this.flash(event);
-          return typeof navigator.vibrate === "function" ? navigator.vibrate(12) : void 0;
-        } else {
-          return this.last_tap = {
-            id: event.pointerId,
-            time: now,
-            x: event.clientX,
-            y: event.clientY
-          };
-        }
+        // The change of direction: a tap in the middle of the screen (where no zone is)
+      flip(event) {
+        this.level.input.space = true;
+        this.flash(event);
+        return typeof navigator.vibrate === "function" ? navigator.vibrate(12) : void 0;
       }
 
-      // "⇄" where the double tap was (in the axes of the layer: it may be turned)
+      // "⇄" where the tap was (in the axes of the layer: it may be turned)
       flash(event) {
         var flash, rect, ref1, x, y;
         rect = this.element[0].getBoundingClientRect();
@@ -3026,12 +3014,6 @@
     TILT_WAIT = 2000; // ms: no sensor data after that, the tilt isn't available
 
     DEAD_DELAY = 400; // ms after a death before a tap goes on (the fingers still on the screen)
-
-    DOUBLE_TAP = 350; // ms between the 2 taps of a change of direction
-
-    DOUBLE_NEAR = 45; // px between them
-
-    TAP_LENGTH = 250; // ms: the first tap is a tap, not a press
 
     FADE_DELAY = 4000; // ms without a touch: the icons fade
 
@@ -22938,9 +22920,25 @@
 
       
         // A single shared AudioContext across every level/game, so we don't leak a
-      // context per `.xmoto()` load (Level has no destroy path).
+      // context per `.xmoto()` load (Level has no destroy path). On a phone, a
+      // bigger buffer ("playback"): busy drawing the game, the phone runs out of
+      // sound with the small one and the engine crackles
       audio_context() {
-        return window.__xmoto_audio_ctx != null ? window.__xmoto_audio_ctx : window.__xmoto_audio_ctx = new (window.AudioContext || window.webkitAudioContext)();
+        var Context;
+        Context = window.AudioContext || window.webkitAudioContext;
+        return window.__xmoto_audio_ctx != null ? window.__xmoto_audio_ctx : window.__xmoto_audio_ctx = (function() {
+          if (this.level.options.mobile) {
+            try {
+              return new Context({
+                latencyHint: 'playback'
+              });
+            } catch (error1) {
+              return new Context();
+            }
+          } else {
+            return new Context();
+          }
+        }).call(this);
       }
 
       init() {

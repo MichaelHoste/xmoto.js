@@ -138,9 +138,8 @@ or deploy.
   lean forward inside; right thumb: brake inside, throttle outside; several
   fingers, a finger can slide), icons that show the action (a small bike
   leaning under a short arrow, pedals), glow and vibration when pressed,
-  faded after 4s without a touch; the change of direction is a double tap
-  in the middle of the screen, where no zone is (a quick tap again on the
-  throttle doesn't turn the bike); restart alone in the top right corner,
+  faded after 4s without a touch; the change of direction is a tap in the
+  middle of the screen, where no zone is; restart alone in the top right corner,
   the levels next to it, sound, tilt and fullscreen under a gear under the
   time; a tap after a death (checkpoint, else restart). The tilt
   (off at first, localStorage `xmoto-js-original-tilt`) leans the bike with
@@ -154,7 +153,9 @@ or deploy.
   level played, and a tap opens a level (`options.mobile` of
   `LevelPicker`). On a phone the bar of a level played only keeps "Race" and
   the ghosts (bottom middle); a watched replay keeps its bar, with the
-  button of the levels. The renderer of the previous level is destroyed at
+  button of the levels (a tap while the bar is hidden only shows it). The
+  engine sound uses a bigger audio buffer on a phone (`latencyHint:
+  'playback'`: it crackled). The renderer of the previous level is destroyed at
   each new level (its WebGL context). It can be installed on the home screen
   (`manifest.json`: fullscreen, landscape, `icons/`; the `apple-*` tags of
   index.html for iOS; no service worker, the install from the menu of Chrome

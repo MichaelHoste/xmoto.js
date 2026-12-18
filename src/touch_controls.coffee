@@ -10,9 +10,8 @@
 #   short arrow, the pedals of the throttle (green when pressed) and of the
 #   brake (red); a glow and a short vibration when pressed, they fade after a
 #   while without a touch (the zones stay);
-# - the change of direction: a double tap in the middle of the screen, where
-#   no zone is (a quick tap again on the throttle doesn't turn the bike), a
-#   "⇄" shows where;
+# - the change of direction: a tap in the middle of the screen, where no zone
+#   is (the thumbs on their zones don't turn the bike), a "⇄" shows where;
 # - buttons: restart alone in the top right corner, the list of levels next to
 #   it (with the name of the level), the rest under a gear under the time
 #   (sound, tilt, fullscreen);
@@ -31,9 +30,6 @@ class TouchControls
   TILT_SMOOTH = 0.35 # (low-pass filter of the gravity)
   TILT_WAIT   = 2000 # ms: no sensor data after that, the tilt isn't available
   DEAD_DELAY  = 400  # ms after a death before a tap goes on (the fingers still on the screen)
-  DOUBLE_TAP  = 350  # ms between the 2 taps of a change of direction
-  DOUBLE_NEAR = 45   # px between them
-  TAP_LENGTH  = 250  # ms: the first tap is a tap, not a press
   FADE_DELAY  = 4000 # ms without a touch: the icons fade
 
   # The keys of the zones (the tilt leans: the left thumb brakes, the right
@@ -67,7 +63,6 @@ class TouchControls
     @pointers = {} # pointerId => zone under the finger
     @pressed  = {} # key => pressed by a finger
     @tilt     = false
-    @last_tap = null # (the change of direction: the first tap in the middle)
 
   # A level played on a phone (a watched replay has the player of ReplayPlayer)
   active: ->
@@ -116,7 +111,7 @@ class TouchControls
           #{zone('lean-forward', 'lean_forward', 'Lean forward')}
           #{zone('brake',        'brake',        'Brake')}
           #{zone('throttle',     'throttle',     'Throttle')}
-          <div class="tc-zone tc-middle" data-zone="middle" aria-label="Double tap: change of direction"></div>
+          <div class="tc-zone tc-middle" data-zone="middle" aria-label="Tap: change of direction"></div>
           <div class="tc-top">
             #{levels}
             <button class="tc-button tc-restart" type="button" title="Restart">#{ICONS.restart}</button>
@@ -186,11 +181,12 @@ class TouchControls
 
     # after a death: a tap goes on (checkpoint, or the level again), and the
     # finger still presses its zone
-    if @level.moto.dead && @dead_since? && performance.now() - @dead_since > DEAD_DELAY
+    going_on = @level.moto.dead && @dead_since? && performance.now() - @dead_since > DEAD_DELAY
+    if going_on
       if @level.scene.checkpoint then @level.scene.play_to_checkpoint() else @level.need_to_restart = true
 
     zone = @zone_at(event.clientX, event.clientY)
-    @double_tap(event) if zone == 'middle'
+    @flip(event) if zone == 'middle' && !going_on && !@level.moto.dead # (the tap after a death doesn't turn the new bike)
     @pointers[event.pointerId] = zone
     @apply()
 
@@ -204,27 +200,16 @@ class TouchControls
   pointer_up: (event) =>
     return if !(event.pointerId of @pointers)
     delete @pointers[event.pointerId]
-    if @last_tap?.id == event.pointerId
-      @last_tap.length = performance.now() - @last_tap.time
     @apply()
     @wake() if Object.keys(@pointers).length == 0 # (the fade starts again)
 
-  # The change of direction: a second short tap, near the first one, in the
-  # middle of the screen (where no zone is: a single tap does nothing, nothing
-  # waits)
-  double_tap: (event) ->
-    now   = performance.now()
-    first = @last_tap
-    if first && now - first.time < DOUBLE_TAP && (first.length ? 0) < TAP_LENGTH &&
-       Math.hypot(event.clientX - first.x, event.clientY - first.y) < DOUBLE_NEAR
-      @last_tap = null
-      @level.input.space = true
-      @flash(event)
-      navigator.vibrate?(12)
-    else
-      @last_tap = { id: event.pointerId, time: now, x: event.clientX, y: event.clientY }
+  # The change of direction: a tap in the middle of the screen (where no zone is)
+  flip: (event) ->
+    @level.input.space = true
+    @flash(event)
+    navigator.vibrate?(12)
 
-  # "⇄" where the double tap was (in the axes of the layer: it may be turned)
+  # "⇄" where the tap was (in the axes of the layer: it may be turned)
   flash: (event) ->
     rect = @element[0].getBoundingClientRect()
     [x, y] = if window.XMotoMobile?.turned

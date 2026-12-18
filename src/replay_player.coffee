@@ -211,8 +211,13 @@ class ReplayPlayer
     element  = @element
     timeline = element.find('.rp-timeline')
 
-    # a click on the game: play or pause (a double click: the fullscreen)
-    element.find('.rp-screen').on('click', => @toggle(true))
+    # a click on the game: play or pause (a double click: the fullscreen). On a
+    # phone, a tap while the bar is hidden only shows it (like the videos)
+    screen = element.find('.rp-screen')
+    screen.on('pointerdown', => @hidden_on_press = element.hasClass('rp-idle'))
+    screen.on('click', =>
+      if @level.options.mobile && @hidden_on_press then @show_bar() else @toggle(true)
+    )
     element.find('.rp-play').on('click', (event) => @toggle(false); event.currentTarget.blur())
     element.find('.rp-exit').on('click', => @level.options.exit_replay?())
 
@@ -357,7 +362,7 @@ class ReplayPlayer
 
   show_bar: ->
     @element?.removeClass('rp-idle')
-    @hide_bar_later(IDLE_TIME)
+    @hide_bar_later(if @level.options.mobile then IDLE_TIME * 2 else IDLE_TIME)
 
   hide_bar_later: (delay) ->
     clearTimeout(@idle_timer)
