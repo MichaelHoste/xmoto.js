@@ -845,7 +845,7 @@
 
     load_from_file(filename, callback) {
       this.file = filename;
-      this.personal_loading = this.load_personal_best(filename);
+      this.personal_loading = Promise.all([this.load_personal_best(filename), this.load_world_record()]);
       return this.assets.parse_theme(() => {
         return $.ajax({
           type: "GET",
@@ -912,6 +912,21 @@
       });
     }
 
+    // The world record of the level (options.world_record.replay): its ghost
+    // when the level is played, loaded once its switch is on (Ghosts.enabled)
+    load_world_record() {
+      var ref1, url;
+      url = (ref1 = this.options.world_record) != null ? ref1.replay : void 0;
+      if (!url || !this.options.playable || this.options.check_replay || !Ghosts.enabled.record) {
+        return Promise.resolve();
+      }
+      return this.record_loading != null ? this.record_loading : this.record_loading = OfficialReplay.load(url).then((replay) => {
+        return this.ghosts.set_record(replay);
+      }).catch(function(error) {
+        return console.warn(`XMoto warning: the world record can't be read (${error.message}).`);
+      });
+    }
+
     // A finished run better than the best one of the player: kept with its
     // replay (LocalRecords), and its ghost replaces the previous one
     save_personal_best(recorder) {
@@ -936,7 +951,7 @@
         });
         return OfficialReplay.parse(rpl).then((replay) => {
           if (window.xmoto_level === this) {
-            return this.ghosts.set_personal(replay, true);
+            return this.ghosts.set_personal(replay);
           }
         });
       }).catch(function(error) {
@@ -1361,7 +1376,8 @@
         playable: true, // if false, just watch the replay that is followed
         exit_replay: null, // function: the × of the bar of a watched replay (ReplayPlayer)
         local_records: true, // best runs of the player kept in the browser (LocalRecords), with their ghost
-        world_record: null, // { time: (hundredths), player: } shown under the time (time panel)
+        world_record: null, // { time: (hundredths), player:, replay: (url) } shown under the time (time panel), its ghost (Ghosts)
+        watch_replay: null, // function('record' or 'personal'): the ▶ of a ghost in the bar (ReplayPlayer)
         
         // Zoom
         zoom: Constants.default_scale.x, // Zoom of camera
@@ -1845,12 +1861,16 @@
   }).call(this);
 
   ReplayPlayer = (function() {
-    var ICONS, IDLE_TIME, JUMP, SPEEDS;
+    var GHOSTS, ICONS, IDLE_TIME, JUMP, SPEEDS;
 
     // The bar at the bottom of the game (hidden after a while without moving the
     // mouse), the same for a level played and a watched replay.
 
-    // Played: restart (like Enter), the sound and the fullscreen.
+    // Played: restart (like Enter), the sound and the fullscreen. In the middle,
+    // "Play" and a chip for the ghost of the world record ("WR") and for the one
+    // of the best run of the player ("Your best"), when they exist: a click on
+    // its name shows or hides the ghost (Ghosts#toggle, kept by the browser), its
+    // ▶ watches that run (options.watch_replay).
 
     // Watched, the replay has a player like a video: a click on the game plays or
     // pauses it (a big icon fades in the middle), the timeline (a click or a drag
@@ -1921,6 +1941,10 @@
   <div class="rp-bar">
     <div class="rp-controls">
       <button class="rp-button rp-restart" type="button" title="Restart (enter)"></button>
+      <div class="rp-center">
+        <span class="rp-mode">Play</span>
+        <span class="rp-ghosts"></span>
+      </div>
       <span class="rp-spacer"></span>
       <button class="rp-button rp-sound" type="button"></button>
       <button class="rp-button rp-fullscreen" type="button" title="Fullscreen (f)"></button>
@@ -2020,10 +2044,59 @@
       }
 
       bind_game() {
-        return this.element.find('.rp-restart').on('click', (event) => {
+        this.element.find('.rp-restart').on('click', (event) => {
           this.level.need_to_restart = true;
           return event.currentTarget.blur(); // (Space flips the bike: it would press the button)
         });
+        this.element.on('click', '.rp-ghost-toggle', (event) => {
+          this.level.ghosts.toggle($(event.currentTarget).closest('.rp-ghost').data('kind'));
+          event.currentTarget.blur();
+          return this.show_ghosts();
+        });
+        this.element.on('click', '.rp-ghost-watch', (event) => {
+          var base1;
+          return typeof (base1 = this.level.options).watch_replay === "function" ? base1.watch_replay($(event.currentTarget).closest('.rp-ghost').data('kind')) : void 0;
+        });
+        return this.show_ghosts();
+      }
+
+      show_ghosts() {
+        var chip, chips, ghosts, key, kind, kinds, on_, ref1;
+        ghosts = this.level.ghosts;
+        kinds = [];
+        if ((ref1 = this.level.options.world_record) != null ? ref1.replay : void 0) {
+          kinds.push('record');
+        }
+        if (ghosts.replays.personal) {
+          kinds.push('personal');
+        }
+        key = ((function() {
+          var len1, q, results1;
+          results1 = [];
+          for (q = 0, len1 = kinds.length; q < len1; q++) {
+            kind = kinds[q];
+            results1.push(`${kind}:${Ghosts.enabled[kind]}`);
+          }
+          return results1;
+        })()).join(' ');
+        if (key === this.ghosts_key) {
+          return;
+        }
+        this.ghosts_key = key;
+        chips = (function() {
+          var len1, q, results1;
+          results1 = [];
+          for (q = 0, len1 = kinds.length; q < len1; q++) {
+            kind = kinds[q];
+            on_ = Ghosts.enabled[kind];
+            chip = $('<span class="rp-ghost"></span>').attr('data-kind', kind).toggleClass('rp-off', !on_);
+            chip.append($('<button class="rp-ghost-toggle" type="button"></button>').text(GHOSTS[kind].name).attr('title', `${on_ ? 'Hide' : 'Show'} the ghost of ${GHOSTS[kind].title}`).attr('aria-pressed', String(on_)));
+            chip.append($('<button class="rp-ghost-watch" type="button"></button>').html(ICONS.watch).attr('title', `Watch ${GHOSTS[kind].title}`));
+            results1.push(chip);
+          }
+          return results1;
+        })();
+        return this.element.find('.rp-ghosts').empty().append(chips);
       }
 
       bind_replay() {
@@ -2114,8 +2187,11 @@
       // replay, the bar
       update() {
         var scene, state;
-        if (!this.element || !this.watching) {
+        if (!this.element) {
           return;
+        }
+        if (!this.watching) {
+          return this.show_ghosts();
         }
         if (this.pending != null) {
           this.seek(this.pending);
@@ -2281,8 +2357,22 @@
       restart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>',
       sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.3 6.3a8.2 8.2 0 0 1 0 11.4"/></svg>',
       muted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></svg>',
+      watch: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
       close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>',
       exit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
+    };
+
+    // The chips of the ghosts (in the middle of the bar of a level played),
+    // built again when they change (ex. a first finished run: "Your best")
+    GHOSTS = {
+      record: {
+        name: 'WR',
+        title: 'the world record'
+      },
+      personal: {
+        name: 'Your best',
+        title: 'your best run'
+      }
     };
 
     return ReplayPlayer;
@@ -15948,22 +16038,42 @@
   }).call(this);
 
   Ghosts = (function() {
-    var PERSONAL_LABEL;
+    var ENABLED_KEY, PERSONAL_LABEL, RECORD_LABEL;
 
     // The bikes of the replays (OfficialGhost): the replays of options.replays
-    // (the world record, a dropped .rpl...) and the best run of the player
-    // (LocalRecords). @player is the bike that is watched (follow: true, the
-    // level isn't played), @personal the best run of the player.
+    // (a dropped .rpl...), the world record (@record) and the best run of the
+    // player (@personal, LocalRecords). @player is the bike that is watched
+    // (follow: true, the level isn't played).
+
+    // The level played has a switch for the ghost of the world record and for
+    // the one of the best run (the "WR" and "Your best" of the bar, ReplayPlayer):
+    // kept by the browser (Ghosts.enabled), both on at first. Their replays are
+    // kept (@replays): a switch turned on shows the ghost at once, where it is at
+    // this time of its run.
+
     // The ghosts raced against have a label under them (GhostLabels): "Your
-    // best" (@personal) or the label of their replay (options.replays, "WR").
+    // best", "WR" or the label of their replay (options.replays).
     class Ghosts {
+      static set_enabled(kind, value) {
+        Ghosts.enabled[kind] = value;
+        try {
+          return localStorage.setItem(ENABLED_KEY, JSON.stringify(Ghosts.enabled));
+        } catch (error1) {}
+      }
+
       constructor(level) {
         this.level = level;
         this.assets = level.assets;
         this.options = level.options;
         this.player = void 0;
         this.personal = void 0;
+        this.record = void 0;
         this.others = [];
+        this.replays = {
+          record: null,
+          personal: null // (OfficialReplay)
+        };
+        this.started = false; // (init: the level is played)
         this.labels = new GhostLabels(level);
         this.load_replays();
       }
@@ -15983,6 +16093,9 @@
         var ghosts;
         ghosts = [];
         ghosts = ghosts.concat(this.others);
+        if (this.record) {
+          ghosts.push(this.record);
+        }
         if (this.personal) {
           ghosts.push(this.personal);
         }
@@ -15993,14 +16106,13 @@
       }
 
       init() {
-        var ghost, len1, q, ref1, results1;
+        var ghost, len1, q, ref1;
         ref1 = this.all_ghosts();
-        results1 = [];
         for (q = 0, len1 = ref1.length; q < len1; q++) {
           ghost = ref1[q];
-          results1.push(ghost.init());
+          ghost.init();
         }
-        return results1;
+        return this.started = true;
       }
 
       reload() {
@@ -16078,21 +16190,67 @@
 
       // The best run of the player (an OfficialReplay): its ghost (replaced, and
       // started now if the level is already played)
-      set_personal(replay, started = false) {
-        var ref1;
-        if ((ref1 = this.personal) != null) {
+      set_personal(replay) {
+        this.replays.personal = replay;
+        return this.show('personal');
+      }
+
+      // The world record (an OfficialReplay, options.world_record.replay)
+      set_record(replay) {
+        this.replays.record = replay;
+        return this.show('record');
+      }
+
+      // The switch of a ghost (the bar): kept by the browser, the ghost shown or removed
+      toggle(kind) {
+        Ghosts.set_enabled(kind, !Ghosts.enabled[kind]);
+        if (kind === 'record' && !this.replays.record) { // (not loaded while off)
+          this.level.load_world_record();
+        }
+        return this.show(kind);
+      }
+
+      // The ghost of the world record or of the best run, if its switch is on
+      // (built again from its replay)
+      show(kind) {
+        var ghost, ref1, replay;
+        if ((ref1 = this[kind]) != null) {
           ref1.moto.destroy();
         }
-        this.personal = new OfficialGhost(this.level, replay);
-        this.personal.label = PERSONAL_LABEL;
-        if (started) {
-          return this.personal.init();
+        this[kind] = void 0;
+        replay = this.replays[kind];
+        if (!replay || !Ghosts.enabled[kind]) {
+          return;
         }
+        ghost = new OfficialGhost(this.level, replay);
+        ghost.label = kind === 'record' ? RECORD_LABEL : PERSONAL_LABEL;
+        if (this.started) {
+          ghost.init();
+        }
+        return this[kind] = ghost;
       }
 
     };
 
     PERSONAL_LABEL = 'Your best'; // GAMETEXT_GHOST_BEST
+
+    RECORD_LABEL = 'WR'; // (the room of the world records)
+
+    ENABLED_KEY = 'xmoto-js-original-ghosts'; // (localStorage)
+
+    
+    // The switches: { record: true, personal: true }
+    Ghosts.enabled = (function() {
+      var enabled;
+      enabled = {
+        record: true,
+        personal: true
+      };
+      try {
+        Object.assign(enabled, JSON.parse(localStorage.getItem(ENABLED_KEY) || '{}'));
+      } catch (error1) {}
+      return enabled;
+    })();
 
     return Ghosts;
 

@@ -70,7 +70,7 @@ class Level
 
   load_from_file: (filename, callback) ->
     @file = filename
-    @personal_loading = @load_personal_best(filename)
+    @personal_loading = Promise.all([@load_personal_best(filename), @load_world_record()])
     @assets.parse_theme( =>
       $.ajax({
         type:     "GET",
@@ -122,6 +122,15 @@ class Level
       console.warn("XMoto warning: the best run of the player can't be read (#{error.message}).")
     )
 
+  # The world record of the level (options.world_record.replay): its ghost
+  # when the level is played, loaded once its switch is on (Ghosts.enabled)
+  load_world_record: ->
+    url = @options.world_record?.replay
+    return Promise.resolve() if !url || !@options.playable || @options.check_replay || !Ghosts.enabled.record
+    @record_loading ?= OfficialReplay.load(url).then((replay) => @ghosts.set_record(replay)).catch((error) ->
+      console.warn("XMoto warning: the world record can't be read (#{error.message}).")
+    )
+
   # A finished run better than the best one of the player: kept with its
   # replay (LocalRecords), and its ghost replaces the previous one
   save_personal_best: (recorder) ->
@@ -133,7 +142,7 @@ class Level
     player = LocalRecords.player_name()
     recorder.file(player).then((rpl) =>
       LocalRecords.save({ file: @file, level_id: @infos.identifier, time: time, date: new Date().toISOString(), player: player, rpl: rpl })
-      OfficialReplay.parse(rpl).then((replay) => @ghosts.set_personal(replay, true) if window.xmoto_level == this)
+      OfficialReplay.parse(rpl).then((replay) => @ghosts.set_personal(replay) if window.xmoto_level == this)
     ).catch((error) ->
       console.error("XMoto error: the replay of the run can't be saved (#{error.message}).")
     )

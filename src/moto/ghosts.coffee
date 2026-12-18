@@ -1,12 +1,31 @@
 # The bikes of the replays (OfficialGhost): the replays of options.replays
-# (the world record, a dropped .rpl...) and the best run of the player
-# (LocalRecords). @player is the bike that is watched (follow: true, the
-# level isn't played), @personal the best run of the player.
+# (a dropped .rpl...), the world record (@record) and the best run of the
+# player (@personal, LocalRecords). @player is the bike that is watched
+# (follow: true, the level isn't played).
+#
+# The level played has a switch for the ghost of the world record and for
+# the one of the best run (the "WR" and "Your best" of the bar, ReplayPlayer):
+# kept by the browser (Ghosts.enabled), both on at first. Their replays are
+# kept (@replays): a switch turned on shows the ghost at once, where it is at
+# this time of its run.
+#
 # The ghosts raced against have a label under them (GhostLabels): "Your
-# best" (@personal) or the label of their replay (options.replays, "WR").
+# best", "WR" or the label of their replay (options.replays).
 class Ghosts
 
   PERSONAL_LABEL = 'Your best' # GAMETEXT_GHOST_BEST
+  RECORD_LABEL   = 'WR'        # (the room of the world records)
+  ENABLED_KEY    = 'xmoto-js-original-ghosts' # (localStorage)
+
+  # The switches: { record: true, personal: true }
+  @enabled: do ->
+    enabled = { record: true, personal: true }
+    try Object.assign(enabled, JSON.parse(localStorage.getItem(ENABLED_KEY) || '{}'))
+    enabled
+
+  @set_enabled: (kind, value) ->
+    Ghosts.enabled[kind] = value
+    try localStorage.setItem(ENABLED_KEY, JSON.stringify(Ghosts.enabled))
 
   constructor: (level) ->
     @level   = level
@@ -15,7 +34,10 @@ class Ghosts
 
     @player   = undefined
     @personal = undefined
+    @record   = undefined
     @others   = []
+    @replays  = { record: null, personal: null } # (OfficialReplay)
+    @started  = false # (init: the level is played)
     @labels   = new GhostLabels(level)
 
     @load_replays()
@@ -27,12 +49,14 @@ class Ghosts
   all_ghosts: ->
     ghosts = []
     ghosts = ghosts.concat(@others)
+    ghosts.push(@record) if @record
     ghosts.push(@personal) if @personal
     ghosts.push(@player) if @player
     ghosts
 
   init: ->
     ghost.init() for ghost in @all_ghosts()
+    @started = true
 
   reload: ->
     ghost.reload() for ghost in @all_ghosts()
@@ -60,11 +84,33 @@ class Ghosts
 
   # The best run of the player (an OfficialReplay): its ghost (replaced, and
   # started now if the level is already played)
-  set_personal: (replay, started = false) ->
-    @personal?.moto.destroy()
-    @personal = new OfficialGhost(@level, replay)
-    @personal.label = PERSONAL_LABEL
-    @personal.init() if started
+  set_personal: (replay) ->
+    @replays.personal = replay
+    @show('personal')
+
+  # The world record (an OfficialReplay, options.world_record.replay)
+  set_record: (replay) ->
+    @replays.record = replay
+    @show('record')
+
+  # The switch of a ghost (the bar): kept by the browser, the ghost shown or removed
+  toggle: (kind) ->
+    Ghosts.set_enabled(kind, !Ghosts.enabled[kind])
+    @level.load_world_record() if kind == 'record' && !@replays.record # (not loaded while off)
+    @show(kind)
+
+  # The ghost of the world record or of the best run, if its switch is on
+  # (built again from its replay)
+  show: (kind) ->
+    this[kind]?.moto.destroy()
+    this[kind] = undefined
+    replay = @replays[kind]
+    return if !replay || !Ghosts.enabled[kind]
+
+    ghost       = new OfficialGhost(@level, replay)
+    ghost.label = if kind == 'record' then RECORD_LABEL else PERSONAL_LABEL
+    ghost.init() if @started
+    this[kind]  = ghost
 
 
 # The texts under the ghosts, like X-Moto's GameRenderer::_RenderGhost

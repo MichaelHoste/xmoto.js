@@ -1,15 +1,15 @@
 // The list of levels of index.html: filter by name (or number), with the best
 // time of the player and the world record of each level. A click selects a
-// level, a double-click (or Enter, or Open) races its world record (plays it
-// alone if there is none). The play button before a time watches that run
-// (Shift+Enter: the world record).
+// level, a double-click (or Enter, or Open) plays it (with the ghosts of the
+// world record and of the best run, as the switches of the game are). The
+// play button before a time watches that run (Shift+Enter: the world record).
 //
 //   var picker = new LevelPicker({
 //     levels:      [[number, name], ...],          // data/Levels/levels_list.json
 //     records:     { 'l1.lvl': { player, time } }, // records/records.json
 //     bests:       { 'l1.lvl': { time } },         // (optional) the best times of the player (LocalRecords)
 //     format_time: function(hundredths) { ... },
-//     choose:      function(file, mode) { ... },   // mode: 'play', 'race', 'watch' or 'watch-best' (the best run of the player)
+//     choose:      function(file, mode) { ... },   // mode: 'play', 'watch' (the world record) or 'watch-best' (the best run of the player)
 //     opened:      function() { ... },             // (optional) the list is shown
 //     align_with:  function() { return element }    // (optional) the list opens over it (the game): narrower, taller
 //   })
@@ -243,7 +243,7 @@
         '<div class="lp-list" id="lp-list" role="listbox" aria-label="Levels"></div>' +
         '<div class="lp-empty"></div>' +
         '<div class="lp-footer">' +
-          '<button class="lp-button lp-open-button" type="button" title="Open the selected level, against its world record (Enter or double-click)">Open</button>' +
+          '<button class="lp-button lp-open-button" type="button" title="Play the selected level (Enter or double-click)">Open</button>' +
         '</div>' +
       '</div>';
 
@@ -307,7 +307,7 @@
     el.addEventListener('dblclick', function(event) { event.stopPropagation(); });
     this.input.addEventListener('input', function() { self.filter(); });
     el.querySelector('.lp-close').addEventListener('click', function() { self.close(); });
-    el.querySelector('.lp-open-button').addEventListener('click', function() { self.choose(self.selected, 'race'); });
+    el.querySelector('.lp-open-button').addEventListener('click', function() { self.choose(self.selected, 'play'); });
     el.querySelectorAll('.lp-col').forEach(function(button) {
       button.addEventListener('click', function() {
         self.sort(button.getAttribute('data-sort'));
@@ -333,7 +333,7 @@
     this.list.addEventListener('dblclick', function(event) {
       var row = event.target.closest('.lp-row');
       if (!row || event.target.closest('.lp-watch, .lp-heart')) return;
-      self.choose(self.levels[row.getAttribute('data-index')], 'race');
+      self.choose(self.levels[row.getAttribute('data-index')], 'play');
     });
 
     // only the favorites
@@ -583,16 +583,16 @@
       case 'ArrowUp':   if (on_button) return; this.move(-1); break;
       case 'PageDown':  if (on_button) return; this.move(page); break;
       case 'PageUp':    if (on_button) return; this.move(-page); break;
-      case 'Enter':     if (on_button) return; this.choose(this.selected, event.shiftKey ? 'watch' : 'race'); break;
+      case 'Enter':     if (on_button) return; this.choose(this.selected, event.shiftKey ? 'watch' : 'play'); break;
       default: return;
     }
     event.preventDefault();
   };
 
-  // Plays the level: 'race' or 'watch' its world record ('play' alone if it has none)
+  // Plays the level ('play'), or watches its world record ('watch': played if it has none)
   LevelPicker.prototype.choose = function(level, mode) {
     if (!level) return;
-    if ((mode === 'race' || mode === 'watch') && !this.records[level.file]) mode = 'play';
+    if (mode === 'watch' && !this.records[level.file]) mode = 'play';
     if (mode === 'watch-best' && !this.bests[level.file]) return;
     this.ignore_dblclick_until = Date.now() + 500;
     this.close();

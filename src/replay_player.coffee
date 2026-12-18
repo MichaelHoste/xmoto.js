@@ -1,7 +1,11 @@
 # The bar at the bottom of the game (hidden after a while without moving the
 # mouse), the same for a level played and a watched replay.
 #
-# Played: restart (like Enter), the sound and the fullscreen.
+# Played: restart (like Enter), the sound and the fullscreen. In the middle,
+# "Play" and a chip for the ghost of the world record ("WR") and for the one
+# of the best run of the player ("Your best"), when they exist: a click on
+# its name shows or hides the ghost (Ghosts#toggle, kept by the browser), its
+# ▶ watches that run (options.watch_replay).
 #
 # Watched, the replay has a player like a video: a click on the game plays or
 # pauses it (a big icon fades in the middle), the timeline (a click or a drag
@@ -28,6 +32,7 @@ class ReplayPlayer
     restart:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
     sound:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.3 6.3a8.2 8.2 0 0 1 0 11.4"/></svg>'
     muted:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></svg>'
+    watch:      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
     close:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'
     exit:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
 
@@ -74,6 +79,10 @@ class ReplayPlayer
         <div class="rp-bar">
           <div class="rp-controls">
             <button class="rp-button rp-restart" type="button" title="Restart (enter)"></button>
+            <div class="rp-center">
+              <span class="rp-mode">Play</span>
+              <span class="rp-ghosts"></span>
+            </div>
             <span class="rp-spacer"></span>
             <button class="rp-button rp-sound" type="button"></button>
             <button class="rp-button rp-fullscreen" type="button" title="Fullscreen (f)"></button>
@@ -157,6 +166,41 @@ class ReplayPlayer
       @level.need_to_restart = true
       event.currentTarget.blur() # (Space flips the bike: it would press the button)
     )
+    @element.on('click', '.rp-ghost-toggle', (event) =>
+      @level.ghosts.toggle($(event.currentTarget).closest('.rp-ghost').data('kind'))
+      event.currentTarget.blur()
+      @show_ghosts()
+    )
+    @element.on('click', '.rp-ghost-watch', (event) =>
+      @level.options.watch_replay?($(event.currentTarget).closest('.rp-ghost').data('kind'))
+    )
+    @show_ghosts()
+
+  # The chips of the ghosts (in the middle of the bar of a level played),
+  # built again when they change (ex. a first finished run: "Your best")
+  GHOSTS =
+    record:   { name: 'WR',        title: 'the world record' }
+    personal: { name: 'Your best', title: 'your best run' }
+
+  show_ghosts: ->
+    ghosts = @level.ghosts
+    kinds  = []
+    kinds.push('record')   if @level.options.world_record?.replay
+    kinds.push('personal') if ghosts.replays.personal
+    key = ("#{kind}:#{Ghosts.enabled[kind]}" for kind in kinds).join(' ')
+    return if key == @ghosts_key
+    @ghosts_key = key
+
+    chips = for kind in kinds
+      on_   = Ghosts.enabled[kind]
+      chip  = $('<span class="rp-ghost"></span>').attr('data-kind', kind).toggleClass('rp-off', !on_)
+      chip.append($('<button class="rp-ghost-toggle" type="button"></button>').text(GHOSTS[kind].name)
+                    .attr('title', "#{if on_ then 'Hide' else 'Show'} the ghost of #{GHOSTS[kind].title}")
+                    .attr('aria-pressed', String(on_)))
+      chip.append($('<button class="rp-ghost-watch" type="button"></button>').html(ICONS.watch)
+                    .attr('title', "Watch #{GHOSTS[kind].title}"))
+      chip
+    @element.find('.rp-ghosts').empty().append(chips)
 
   bind_replay: ->
     element  = @element
@@ -220,7 +264,8 @@ class ReplayPlayer
   # Every frame (Level#update): the time asked by the timeline, the end of the
   # replay, the bar
   update: ->
-    return if !@element || !@watching
+    return if !@element
+    return @show_ghosts() if !@watching
 
     if @pending?
       @seek(@pending)

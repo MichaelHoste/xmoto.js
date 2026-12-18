@@ -89,23 +89,29 @@ or deploy.
   with rsync) holds the world-record replays of xmoto.org and
   `records/records.json` (level file => player, time, replay), from
   `node test/replays/download_world_records.js`. The list of levels and the
-  time panel show them, `?level=N&record=watch|race`.
+  time panel show them, the level played has the ghost of the record
+  (`options.world_record.replay`), `?level=N&record=watch` watches it.
 - index.html: drop a .rpl on the page (shift: watch it), or `?rpl=url`
   (`&watch=true`). `data/Levels/levels.json` (level id => file) and
   `data/Levels/levels_list.json` (number and name of each level) come from
   `node test/replays/build_levels_index.js` (run it after adding levels).
 - The list of levels (`level_picker.js`, the button under the game): filter
   by name or number, the best time of the player and the world record of
-  each level. Double-click, Enter or Open (the see-through footer) races the
-  record; the play button before a time watches that run (Shift+Enter: the
+  each level. Double-click, Enter or Open (the see-through footer) plays the
+  level; the play button before a time watches that run (Shift+Enter: the
   world record). Favorite levels (`LevelFavorites`, localStorage
   `xmoto-js-original-favorites`): a heart on each row, in the filter (only
   the favorites) and next to the level button under the game. index.html
-  keeps the level in the URL (`?level=N&record=watch|race`). While the list
+  keeps the level in the URL (`?level=N&record=watch`). While the list
   is open it keeps the keys (the game listens to the whole page).
 - The bar at the bottom of the game (`src/replay_player.coffee`, hidden
   after a while without moving the mouse) is the same in both modes. Played:
-  restart (like Enter), sound, fullscreen. A watched replay has a player
+  restart (like Enter), sound, fullscreen, and in its middle "Play" with a
+  chip for the ghost of the world record ("WR") and for the best run ("Your
+  best"): its name shows/hides the ghost (`Ghosts#toggle`, at once, where it
+  is in its run; `Ghosts.enabled`, localStorage `xmoto-js-original-ghosts`,
+  both on at first; the record is only downloaded when its switch is on),
+  its ▶ watches that run (`options.watch_replay`). A watched replay has a player
   like a video: a click on the game plays/pauses, the bar has the timeline,
   time, speed ×0.5 to ×3, sound and fullscreen; Space and ←/→. In its
   middle, "Replay WR" / "Replay your best" (the `label` of the replay,
@@ -128,12 +134,12 @@ or deploy.
 - The best run of each level is kept by the browser (`LocalRecords`,
   `src/utils/local_records.coffee`: IndexedDB `xmoto-js-original`, apart from
   the other versions on js.xmoto.io): its time and its .rpl. It becomes the
-  ghost of the player (`Ghosts#personal`), its time is under the chrono
+  ghost of the player (`Ghosts#personal`, if its switch is on), its time is under the chrono
   (once: X-Moto's "best of all the profiles / of the profile", then the world record: `options.world_record`, like
   `StateScene::setScoresTimes`) and in the list of levels ("Your best").
   A run back from a checkpoint isn't kept. The ghosts raced have a label
   under them (`GhostLabels`, X-Moto's ghost description without the player
-  and the time): "Your best" or "WR" (`label` of `options.replays`). `yarn test:recording`
+  and the time): "Your best", "WR" or the `label` of `options.replays`. `yarn test:recording`
   (`test/replays/check_recording.js`, `--xmoto=path` to also check the files
   with X-Moto) plays levels, saves the runs and reads them back.
 - `yarn test:replays` (world-record check, `test/replays/check_replays.js`):

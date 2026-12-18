@@ -171,7 +171,7 @@
         var records = {}
         var levels  = []        // [[number, name], ...] by number (data/Levels/levels_list.json)
         var current = 'l1.lvl'  // the file of the level being played
-        var mode    = 'play'    // 'play', 'watch' (the record) or 'race' (against the record)
+        var mode    = 'play'    // 'play' (with the ghosts of the record and of the best run) or 'watch' (a replay)
         var picker  = null      // the list of levels (level_picker.js)
 
         var format_time = function(time) {
@@ -182,10 +182,14 @@
 
         var level_number = function(file) { return file.replace(/\D/g, '') }
 
-        // The options of the game for a level (its world record under the time)
+        // The options of the game for a level: its world record (under the time,
+        // and its ghost), the ▶ of the ghosts in the bar (watch that run)
         var level_options = function(file, more) {
           var record = records[file]
-          return $.extend({}, options, { world_record: record ? { time: record.time, player: record.player } : null }, more)
+          return $.extend({}, options, {
+            world_record: record ? { time: record.time, player: record.player, replay: 'records/' + record.replay } : null,
+            watch_replay: function(kind) { kind == 'record' ? load_level(file, 'watch') : watch_best(file) }
+          }, more)
         }
 
         // The heart under the game: the current level is a favorite or not
@@ -210,21 +214,21 @@
           if(picker) picker.set_current(file)
         }
 
-        // ?level=N (and &record=watch|race) in the URL: a reload keeps the level
+        // ?level=N (and &record=watch) in the URL: a reload keeps the level
         // (with_record false: a replay that isn't the world record, ex. a dropped file)
         var update_url = function(with_record) {
           if(!window.history || !history.replaceState || !window.URLSearchParams) return
           var search = new URLSearchParams(location.search)
           search.set('level', level_number(current))
-          if(mode == 'play' || with_record === false) search.delete('record'); else search.set('record', mode)
+          if(mode == 'watch' && with_record !== false) search.set('record', 'watch'); else search.delete('record')
           search.delete('rpl'); search.delete('watch')
           history.replaceState(null, '', location.pathname + '?' + search.toString() + location.hash)
         }
 
         // Official X-Moto replays (.rpl): race against them (or watch them with
         // shift, or with &watch=true), from a dropped file or from ?rpl=url
-        // (label: the text under the ghost raced, "WR" for the world record;
-        // watched, in the bar: "Replay WR", "Replay your best")
+        // (label: the text under the ghost raced; watched, in the bar: "Replay WR",
+        // "Replay your best")
         var play_official_replay = function(source, watch, label) {
           return OfficialReplay.load(source).then(function(replay) {
             return $.getJSON('data/Levels/levels.json').then(function(ids) {
@@ -233,7 +237,7 @@
                 alert('The level of this replay (' + replay.level_id + ') is not available')
                 return
               }
-              mode = watch ? 'watch' : 'race'
+              mode = watch ? 'watch' : 'play'
               set_current(file)
               $.xmoto(file, level_options(file, {
                 playable:    !watch,
@@ -244,12 +248,13 @@
           }).catch(function(error) { alert('This replay can\'t be read: ' + error.message) })
         }
 
-        // The level, played (alone), or with its world record (watched or raced)
-        var load_level = function(file, with_record) {
+        // The level, played (the ghosts of the bar), or its world record watched
+        // (how: 'watch')
+        var load_level = function(file, how) {
           set_current(file)
-          if(with_record && records[file]) {
-            mode = with_record
-            play_official_replay('records/' + records[file].replay, with_record == 'watch', 'WR')
+          if(how == 'watch' && records[file]) {
+            mode = 'watch'
+            play_official_replay('records/' + records[file].replay, true, 'WR')
           } else {
             mode = 'play'
             $.xmoto(file, level_options(file))
@@ -301,7 +306,7 @@
           }
         })
 
-        // initialize level (?record=watch or ?record=race: with its world record)
+        // initialize level (?record=watch: its world record watched)
         // (each list can be missing: records/ isn't in git)
         var load_json = function(url) {
           return $.getJSON(url).then(function(data) { return data }, function() { return $.Deferred().resolve(null) })
@@ -320,7 +325,7 @@
             records:     records,
             bests:       bests,
             format_time: function(time) { return format_time(time) + 's' },
-            choose:      function(file, how) { how == 'watch-best' ? watch_best(file) : load_level(file, how == 'play' ? null : how) },
+            choose:      function(file, how) { how == 'watch-best' ? watch_best(file) : load_level(file, how) },
             // (the keys held when the list opens: released, the list keeps their keyup)
             opened:      function() { var l = window.xmoto_level; if(l && l.input) l.input.release_keys() },
             align_with:  function() { return document.querySelector('#xmoto canvas') }
@@ -335,7 +340,7 @@
           if(params.rpl) {
             play_official_replay(params.rpl, params.watch == 'true')
           } else {
-            load_level(current, params.record == 'watch' || params.record == 'race' ? params.record : null)
+            load_level(current, params.record == 'watch' ? 'watch' : null)
           }
         })
       })

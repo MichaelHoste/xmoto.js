@@ -1174,6 +1174,103 @@ html.lp-no-scroll {
   50%      { opacity: 0.72; }
 }
 
+/* (a level played: "Play" doesn't blink, the chips of the ghosts follow it) */
+.rp-game .rp-mode {
+  animation: none;
+}
+
+.rp-ghosts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.rp-ghosts:empty {
+  display: none;
+}
+
+/* a ghost: its name (with a dot: on or off) shows or hides it, ▶ watches it */
+.rp-ghost {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  transition: background 0.15s;
+}
+
+.rp-ghost-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 3px 0 8px;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.rp-ghost-toggle::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1ea7f0;
+  box-shadow: 0 0 0 1.5px #1ea7f0;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.rp-ghost.rp-off {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.rp-ghost.rp-off .rp-ghost-toggle {
+  opacity: 0.6;
+}
+
+.rp-ghost.rp-off .rp-ghost-toggle::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.8);
+}
+
+.rp-ghost-toggle:hover {
+  opacity: 1 !important;
+}
+
+.rp-ghost-watch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.rp-ghost-watch:hover {
+  background: rgba(255, 255, 255, 0.22);
+  opacity: 1;
+}
+
+.rp-ghost-watch svg {
+  width: 12px;
+  height: 12px;
+  margin-left: 1px;
+}
+
 .rp-button.rp-exit {
   width: 20px;
   min-width: 20px;
