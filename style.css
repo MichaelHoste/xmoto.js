@@ -1389,7 +1389,7 @@ html.mobile body {
   -webkit-text-size-adjust: 100%;
 }
 
-html.mobile body::before, html.mobile body::after,
+html.mobile body::before, html.mobile body::after, html.mobile #deploy-info,
 html.mobile .github-banner, html.mobile #content > *:not(#xmoto):not(#loading) {
   display: none !important;
 }
