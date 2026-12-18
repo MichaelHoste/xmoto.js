@@ -58,6 +58,11 @@ class Ghosts
     ghost.init() for ghost in @all_ghosts()
     @started = true
 
+  # The ghosts the strawberries of the player are compared with
+  # (Ghost::isReference: the world record and the best of the player)
+  references: ->
+    ghost for ghost in [@personal, @record] when ghost
+
   reload: ->
     ghost.reload() for ghost in @all_ghosts()
     @labels.reset()

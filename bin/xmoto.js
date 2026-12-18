@@ -8682,7 +8682,7 @@
 
     // Time of the game drawn in the canvas, like X-Moto's GameRenderer::renderTimePanel:
     // top left corner, medium font (DejaVu Sans, 22px), white with a black copy
-    // one pixel up-left ("shadow effect"), "mm:ss.cc". The time of the bike
+    // one pixel up-left ("shadow effect"), "mm:ss:cc". The time of the bike
     // followed by the camera stops when it dies or finishes.
     // On its right, the strawberries left (GameRenderer::_RenderGameStatus).
     // Under it, in the small font (StateScene::setScoresTimes): the best time of
@@ -8917,7 +8917,8 @@
         }
       }
 
-      // formatTime (helpers/Text.cpp): hundredths => "mm:ss.cc"
+      // formatTime (helpers/Text.cpp): hundredths => "mm:ss:cc", like X-Moto 0.6.3
+      // ("%02d:%02d:%02d"; "mm:ss.cc" in the later sources)
       static format(time) {
         var cents, minutes, pad, seconds;
         minutes = Math.floor(time / 6000);
@@ -8926,12 +8927,12 @@
         pad = function(n) {
           return String(n).padStart(2, '0');
         };
-        return `${pad(minutes)}:${pad(seconds)}.${pad(cents)}`;
+        return `${pad(minutes)}:${pad(seconds)}:${pad(cents)}`;
       }
 
     };
 
-    HIGHSCORE_NONE = '--:--'; // GAMETEXT_HIGHSCORE_NONE
+    HIGHSCORE_NONE = '--:--:--'; // GAMETEXT_HIGHSCORE_NONE (X-Moto 0.6.3; "--:--" in the later sources)
 
     ROOM_NAME = 'WR'; // the room of the world records
 
@@ -16157,6 +16158,21 @@
         return this.started = true;
       }
 
+      // The ghosts the strawberries of the player are compared with
+      // (Ghost::isReference: the world record and the best of the player)
+      references() {
+        var ghost, len1, q, ref1, results1;
+        ref1 = [this.personal, this.record];
+        results1 = [];
+        for (q = 0, len1 = ref1.length; q < len1; q++) {
+          ghost = ref1[q];
+          if (ghost) {
+            results1.push(ghost);
+          }
+        }
+        return results1;
+      }
+
       reload() {
         var ghost, len1, q, ref1;
         ref1 = this.all_ghosts();
@@ -18694,7 +18710,40 @@
 
       init() {
         this.moto.init();
-        return this.reset_events();
+        this.reset_events();
+        return this.diff_to_player = 0; // (FileGhost::initLastToTakeEntities)
+      }
+
+      
+        // FileGhost::initLastToTakeEntities: the times the replay took the strawberries
+      taken_times() {
+        var e, entities;
+        entities = this.level.entities;
+        return this.taken != null ? this.taken : this.taken = (function() {
+          var len1, q, ref1, ref2, results1;
+          ref1 = this.replay.events;
+          results1 = [];
+          for (q = 0, len1 = ref1.length; q < len1; q++) {
+            e = ref1[q];
+            if (e.type === 'EntityDestroyed' && ((ref2 = entities.find(e.id)) != null ? ref2.typeid : void 0) === 'Strawberry') {
+              results1.push(e.time);
+            }
+          }
+          return results1;
+        }).call(this);
+      }
+
+      // FileGhost::updateDiffToPlayer: the time of the last strawberry of the
+      // player minus the time of the same strawberry of the ghost (unchanged if it
+      // didn't take as many)
+      update_diff_to_player(player_times) {
+        var n, taken;
+        n = player_times.length;
+        taken = this.taken_times();
+        if (n === 0 || taken.length < n) {
+          return;
+        }
+        return this.diff_to_player = player_times[n - 1] - taken[n - 1];
       }
 
       reload() {
@@ -20091,8 +20140,10 @@
       }
 
       // Scene::gameMessage: one message per line (packed again just after), except
-      // a "once" message (replaced by the next "once" message)
-      add(text, duration, once = false, type = 'game') {
+      // a "once" message (replaced by the next "once" message). color: the text is
+      // white in X-Moto (the time difference with the ghosts is tinted here:
+      // GameScene#show_ghost_time_diff)
+      add(text, duration, once = false, type = 'game', color = 0xFFFFFF) {
         var len1, line, m, message, q, ref1, time;
         if (text === '') {
           return;
@@ -20116,27 +20167,29 @@
             message.remove_time = time + duration;
             message.alpha = 255;
             message.type = type;
+            message.color = color;
           } else {
-            this.messages.push(this.new_message(text, time + duration, true, type));
+            this.messages.push(this.new_message(text, time + duration, true, type, color));
           }
         } else {
           ref1 = String(text).split("\n");
           for (q = 0, len1 = ref1.length; q < len1; q++) {
             line = ref1[q];
-            this.messages.push(this.new_message(line, time + duration, false, type));
+            this.messages.push(this.new_message(line, time + duration, false, type, color));
           }
         }
         this.pack();
         return this.update();
       }
 
-      new_message(text, remove_time, once, type) {
+      new_message(text, remove_time, once, type, color = 0xFFFFFF) {
         return {
           text: text,
           remove_time: remove_time,
           alpha: 255,
           once: once,
           type: type,
+          color: color,
           new: true,
           position: 0,
           velocity: 0,
@@ -20243,7 +20296,7 @@
         ref1 = this.messages;
         for (q = 0, len1 = ref1.length; q < len1; q++) {
           message = ref1[q];
-          if (!message.graphics || message.graphics.source_text !== message.text) {
+          if (!message.graphics || message.graphics.source_text !== message.text || message.graphics.source_color !== message.color) {
             this.build(message);
           }
           g = message.graphics;
@@ -20283,7 +20336,7 @@
 
       // The text (and its box): a black copy, the white text one pixel down-right
       build(message) {
-        var g, style;
+        var colored, g, style;
         this.remove(message);
         style = {
           fontFamily: 'DejaVuSans, DejaVu Sans, Verdana, sans-serif',
@@ -20291,20 +20344,31 @@
           align: 'center',
           leading: LINE_GAP
         };
+        // (a colored text, readable on any background: bold, with a dark outline)
+        colored = message.color !== 0xFFFFFF;
+        if (colored) {
+          style.fontWeight = 'bold';
+          style.stroke = {
+            color: 0x000000,
+            width: 4,
+            join: 'round'
+          };
+        }
         g = new PIXI.Container();
         g.source_text = message.text;
+        g.source_color = message.color;
         g.box = message.type === 'scripted' ? new PIXI.Graphics() : null;
         g.label_shadow = new PIXI.Text({
           text: message.text,
-          style: Object.assign({
+          style: Object.assign({}, style, {
             fill: 0x000000
-          }, style)
+          })
         });
         g.label_text = new PIXI.Text({
           text: message.text,
-          style: Object.assign({
-            fill: 0xFFFFFF
-          }, style)
+          style: Object.assign({}, style, {
+            fill: message.color
+          })
         });
         g.label_text.position.set(1, 1);
         if (g.box) {
@@ -20401,7 +20465,7 @@
   }).call(this);
 
   GameScene = (function() {
-    var DEAD_MESSAGE_DURATION, JUSTDEAD_CHECKPOINT, JUSTDEAD_RESTART, MESSAGE_DURATION;
+    var DEAD_MESSAGE_DURATION, DIFF_AHEAD, DIFF_BEHIND, JUSTDEAD_CHECKPOINT, JUSTDEAD_RESTART, MESSAGE_DURATION;
 
     // The rules of a level while it's played (port of the parts of X-Moto's Scene,
     // src/xmscene/Scene.cpp, that are not the physics of the bike): the clock,
@@ -20440,6 +20504,7 @@
         this.destroyed = []; // entities destroyed (for the checkpoints)
         this.delete_schedule = []; // entities destroyed during the step (m_DelSchedule)
         this.recorded = []; // events done, with their time (what X-Moto saves in its replays)
+        this.taken_times = []; // the times the strawberries were taken (m_myLastStrawberries)
         this.vm = null;
         return (ref1 = this.messages) != null ? ref1.remove_all() : void 0;
       }
@@ -20748,8 +20813,41 @@
         if (entity.typeid === 'Strawberry') {
           this.level.particle_sources.spawn_stars(entity.position, this.time);
           this.level.sounds.play_theme_sound('PickUpStrawberry', this.player().sound_options());
+          if (this.play_events()) {
+            this.show_ghost_time_diff();
+          }
         }
         return this.delete_schedule.push(entity);
+      }
+
+      // Scene::entityDestroyed ("update timediff") and DisplayDiffFromGhost: the
+      // time of the strawberry is compared with the same strawberry (the 1st, the
+      // 2nd...) of the ghosts raced against (the world record, the best run),
+      // the biggest difference is shown ("+0.25": later than the ghost, in
+      // seconds) for half the time of a message: green when earlier than the
+      // ghost, red when later (white in X-Moto)
+      show_ghost_time_diff() {
+        var color, diff, ghost, ghosts, len1, q;
+        this.taken_times.push(this.time);
+        ghosts = this.level.ghosts.references();
+        if (ghosts.length === 0) {
+          return;
+        }
+        diff = null;
+        for (q = 0, len1 = ghosts.length; q < len1; q++) {
+          ghost = ghosts[q];
+          ghost.update_diff_to_player(this.taken_times);
+          if (diff === null || ghost.diff_to_player > diff) {
+            diff = ghost.diff_to_player;
+          }
+        }
+        color = diff < 0 ? DIFF_AHEAD : diff > 0 ? DIFF_BEHIND : 0xFFFFFF;
+        return this.messages.add(GameScene.format_diff(diff), MESSAGE_DURATION / 2, true, 'time', color);
+      }
+
+      // "%+.2f" of the difference in hundredths
+      static format_diff(diff) {
+        return `${diff < 0 ? '-' : '+'}${(Math.abs(diff) / 100).toFixed(2)}`;
       }
 
       // Scene::_KillEntity
@@ -21105,6 +21203,10 @@
     };
 
     MESSAGE_DURATION = 500; // MOTOGAME_DEFAULT_GAME_MESSAGE_DURATION
+
+    DIFF_AHEAD = 0x3DFF6A; // (the time difference with the ghosts: earlier, green)
+
+    DIFF_BEHIND = 0xFF5959; // (later, red)
 
     
     // StateDeadJust

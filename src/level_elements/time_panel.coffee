@@ -1,6 +1,6 @@
 # Time of the game drawn in the canvas, like X-Moto's GameRenderer::renderTimePanel:
 # top left corner, medium font (DejaVu Sans, 22px), white with a black copy
-# one pixel up-left ("shadow effect"), "mm:ss.cc". The time of the bike
+# one pixel up-left ("shadow effect"), "mm:ss:cc". The time of the bike
 # followed by the camera stops when it dies or finishes.
 # On its right, the strawberries left (GameRenderer::_RenderGameStatus).
 # Under it, in the small font (StateScene::setScoresTimes): the best time of
@@ -9,7 +9,7 @@
 # (options.world_record).
 class TimePanel
 
-  HIGHSCORE_NONE = '--:--' # GAMETEXT_HIGHSCORE_NONE
+  HIGHSCORE_NONE = '--:--:--' # GAMETEXT_HIGHSCORE_NONE (X-Moto 0.6.3; "--:--" in the later sources)
   ROOM_NAME      = 'WR'    # the room of the world records
 
   FONT_SIZE       = 22
@@ -155,11 +155,12 @@ class TimePanel
     else
       @level.scene.time
 
-  # formatTime (helpers/Text.cpp): hundredths => "mm:ss.cc"
+  # formatTime (helpers/Text.cpp): hundredths => "mm:ss:cc", like X-Moto 0.6.3
+  # ("%02d:%02d:%02d"; "mm:ss.cc" in the later sources)
   @format: (time) ->
     minutes  = Math.floor(time / 6000)
     seconds  = Math.floor((time - minutes * 6000) / 100)
     cents    = time - minutes * 6000 - seconds * 100
     pad      = (n) -> String(n).padStart(2, '0')
 
-    "#{pad(minutes)}:#{pad(seconds)}.#{pad(cents)}"
+    "#{pad(minutes)}:#{pad(seconds)}:#{pad(cents)}"

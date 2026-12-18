@@ -18,6 +18,8 @@
 class GameScene
 
   MESSAGE_DURATION = 500 # MOTOGAME_DEFAULT_GAME_MESSAGE_DURATION
+  DIFF_AHEAD  = 0x3DFF6A # (the time difference with the ghosts: earlier, green)
+  DIFF_BEHIND = 0xFF5959 # (later, red)
 
   # StateDeadJust
   DEAD_MESSAGE_DURATION = 260
@@ -41,6 +43,7 @@ class GameScene
     @destroyed       = [] # entities destroyed (for the checkpoints)
     @delete_schedule = [] # entities destroyed during the step (m_DelSchedule)
     @recorded        = [] # events done, with their time (what X-Moto saves in its replays)
+    @taken_times     = [] # the times the strawberries were taken (m_myLastStrawberries)
     @vm              = null
     @messages?.remove_all()
 
@@ -236,8 +239,31 @@ class GameScene
     if entity.typeid == 'Strawberry'
       @level.particle_sources.spawn_stars(entity.position, @time)
       @level.sounds.play_theme_sound('PickUpStrawberry', @player().sound_options())
+      @show_ghost_time_diff() if @play_events()
 
     @delete_schedule.push(entity)
+
+  # Scene::entityDestroyed ("update timediff") and DisplayDiffFromGhost: the
+  # time of the strawberry is compared with the same strawberry (the 1st, the
+  # 2nd...) of the ghosts raced against (the world record, the best run),
+  # the biggest difference is shown ("+0.25": later than the ghost, in
+  # seconds) for half the time of a message: green when earlier than the
+  # ghost, red when later (white in X-Moto)
+  show_ghost_time_diff: ->
+    @taken_times.push(@time)
+    ghosts = @level.ghosts.references()
+    return if ghosts.length == 0
+
+    diff = null
+    for ghost in ghosts
+      ghost.update_diff_to_player(@taken_times)
+      diff = ghost.diff_to_player if diff == null || ghost.diff_to_player > diff
+    color = if diff < 0 then DIFF_AHEAD else if diff > 0 then DIFF_BEHIND else 0xFFFFFF
+    @messages.add(GameScene.format_diff(diff), MESSAGE_DURATION / 2, true, 'time', color)
+
+  # "%+.2f" of the difference in hundredths
+  @format_diff: (diff) ->
+    "#{if diff < 0 then '-' else '+'}#{(Math.abs(diff) / 100).toFixed(2)}"
 
   # Scene::_KillEntity
   kill_entity: (entity) ->

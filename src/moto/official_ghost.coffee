@@ -461,6 +461,21 @@ class OfficialGhost
   init: ->
     @moto.init()
     @reset_events()
+    @diff_to_player = 0 # (FileGhost::initLastToTakeEntities)
+
+  # FileGhost::initLastToTakeEntities: the times the replay took the strawberries
+  taken_times: ->
+    entities = @level.entities
+    @taken ?= (e.time for e in @replay.events when e.type == 'EntityDestroyed' && entities.find(e.id)?.typeid == 'Strawberry')
+
+  # FileGhost::updateDiffToPlayer: the time of the last strawberry of the
+  # player minus the time of the same strawberry of the ghost (unchanged if it
+  # didn't take as many)
+  update_diff_to_player: (player_times) ->
+    n     = player_times.length
+    taken = @taken_times()
+    return if n == 0 || taken.length < n
+    @diff_to_player = player_times[n - 1] - taken[n - 1]
 
   reload: ->
     @moto.destroy()

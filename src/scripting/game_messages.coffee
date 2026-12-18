@@ -21,8 +21,10 @@ class GameMessages
     @messages = []
 
   # Scene::gameMessage: one message per line (packed again just after), except
-  # a "once" message (replaced by the next "once" message)
-  add: (text, duration, once = false, type = 'game') ->
+  # a "once" message (replaced by the next "once" message). color: the text is
+  # white in X-Moto (the time difference with the ghosts is tinted here:
+  # GameScene#show_ghost_time_diff)
+  add: (text, duration, once = false, type = 'game', color = 0xFFFFFF) ->
     return if text == ''
     time = @level.scene.time
 
@@ -33,17 +35,18 @@ class GameMessages
         message.remove_time = time + duration
         message.alpha       = 255
         message.type        = type
+        message.color       = color
       else
-        @messages.push(@new_message(text, time + duration, true, type))
+        @messages.push(@new_message(text, time + duration, true, type, color))
     else
       for line in String(text).split("\n")
-        @messages.push(@new_message(line, time + duration, false, type))
+        @messages.push(@new_message(line, time + duration, false, type, color))
 
     @pack()
     @update()
 
-  new_message: (text, remove_time, once, type) ->
-    { text: text, remove_time: remove_time, alpha: 255, once: once, type: type, new: true, position: 0, velocity: 0, lines: 1 }
+  new_message: (text, remove_time, once, type, color = 0xFFFFFF) ->
+    { text: text, remove_time: remove_time, alpha: 255, once: once, type: type, color: color, new: true, position: 0, velocity: 0, lines: 1 }
 
   # Scene::packGameMessages: the messages that come shortly one after the other
   # are put in one
@@ -116,7 +119,7 @@ class GameMessages
     options = @level.options
 
     for message in @messages
-      @build(message) if !message.graphics || message.graphics.source_text != message.text
+      @build(message) if !message.graphics || message.graphics.source_text != message.text || message.graphics.source_color != message.color
 
       g = message.graphics
       @place(g, message.type) if g.parent != @level.stage
@@ -157,11 +160,18 @@ class GameMessages
       align:      'center'
       leading:    LINE_GAP
 
+    # (a colored text, readable on any background: bold, with a dark outline)
+    colored = message.color != 0xFFFFFF
+    if colored
+      style.fontWeight = 'bold'
+      style.stroke     = { color: 0x000000, width: 4, join: 'round' }
+
     g = new PIXI.Container()
-    g.source_text = message.text
+    g.source_text  = message.text
+    g.source_color = message.color
     g.box  = if message.type == 'scripted' then new PIXI.Graphics() else null
-    g.label_shadow = new PIXI.Text({ text: message.text, style: Object.assign({ fill: 0x000000 }, style) })
-    g.label_text   = new PIXI.Text({ text: message.text, style: Object.assign({ fill: 0xFFFFFF }, style) })
+    g.label_shadow = new PIXI.Text({ text: message.text, style: Object.assign({}, style, { fill: 0x000000 }) })
+    g.label_text   = new PIXI.Text({ text: message.text, style: Object.assign({}, style, { fill: message.color }) })
     g.label_text.position.set(1, 1)
     g.addChild(g.box) if g.box
     g.addChild(g.label_shadow)

@@ -139,7 +139,12 @@ or deploy.
   `StateScene::setScoresTimes`) and in the list of levels ("Your best").
   A run back from a checkpoint isn't kept. The ghosts raced have a label
   under them (`GhostLabels`, X-Moto's ghost description without the player
-  and the time): "Your best", "WR" or the `label` of `options.replays`. `yarn test:recording`
+  and the time): "Your best", "WR" or the `label` of `options.replays`.
+  Each strawberry taken shows the difference with the same strawberry of
+  these 2 ghosts ("+0.25", the biggest: `GameScene#show_ghost_time_diff`,
+  X-Moto's `DisplayDiffFromGhost`; green when earlier, red when later, white
+  in X-Moto). The time panel writes the times like X-Moto 0.6.3:
+  "00:12:34", "--:--:--" (the later sources: "00:12.34", "--:--"). `yarn test:recording`
   (`test/replays/check_recording.js`, `--xmoto=path` to also check the files
   with X-Moto) plays levels, saves the runs and reads them back.
 - `yarn test:replays` (world-record check, `test/replays/check_replays.js`):
