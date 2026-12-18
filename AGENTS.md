@@ -107,7 +107,10 @@ or deploy.
   after a while without moving the mouse) is the same in both modes. Played:
   restart (like Enter), sound, fullscreen. A watched replay has a player
   like a video: a click on the game plays/pauses, the bar has the timeline,
-  time, speed ×0.5 to ×3, sound and fullscreen; Space and ←/→. The sound
+  time, speed ×0.5 to ×3, sound and fullscreen; Space and ←/→. In its
+  middle, "Replay (WR)" / "Replay (your best)" (the `label` of the replay,
+  else its player) blinks slowly, with a × that plays the level
+  (`options.exit_replay`, given by index.html). The sound
   button mutes everything (`Sounds.muted`, localStorage
   `xmoto-js-original-muted`). `Level#time` goes at
   `Level#speed` and stops when `Level#paused`. Moving in time plays the steps

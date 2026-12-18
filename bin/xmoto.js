@@ -1359,6 +1359,7 @@
         // Replays (official X-Moto replays, OfficialReplay)
         replays: [], // [ { official: , follow: , name: , label: (the text under the ghost) }, ... ]
         playable: true, // if false, just watch the replay that is followed
+        exit_replay: null, // function: the × of the bar of a watched replay (ReplayPlayer)
         local_records: true, // best runs of the player kept in the browser (LocalRecords), with their ghost
         world_record: null, // { time: (hundredths), player: } shown under the time (time panel)
         
@@ -1854,7 +1855,10 @@
     // Watched, the replay has a player like a video: a click on the game plays or
     // pauses it (a big icon fades in the middle), the timeline (a click or a drag
     // moves in time), play/pause, the time, the speed (×0.5 to ×3), the sound and
-    // the fullscreen. Space plays or pauses, ← and → move by 5 seconds.
+    // the fullscreen. Space plays or pauses, ← and → move by 5 seconds. In the
+    // middle of the bar, "Replay (WR)" (the label of the replay, or its player)
+    // blinks slowly, with a × that leaves the replay: the level is played
+    // (options.exit_replay).
 
     // Moving in time: the level is played again without drawing nor sound, from
     // the start (back in time) or from now (forward). Watched, the level only
@@ -1927,7 +1931,7 @@
       }
 
       build_replay() {
-        var speed, speeds;
+        var exit, ghost, label, speed, speeds;
         speeds = ((function() {
           var q, results1;
           results1 = [];
@@ -1949,6 +1953,10 @@
     <div class="rp-controls">
       <button class="rp-button rp-play" type="button"></button>
       <span class="rp-time"></span>
+      <div class="rp-center">
+        <span class="rp-mode"></span>
+        <button class="rp-button rp-exit" type="button" title="Leave the replay (play the level)"></button>
+      </div>
       <span class="rp-spacer"></span>
       <div class="rp-speed">
         <button class="rp-button rp-speed-button" type="button" title="Speed"></button>
@@ -1965,7 +1973,16 @@
         this.hover = this.element.find('.rp-hover');
         this.tooltip = this.element.find('.rp-tooltip');
         this.time = this.element.find('.rp-time');
-        return this.show_speed();
+        this.show_speed();
+        ghost = this.level.ghosts.player;
+        label = ghost.label || ghost.replay.player;
+        this.element.find('.rp-mode').text(label ? `Replay (${label})` : 'Replay');
+        exit = this.element.find('.rp-exit');
+        if (this.level.options.exit_replay) {
+          return exit.html(ICONS.close);
+        } else {
+          return exit.remove();
+        }
       }
 
       bind() {
@@ -2017,6 +2034,10 @@
         element.find('.rp-play').on('click', (event) => {
           this.toggle(false);
           return event.currentTarget.blur();
+        });
+        element.find('.rp-exit').on('click', () => {
+          var base1;
+          return typeof (base1 = this.level.options).exit_replay === "function" ? base1.exit_replay() : void 0;
         });
         // the timeline: a click or a drag moves in time, the time under the cursor
         // (jQuery 1.10 doesn't copy clientX in the pointer events: the event of the browser)
@@ -2257,6 +2278,7 @@
       restart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>',
       sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.3 6.3a8.2 8.2 0 0 1 0 11.4"/></svg>',
       muted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></svg>',
+      close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>',
       exit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
     };
 
@@ -16038,9 +16060,10 @@
         for (q = 0, len1 = ref1.length; q < len1; q++) {
           option_replay = ref1[q];
           if (!this.options.playable && option_replay.follow) {
-            results1.push(this.player = new OfficialGhost(this.level, option_replay.official, false, {
+            this.player = new OfficialGhost(this.level, option_replay.official, false, {
               teleports: true
-            }));
+            });
+            results1.push(this.player.label = option_replay.label); // (in the bar: "Replay (WR)")
           } else {
             ghost = new OfficialGhost(this.level, option_replay.official);
             ghost.label = option_replay.label;

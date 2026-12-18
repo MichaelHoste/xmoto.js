@@ -1132,8 +1132,60 @@ html.lp-no-scroll {
 .rp-controls {
   display: flex;
   align-items: center;
+  position: relative;
   height: 38px;
   margin: 0 -9px; /* (the icons at the ends of the timeline, not their buttons) */
+}
+
+/* "Replay (WR)" and the × that leaves the replay, in the middle of the bar:
+   a translucent pill, the text breathes slowly */
+.rp-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 3px 0 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transform: translate(-50%, -50%);
+}
+
+.rp-mode {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  animation: rp-mode 3.2s ease-in-out infinite;
+}
+
+@keyframes rp-mode {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.72; }
+}
+
+.rp-button.rp-exit {
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  opacity: 0.85;
+}
+
+.rp-button.rp-exit:hover {
+  background: rgba(255, 255, 255, 0.3);
+  opacity: 1;
+}
+
+.rp-exit svg {
+  width: 11px;
+  height: 11px;
 }
 
 .rp-button {
