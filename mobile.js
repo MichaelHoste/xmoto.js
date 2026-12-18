@@ -64,6 +64,9 @@
       var turned = height > width;
       var root   = document.documentElement;
       root.classList.toggle('mobile-turned', turned);
+      // (fullscreen: no button to leave it, the back of the phone does; the
+      // button only comes back to return to it)
+      root.classList.toggle('mobile-fullscreen', !!(document.fullscreenElement || document.webkitFullscreenElement));
       root.style.setProperty('--mobile-width',  (turned ? height : width) + 'px');
       root.style.setProperty('--mobile-height', (turned ? width : height) + 'px');
       var changed = turned !== this.turned || width !== this.width || height !== this.height;

@@ -1528,8 +1528,10 @@ html.mobile .rp-ghost-action {
   height: 32px;
 }
 
-/* (installed on the home screen: already the whole screen) */
-html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen {
+/* (installed on the home screen: already the whole screen; fullscreen: the
+   button only comes back to return to it, the back of the phone leaves it) */
+html.mobile-app .tc-fullscreen, html.mobile-app .rp-fullscreen,
+html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
   display: none !important;
 }
 

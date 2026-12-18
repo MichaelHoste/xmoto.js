@@ -391,8 +391,9 @@ class GameScene
   show_dead_message: ->
     @messages.clear()
     if @level.touch_controls?.active()
-      # (a tap: back to the checkpoint if there is one, else the level again)
-      text = "\n" + (if @checkpoint then TOUCH_CHECKPOINT else TOUCH_RESTART)
+      # (a tap: back to the checkpoint if there is one, else the level again;
+      # one line, in the middle of the screen)
+      text = if @checkpoint then TOUCH_CHECKPOINT else TOUCH_RESTART
     else
       text  = if @checkpoint then JUSTDEAD_CHECKPOINT else ''
       text += "\n" + JUSTDEAD_RESTART

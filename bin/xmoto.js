@@ -21481,8 +21481,9 @@
         var ref1, text;
         this.messages.clear();
         if ((ref1 = this.level.touch_controls) != null ? ref1.active() : void 0) {
-          // (a tap: back to the checkpoint if there is one, else the level again)
-          text = "\n" + (this.checkpoint ? TOUCH_CHECKPOINT : TOUCH_RESTART);
+          // (a tap: back to the checkpoint if there is one, else the level again;
+          // one line, in the middle of the screen)
+          text = this.checkpoint ? TOUCH_CHECKPOINT : TOUCH_RESTART;
         } else {
           text = this.checkpoint ? JUSTDEAD_CHECKPOINT : '';
           text += "\n" + JUSTDEAD_RESTART;
