@@ -14,7 +14,8 @@
 //   only the landscape; opened "standalone" (a shortcut: the status bar
 //   stays), the tap asks the fullscreen too;
 // - the game is drawn under the cutout of the camera too (viewport-fit=cover:
-//   no black band; nothing is moved out of it for now).
+//   no black band; nothing is moved out of it for now);
+// - the sound has a big buffer (the AudioContext of the page, "playback").
 (function() {
   var XMotoMobile = window.XMotoMobile = {
     enabled:   false,
@@ -38,6 +39,18 @@
       viewport.name    = 'viewport';
       viewport.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
       document.addEventListener('gesturestart', function(event) { event.preventDefault(); }); // (iOS: no pinch zoom)
+
+      // The sound: one AudioContext for the page (pixi-sound's, created when
+      // it loads, after this; the engine of the bike plays in it too), with a
+      // big buffer ("playback"): a phone busy drawing the game runs out of
+      // sound with the small one, and it crackles
+      var Native = window.AudioContext || window.webkitAudioContext;
+      if (Native) {
+        var Playback = function(options) { return new Native(options || { latencyHint: 'playback' }); };
+        Playback.prototype = Native.prototype;
+        window.AudioContext = Playback;
+        if (window.webkitAudioContext) window.webkitAudioContext = Playback;
+      }
 
       var self = this, layout = function() { self.layout(); };
       window.addEventListener('resize', layout);

@@ -1,6 +1,8 @@
 class EngineSound
 
-  FADE_OUT = 0.08 # (s) the level left, the voices fade out (time constant 0.01s) before they stop
+  FADE_OUT  = 0.08 # (s) the level left, the voices fade out (time constant 0.01s) before they stop
+  LOOKAHEAD = 0.04 # (s) the changes of each frame are scheduled that much ahead: on a busy phone, they reach the
+                   # sound thread late, a change that should have started in the past jumps (a click: crackles)
 
   # Procedurally-synthesized motorcycle engine (layered Web Audio voices).
   #
@@ -167,6 +169,7 @@ class EngineSound
     rpm = @rpm
     thr = @throttle
     now = ctx.currentTime
+    at  = now + LOOKAHEAD # (the changes start a little later: arrived late, in the past, they'd jump and click)
 
     TWO_PI = 2 * Math.PI
 
@@ -194,23 +197,23 @@ class EngineSound
       # Per-voice detune creates beating roughness, strongest at idle
       detune = 1 + voice.detune * (0.35 + idle * 0.55) *
                 Math.sin(now * TWO_PI * voice.beat + voice.phase)
-      voice.osc.frequency.setTargetAtTime(freq * voice.ratio * detune, now, 0.02)
+      voice.osc.frequency.setTargetAtTime(freq * voice.ratio * detune, at, 0.02)
 
       # Harmonics fatten up under load (throttle), lean while coasting
       g = voice.base_gain * (1 + thr * (voice.ratio - 0.5) * 0.30) *
           (1 + wobble * voice.ratio * 0.5)
-      voice.gain.gain.setTargetAtTime(g, now, 0.02)
+      voice.gain.gain.setTargetAtTime(g, at, 0.02)
 
     # Brightness is gated by throttle: muffled + low on lift-off, opens up
     # under load. This keeps the tone from sounding shrill while coasting.
     brightness = 0.3 + 0.5 * thr
     @lowpass.frequency.setTargetAtTime(
-      100 + (rpm_eff * 700 + thr * 200) * brightness, now, 0.03)
+      100 + (rpm_eff * 700 + thr * 200) * brightness, at, 0.03)
 
     # Mechanical/exhaust texture: a little (so the tone isn't sterile), more
     # under load
-    @noise_gain.gain.setTargetAtTime(0.03 + thr * 0.09 + idle * 0.02, now, 0.03)
-    @noise_filter.frequency.setTargetAtTime(300 + rpm_eff * 900, now, 0.03)
+    @noise_gain.gain.setTargetAtTime(0.03 + thr * 0.09 + idle * 0.02, at, 0.03)
+    @noise_filter.frequency.setTargetAtTime(300 + rpm_eff * 900, at, 0.03)
 
     # Master: bold idle floor + throttle-driven load, with chug/rumble motion
     volume  = @coast_vol + thr * (@throttle_vol - @coast_vol)
@@ -220,4 +223,4 @@ class EngineSound
     volume  = 0 if moto.dead || moto.finished # (Biker::updateToTime: no engine sound once dead or finished)
     volume  = 0 if @level.paused || @level.silent     # (a watched replay paused)
     volume  = 0 if Sounds.muted                       # (the sound button of the bar)
-    @master.gain.setTargetAtTime(volume, now, 0.03)
+    @master.gain.setTargetAtTime(volume, at, 0.03)
