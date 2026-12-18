@@ -122,10 +122,7 @@ class Sky
     @sprite.position.x = 0
     @sprite.position.y = 0
 
-    # XMoto maps 1/zoom tiles across the canvas width
-    tile_scale          = @zoom * @options.width / @sprite.texture.width
-    @sprite.tileScale.x = tile_scale
-    @sprite.tileScale.y = tile_scale
+    @fit(@sprite, @zoom)
 
     # Add tint to sprite (alpha is ignored in original code)
     @sprite.tint = (@color.r << 16) + (@color.g << 8) + @color.b
@@ -148,10 +145,7 @@ class Sky
     @drift_sprite.position.x = 0
     @drift_sprite.position.y = 0
 
-    # XMoto maps 1/zoom tiles across the canvas width
-    tile_scale                = @drift_zoom * @options.width / @drift_sprite.texture.width
-    @drift_sprite.tileScale.x = tile_scale
-    @drift_sprite.tileScale.y = tile_scale
+    @fit(@drift_sprite, @drift_zoom)
 
     # Add tint to sprite (alpha is ignored in original code)
     @drift_sprite.tint = (@drift_color.r << 16) + (@drift_color.g << 8) + @drift_color.b
@@ -178,10 +172,21 @@ class Sky
       @update_sky()
       @update_drifting_sky() if @drifted
 
+  # The sprite covers the canvas, with 1/zoom tiles across its width
+  # (GameRenderer::_RenderSky: the texture is mapped on the screen, whatever
+  # its size): the sky doesn't change when the canvas does (fullscreen, zoom
+  # of the browser in fullscreen)
+  fit: (sprite, zoom) ->
+    return if sprite.fitted_width == @options.width && sprite.height == @options.height
+    sprite.width        = @options.width
+    sprite.height       = @options.height
+    sprite.fitted_width = @options.width
+    tile_scale          = zoom * @options.width / sprite.texture.width
+    sprite.tileScale.x  = tile_scale
+    sprite.tileScale.y  = tile_scale
+
   update_sky: ->
-    # Only when going in/out fullscreen (avoid some internal computations)
-    @sprite.width  = @options.width  if @sprite.width  != @options.width
-    @sprite.height = @options.height if @sprite.height != @options.height
+    @fit(@sprite, @zoom)
 
     target   = @level.camera.target()
     tile_px  = @sprite.tileScale.x * @sprite.texture.width # on-screen size of one texture tile
@@ -199,9 +204,7 @@ class Sky
     @update_animation(@sprite) if @sprite.frames_count
 
   update_drifting_sky: ->
-    # Only when going in/out fullscreen (avoid some internal computations)
-    @drift_sprite.width  = @options.width  if @drift_sprite.width  != @options.width
-    @drift_sprite.height = @options.height if @drift_sprite.height != @options.height
+    @fit(@drift_sprite, @drift_zoom)
 
     target   = @level.camera.target()
     tile_px  = @drift_sprite.tileScale.x * @drift_sprite.texture.width # on-screen size of one texture tile

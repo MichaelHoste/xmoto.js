@@ -8223,7 +8223,7 @@
       }
 
       init_sky() {
-        var name, textures, tile_scale;
+        var name, textures;
         textures = (function() {
           var len1, q, ref1, results1;
           ref1 = this.sky_filenames;
@@ -8248,10 +8248,7 @@
         this.sprite.label = "sky";
         this.sprite.position.x = 0;
         this.sprite.position.y = 0;
-        // XMoto maps 1/zoom tiles across the canvas width
-        tile_scale = this.zoom * this.options.width / this.sprite.texture.width;
-        this.sprite.tileScale.x = tile_scale;
-        this.sprite.tileScale.y = tile_scale;
+        this.fit(this.sprite, this.zoom);
         // Add tint to sprite (alpha is ignored in original code)
         this.sprite.tint = (this.color.r << 16) + (this.color.g << 8) + this.color.b;
         return this.level.stage.addChildAt(this.sprite, 0); // Fixed on the root level of stage (not influenced by scale/translation)
@@ -8260,7 +8257,7 @@
       
         // Second tiling texture drifting over the sky (moving clouds / atmosphere).
       init_drifting_sky() {
-        var name, textures, tile_scale;
+        var name, textures;
         textures = (function() {
           var len1, q, ref1, results1;
           ref1 = this.drifted_sky_filenames;
@@ -8285,10 +8282,7 @@
         this.drift_sprite.label = "sky drift";
         this.drift_sprite.position.x = 0;
         this.drift_sprite.position.y = 0;
-        // XMoto maps 1/zoom tiles across the canvas width
-        tile_scale = this.drift_zoom * this.options.width / this.drift_sprite.texture.width;
-        this.drift_sprite.tileScale.x = tile_scale;
-        this.drift_sprite.tileScale.y = tile_scale;
+        this.fit(this.drift_sprite, this.drift_zoom);
         // Add tint to sprite (alpha is ignored in original code)
         this.drift_sprite.tint = (this.drift_color.r << 16) + (this.drift_color.g << 8) + this.drift_color.b;
         // Additive so the drift combines with the sky instead of hiding it
@@ -8316,15 +8310,26 @@
         }
       }
 
+      // The sprite covers the canvas, with 1/zoom tiles across its width
+      // (GameRenderer::_RenderSky: the texture is mapped on the screen, whatever
+      // its size): the sky doesn't change when the canvas does (fullscreen, zoom
+      // of the browser in fullscreen)
+      fit(sprite, zoom) {
+        var tile_scale;
+        if (sprite.fitted_width === this.options.width && sprite.height === this.options.height) {
+          return;
+        }
+        sprite.width = this.options.width;
+        sprite.height = this.options.height;
+        sprite.fitted_width = this.options.width;
+        tile_scale = zoom * this.options.width / sprite.texture.width;
+        sprite.tileScale.x = tile_scale;
+        return sprite.tileScale.y = tile_scale;
+      }
+
       update_sky() {
         var parallax, target, tile_px, wind;
-        if (this.sprite.width !== this.options.width) {
-          // Only when going in/out fullscreen (avoid some internal computations)
-          this.sprite.width = this.options.width;
-        }
-        if (this.sprite.height !== this.options.height) {
-          this.sprite.height = this.options.height;
-        }
+        this.fit(this.sprite, this.zoom);
         target = this.level.camera.target();
         tile_px = this.sprite.tileScale.x * this.sprite.texture.width; // on-screen size of one texture tile
         parallax = this.offset * tile_px * Sky.FOV_COMPENSATION; // camera parallax factor
@@ -8344,13 +8349,7 @@
 
       update_drifting_sky() {
         var parallax, target, tile_px, wind;
-        if (this.drift_sprite.width !== this.options.width) {
-          // Only when going in/out fullscreen (avoid some internal computations)
-          this.drift_sprite.width = this.options.width;
-        }
-        if (this.drift_sprite.height !== this.options.height) {
-          this.drift_sprite.height = this.options.height;
-        }
+        this.fit(this.drift_sprite, this.drift_zoom);
         target = this.level.camera.target();
         tile_px = this.drift_sprite.tileScale.x * this.drift_sprite.texture.width; // on-screen size of one texture tile
         parallax = this.offset * tile_px * Sky.FOV_COMPENSATION; // camera parallax factor
