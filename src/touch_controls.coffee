@@ -14,7 +14,8 @@
 #   stay close around their icons: just above the throttle turns the bike),
 #   a "⇄" shows where;
 # - buttons: restart alone in the top right corner, the list of levels next to
-#   it (with the name of the level), the rest under a gear under the time
+#   it (with the name of the level), the sound and the fullscreen (when the
+#   game isn't fullscreen) next to restart
 #   (sound, fullscreen);
 # - after a death, a tap goes back to the checkpoint or restarts the level
 #   (Backspace or Enter on a keyboard);
@@ -40,7 +41,6 @@ class TouchControls
     flip:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15"/><path d="M15 4l4 4-4 4"/><path d="M20 16H5"/><path d="M9 12l-4 4 4 4"/></svg>'
     levels:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/></svg>'
     restart:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
-    settings:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
     sound:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.3 6.3a8.2 8.2 0 0 1 0 11.4"/></svg>'
     muted:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></svg>'
     fullscreen:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'
@@ -93,13 +93,10 @@ class TouchControls
           <div class="tc-zone tc-middle" data-zone="middle" aria-label="Tap: change of direction"></div>
           <div class="tc-top">
             #{levels}
-            <button class="tc-button tc-restart" type="button" title="Restart">#{ICONS.restart}</button>
-          </div>
-          <div class="tc-settings">
-            <button class="tc-button tc-gear" type="button" title="Settings" aria-expanded="false">#{ICONS.settings}</button>
-            <span class="tc-menu">
-              <button class="tc-button tc-sound" type="button"></button>
+            <span class="tc-group">
               #{if fullscreen then '<button class="tc-button tc-fullscreen" type="button" title="Fullscreen"></button>' else ''}
+              <button class="tc-button tc-sound" type="button"></button>
+              <button class="tc-button tc-restart" type="button" title="Restart">#{ICONS.restart}</button>
             </span>
           </div>
         </div>
@@ -119,7 +116,7 @@ class TouchControls
       layer.addEventListener('pointercancel', @pointer_up)
       # (no zoom, scroll or selection by the fingers on the zones; the buttons
       # keep their clicks)
-      buttons = '.tc-top, .tc-settings'
+      buttons = '.tc-top'
       layer.addEventListener('touchstart', ((event) -> event.preventDefault() if !event.target.closest(buttons)), { passive: false })
       layer.addEventListener('touchmove',  ((event) -> event.preventDefault()), { passive: false })
     layer.addEventListener('contextmenu', (event) -> event.preventDefault()) # (a long press)
@@ -129,9 +126,8 @@ class TouchControls
         action()
         event.currentTarget.blur()
       )
-    button('levels',  => @show_menu(false); @level.options.open_levels?())
+    button('levels',  => @level.options.open_levels?())
     button('restart', => @level.need_to_restart = true)
-    button('gear',    => @show_menu(!@menu))
     button('sound',   => Sounds.set_muted(!Sounds.muted); @show_sound())
     button('fullscreen', => @level.toggle_fullscreen())
 
@@ -151,10 +147,9 @@ class TouchControls
     KEYS[zone] || null
 
   pointer_down: (event) =>
-    return if event.target.closest('.tc-top, .tc-settings') # (the buttons)
+    return if event.target.closest('.tc-top') # (the buttons)
     event.preventDefault()
     @wake()
-    @show_menu(false)
 
     # after a death: a tap goes on (checkpoint, or the level again), and the
     # finger still presses its zone
@@ -232,11 +227,6 @@ class TouchControls
     @element?.removeClass('tc-faded')
     clearTimeout(@fade_timer)
     @fade_timer = setTimeout((=> @element?.addClass('tc-faded') if Object.keys(@pointers).length == 0), FADE_DELAY)
-
-  show_menu: (open) ->
-    @menu = open
-    @element?.find('.tc-settings').toggleClass('tc-open', open)
-    @element?.find('.tc-gear').attr('aria-expanded', String(open))
 
   # BUTTONS
 

@@ -1598,8 +1598,8 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
 /* The touch controls (src/touch_controls.coffee): invisible zones close
    around their icons at the bottom (left thumb: lean back outside, lean
    forward inside; right thumb: brake inside, throttle outside); a tap
-   anywhere else turns the bike; restart and the levels at the top right,
-   the settings under the time */
+   anywhere else turns the bike; the levels, the fullscreen, the sound and
+   restart at the top right */
 .tc-layer {
   /* the size of the controls follows the height of the game (the short side
      of a phone: the same look on every phone), within limits (a tablet: not
@@ -1724,7 +1724,8 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
   100% { opacity: 0; transform: scale(1.4); }
 }
 
-/* buttons: restart alone in the corner, the levels next to it */
+/* buttons: the levels, then the fullscreen (when the game isn't), the sound
+   and restart in the corner */
 .tc-top {
   position: absolute;
   top: 6px;
@@ -1735,33 +1736,9 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
   gap: 24px;
 }
 
-/* the settings: a gear under the time, the menu opens on its right */
-.tc-settings {
-  position: absolute;
-  top: 78px;  /* (under the time: TimePanel, 8px from the corner) */
-  left: 8px;
-  z-index: 1;
+.tc-group {
   display: flex;
-  gap: 6px;
-}
-
-.tc-menu {
-  display: none;
-  gap: 6px;
-}
-
-.tc-settings.tc-open .tc-menu {
-  display: flex;
-  animation: tc-menu 0.15s ease-out;
-}
-
-@keyframes tc-menu {
-  from { opacity: 0; transform: translateX(-8px); }
-  to   { opacity: 1; transform: none; }
-}
-
-.tc-settings.tc-open .tc-gear {
-  background: rgba(255, 255, 255, 0.3);
+  gap: 8px;
 }
 
 .tc-button {
@@ -1778,12 +1755,6 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
   color: #ffffff;
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   touch-action: manipulation;
-}
-
-.tc-gear {
-  height: 40px;
-  min-width: 40px;
-  padding: 0;
 }
 
 .tc-button:active {

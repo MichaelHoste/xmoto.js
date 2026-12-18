@@ -139,9 +139,9 @@ or deploy.
   outside; several fingers, a finger can slide), icons that show the action
   (a small bike leaning under a short arrow, pedals), glow and vibration
   when pressed, faded after 4s without a touch; the change of direction is
-  a tap anywhere else on the screen (just above the throttle too); restart
-  alone in the top right corner, the levels next to it, sound and fullscreen
-  under a gear under the time; a tap after a death (checkpoint, else
+  a tap anywhere else on the screen (just above the throttle too); at the
+  top right the levels, then the fullscreen (only when the game isn't),
+  the sound and restart in the corner; a tap after a death (checkpoint, else
   restart). No tilt (leaning by turning the phone: tried, too difficult). The list of
   levels opens in the container of the game (turned with it), pauses the
   level played, and a tap opens a level (`options.mobile` of
