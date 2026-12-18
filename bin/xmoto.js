@@ -712,7 +712,7 @@
     ${!kept ? '<div class="fp-note">From a checkpoint: this run isn\'t kept</div>' : ''}
     ${lines.length ? `<div class=\"fp-lines\">${lines.join('')}</div>` : ''}
     <div class="fp-buttons">
-      <button type="button" class="fp-button fp-primary fp-retry">Try again${key('Enter')}</button>
+      <button type="button" class="fp-button fp-primary fp-retry">${touch ? ICONS.retry : ''}Try again${key('Enter')}</button>
       ${this.has_next ? `<button type=\"button\" class=\"fp-button fp-next\">Next level${touch ? ICONS.next : key('→')}</button>` : ''}
     </div>
   </div>
@@ -768,7 +768,8 @@
     };
 
     ICONS = {
-      next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>'
+      retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>',
+      next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>'
     };
 
     return FinishPanel;

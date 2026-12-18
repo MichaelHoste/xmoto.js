@@ -14,7 +14,8 @@
 class FinishPanel
 
   ICONS =
-    next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>'
+    retry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
+    next:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>'
 
   constructor: (level) ->
     @level   = level
@@ -61,7 +62,7 @@ class FinishPanel
           #{if !kept then '<div class="fp-note">From a checkpoint: this run isn\'t kept</div>' else ''}
           #{if lines.length then "<div class=\"fp-lines\">#{lines.join('')}</div>" else ''}
           <div class="fp-buttons">
-            <button type="button" class="fp-button fp-primary fp-retry">Try again#{key('Enter')}</button>
+            <button type="button" class="fp-button fp-primary fp-retry">#{if touch then ICONS.retry else ''}Try again#{key('Enter')}</button>
             #{if @has_next then "<button type=\"button\" class=\"fp-button fp-next\">Next level#{if touch then ICONS.next else key('→')}</button>" else ''}
           </div>
         </div>

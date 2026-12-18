@@ -1624,6 +1624,7 @@ html.lp-no-scroll {
 .fp-button svg {
   width: 16px;
   height: 16px;
+  transform: translateY(0.1em); /* (centered on the capitals, not on the line with its descenders) */
 }
 
 .fp-button kbd {
