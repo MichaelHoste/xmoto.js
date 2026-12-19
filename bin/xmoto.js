@@ -1566,7 +1566,7 @@
         clearBeforeRender: false, // No need to clear, we paint the entire canvas
         //textureGCActive:       false, # We manage texture GC manually (`renderer.gc.enabled` can be toggled)
         powerPreference: 'high-performance', // Hint for GPU power preference (WebGL & WebGPU).
-        antialias: true // Default to "false" for performance, but it doesn't seem to impact a lot, and way better rendering! (disable if needed)
+        antialias: !/[?&]antialiasing=false\b/.test(location.search) // Way better rendering ("false" by default in Pixi, for performance). ?antialiasing=false turns it off, to compare (?fps=true)
       }));
       //preserveDrawingBuffer: true  # Need to be true when capturing with "toDataUrl" (may have low performance impact)
       //transparent: true            # May be useful later (moto on website)
@@ -21243,12 +21243,17 @@
           alpha = Math.max(0, message.alpha) / 255;
           g.label_shadow.alpha = alpha;
           g.label_text.alpha = alpha;
+          // (drawn opaque again only when its size changes, its opacity is the one
+          // of the object: a box drawn at every frame is sent again to the
+          // graphics chip at every frame)
           if (g.box) {
-            g.box.clear();
-            g.box.rect(-15, -1, width + 30, height + 3).fill({
-              color: 0x000000,
-              alpha: Math.trunc(Math.max(0, message.alpha) / 2) / 255
-            });
+            if (g.box_width !== width || g.box_height !== height) {
+              g.box_width = width;
+              g.box_height = height;
+              g.box.clear();
+              g.box.rect(-15, -1, width + 30, height + 3).fill(0x000000);
+            }
+            g.box.alpha = Math.trunc(Math.max(0, message.alpha) / 2) / 255;
           }
         }
       }

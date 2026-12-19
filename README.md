@@ -47,7 +47,8 @@ Add `debug=true` to the URL (ex. `?level=1&debug=true`) and have fun with the
 simulation parameters. `fps=true` shows the frames per second, the time of an
 update and of a render, and the resolution drawn (ex. on a phone);
 `resolution=1.5` (0.5 to 3) sets the pixels drawn per pixel of the page (a
-phone: 2 by default, else 1), to compare.
+phone: 2 by default, else 1), and `antialiasing=false` turns off the smoothing
+of the edges, to compare.
 You can copy-paste the generated URL to keep the custom physics.
 
 **Examples:**
