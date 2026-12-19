@@ -9529,11 +9529,12 @@
       // Drives the procedural motor with the speed of the engine wheel and the throttle
       // of the bike that is followed by the camera
       update_engine() {
-        var moto, rpm, rpm_norm, throttle;
+        var drive, moto, ref1, rpm, rpm_norm, throttle;
         moto = this.level.camera.active_object();
         rpm = Math.abs(moto.engine_speed());
         rpm_norm = Math.min(1, rpm / Constants.physics.bike_wheel_roll_velocity_max);
-        throttle = moto.dead || moto.finished || moto.physics.controller.drive <= 0 ? 0 : 1;
+        drive = (ref1 = moto.physics.throttle) != null ? ref1 : moto.physics.controller.drive; // (a replay: rebuilt from its RPM)
+        throttle = moto.dead || moto.finished || drive <= 0 ? 0 : 1;
         return this.engine.update(rpm_norm, throttle);
       }
 
@@ -17951,6 +17952,9 @@
 
     // Angular velocity of the engine wheel (rad/s, positive forward)
     engine_speed() {
+      if (this.physics.engine_wheel_speed != null) {
+        return this.physics.engine_wheel_speed; // (a replay: rebuilt for the sound)
+      }
       if (this.physics.dir === 1) {
         return -this.physics.rear_wheel.avel;
       } else {
@@ -19501,7 +19505,15 @@
         rpm = Math.max(0, (this.engine_rpm - this.p.engine_rpm_min) / (this.p.engine_rpm_max - this.p.engine_rpm_min));
         avel = rpm * Constants.physics.bike_wheel_roll_velocity_max;
         this.rear_wheel.avel = -avel;
-        return this.front_wheel.avel = avel;
+        this.front_wheel.avel = avel;
+        // (the engine sound, EngineSound) the replay has no keys: the RPM of
+        // X-Moto is the speed of the engine wheel × the throttle (min + (max -
+        // min) × speed × drive, PlayerLocalBiker). Above the min (1/255 in the
+        // file), the throttle is on; the speed of the wheel: from the RPM, or the
+        // wheel rolling at the speed of the bike, the fastest (coasting, the RPM
+        // is the min while the wheel turns)
+        this.throttle = rpm > 0.5 / 255 ? 1 : 0;
+        return this.engine_wheel_speed = Math.max(avel, Math.hypot(this.frame.lvel_x, this.frame.lvel_y) / Constants.physics.bike_wheel_radius);
       }
 
       // Biker::updateToTime: the animation of the direction change

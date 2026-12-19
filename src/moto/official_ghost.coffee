@@ -233,6 +233,15 @@ class ReplayBikePhysics
     @rear_wheel.avel  = -avel
     @front_wheel.avel =  avel
 
+    # (the engine sound, EngineSound) the replay has no keys: the RPM of
+    # X-Moto is the speed of the engine wheel × the throttle (min + (max -
+    # min) × speed × drive, PlayerLocalBiker). Above the min (1/255 in the
+    # file), the throttle is on; the speed of the wheel: from the RPM, or the
+    # wheel rolling at the speed of the bike, the fastest (coasting, the RPM
+    # is the min while the wheel turns)
+    @throttle           = if rpm > 0.5 / 255 then 1 else 0
+    @engine_wheel_speed = Math.max(avel, Math.hypot(@frame.lvel_x, @frame.lvel_y) / Constants.physics.bike_wheel_radius)
+
   # Biker::updateToTime: the animation of the direction change
   update_change_dir: ->
     if @change_dir_per < 1.0

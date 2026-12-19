@@ -94,7 +94,11 @@ or deploy.
   (`SetPlayerPosition`) in the step of the event, with the camera moves
   (X-Moto's ghost jumps at the next state it reads: the camera looks at
   nothing for a few frames). A ghost isn't drawn between 2 steps more than
-  5m apart.
+  5m apart. The engine sound of a watched replay: no keys in it, but X-Moto's
+  RPM is the speed of the engine wheel × the throttle: above the min, the
+  throttle is on; the speed of the wheel, the fastest of the one of the RPM
+  and of the wheel rolling at the speed of the bike (coasting)
+  (`ReplayBikePhysics#update_velocities`: `throttle`, `engine_wheel_speed`).
 - World records: `records/` (not in git, kept by deploy.sh, uploaded apart
   with rsync) holds the world-record replays of xmoto.org and
   `records/records.json` (level file => player, time, replay), from

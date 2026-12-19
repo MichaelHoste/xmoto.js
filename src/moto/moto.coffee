@@ -226,6 +226,7 @@ class Moto
 
   # Angular velocity of the engine wheel (rad/s, positive forward)
   engine_speed: ->
+    return @physics.engine_wheel_speed if @physics.engine_wheel_speed? # (a replay: rebuilt for the sound)
     if @physics.dir == 1 then -@physics.rear_wheel.avel else @physics.front_wheel.avel
 
   # Velocity of the frame, in meters per second of the real time

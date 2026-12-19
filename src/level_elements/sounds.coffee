@@ -144,7 +144,8 @@ class Sounds
     moto        = @level.camera.active_object()
     rpm         = Math.abs(moto.engine_speed())
     rpm_norm    = Math.min(1, rpm / Constants.physics.bike_wheel_roll_velocity_max)
-    throttle    = if moto.dead || moto.finished || moto.physics.controller.drive <= 0 then 0 else 1
+    drive       = moto.physics.throttle ? moto.physics.controller.drive # (a replay: rebuilt from its RPM)
+    throttle    = if moto.dead || moto.finished || drive <= 0 then 0 else 1
 
     @engine.update(rpm_norm, throttle)
 
