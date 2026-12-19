@@ -109,14 +109,21 @@ or deploy.
   (`&watch=true`). `data/Levels/levels.json` (level id => file) and
   `data/Levels/levels_list.json` (number and name of each level) come from
   `node test/replays/build_levels_index.js` (run it after adding levels).
-- The list of levels (`level_picker.js`, the button under the game): filter
+- The level played: a dark pill in the container of the game (`#levels-block`
+  in `#xmoto`, index.html): its number, its name (opens the list of
+  levels, in the container too: shown in fullscreen) and the heart; a
+  computer: at the top right of the game, shown and hidden with the bar
+  (ReplayPlayer listens to the mouse on the container); a phone: the same
+  element in the buttons at the top (`options.levels_block`, TouchControls,
+  kept from a level to the next).
+- The list of levels (`level_picker.js`, the pill of the level): filter
   by name or number (100ms after the typing; a × clears it), the best time of the player and the world record of
   each level. Double-click, Enter or Open (the see-through footer) plays the
   level; the play button before a time watches that run (Shift+Enter: the
   world record). Favorite levels (`LevelFavorites`, localStorage
   `xmoto-js-original-favorites`; a browser that never had any starts with
   level 943, removed it stays removed): a heart on each row, in the filter (only
-  the favorites) and next to the level button under the game. index.html
+  the favorites) and in the pill of the level. index.html
   keeps the level in the URL (`?level=N&record=watch`); without `?level=`, the
   page opens the last level played (localStorage
   `xmoto-js-original-last-level`, on any device), else level 943 (Green Hill
@@ -190,13 +197,13 @@ or deploy.
   once: repainting the buttons made the game drop frames); the bike
   stopped (before the first touch, dead, at the flower), the icons, the
   buttons at the top and the pill of the ghosts are clear (the buttons as
-  dark as the pill); riding, they get lighter in 1.2s, the icon pressed
+  dark as the pill); riding, they get lighter in 2.5s (their icons and texts too, the heart a little red), the icon pressed
   stays bright; back to stopped, at once (`Moto#riding`: a key
   pressed since the start or the checkpoint; class `tc-riding` of the
   container, `TouchControls#update`; the registered CSS properties
-  `--xm-dark` and `--xm-pad`: a button pressed changes at once); the change of direction is
+  `--xm-dark`, `--xm-pad` and `--xm-content`: a button pressed changes at once); the change of direction is
   a tap anywhere else on the screen (just above the throttle too); at the
-  top right the levels, then the fullscreen (only when the game isn't),
+  top right the pill of the level, then the fullscreen (only when the game isn't),
   the settings (a gear: sound, antialiasing, resolution, show fps; the game
   waits while its menu is open, a value that isn't the default is blue) and
   restart in the corner (lit while pressed: a class, `tc-pressed`, not

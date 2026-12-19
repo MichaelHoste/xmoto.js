@@ -159,9 +159,10 @@ class ReplayPlayer
     )
 
     # the bar is hidden after a while without moving the mouse (the game
-    # played, the replay playing)
-    element.on('mousemove', => @show_bar())
-    element.on('mouseleave', => @hide_bar_later(0))
+    # played, the replay playing; the container: the level at its top right
+    # too, index.html)
+    @container.off('.rp-idle').on('mousemove.rp-idle', => @show_bar())
+                              .on('mouseleave.rp-idle', => @hide_bar_later(0))
 
     if @watching then @bind_replay() else @bind_game()
 

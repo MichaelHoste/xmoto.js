@@ -46,7 +46,6 @@ class TouchControls
     throttle:     '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10.5" y="4.5" width="11" height="23" rx="3.5"/><path d="M14 10.5h4M14 16h4M14 21.5h4"/></svg>'
     brake:        '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="22" height="12" rx="3.5"/><path d="M11 13.5v5M16 13.5v5M21 13.5v5"/></svg>'
     flip:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15"/><path d="M15 4l4 4-4 4"/><path d="M20 16H5"/><path d="M9 12l-4 4 4 4"/></svg>'
-    levels:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/></svg>'
     restart:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
     fullscreen:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'
     settings:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
@@ -75,6 +74,7 @@ class TouchControls
   destroy: ->
     document.removeEventListener('fullscreenchange', @show_fullscreen)
     document.removeEventListener('webkitfullscreenchange', @show_fullscreen)
+    $(@level.options.levels_block).detach() if @element # (the level of the page, out before the layer is removed: kept with its handlers for the next level)
     @element?.remove()
     @element = null
     @container?.removeClass('tc-riding')
@@ -82,8 +82,6 @@ class TouchControls
   build: ->
     zone = (name, icon, label, extra = '') ->
       "<div class=\"tc-zone tc-#{name}\" data-zone=\"#{name}\" aria-label=\"#{label}\"><span class=\"tc-pad\">#{ICONS[icon]}#{extra}</span></div>"
-
-    levels = "<button class=\"tc-button tc-levels\" type=\"button\" title=\"Levels\">#{ICONS.levels}<span class=\"tc-level-name\"></span></button>"
 
     # (the buttons at the top right, the same played and watched: in the
     # corner, restart, or a watched replay is left)
@@ -96,7 +94,6 @@ class TouchControls
       ''
     top = """
       <div class="tc-top">
-        #{levels}
         <span class="tc-group">
           #{if fullscreen then '<button class="tc-button tc-fullscreen" type="button" title="Fullscreen"></button>' else ''}
           <button class="tc-button tc-settings" type="button" title="Settings" aria-haspopup="true">#{ICONS.settings}</button>
@@ -125,7 +122,7 @@ class TouchControls
           #{top}
         </div>
       """)
-    @element.find('.tc-level-name').text(@level.infos.name || '')
+    @element.find('.tc-top').prepend(@level.options.levels_block) if @level.options.levels_block # (the level and its list: the one of the page)
     @zones = {} # (the elements of the zones of the keys, found once: zone => element)
     @zones[zone] = @element.find(".tc-zone[data-zone=#{zone}]")[0] for zone of KEYS
     @container.append(@element)
@@ -156,16 +153,17 @@ class TouchControls
     layer.addEventListener('contextmenu', (event) -> event.preventDefault()) # (a long press)
 
     # (pressed: lit while the finger is on it, see style.css)
-    pressable = @element.find('.tc-button, .tc-option')
-    pressable.on('pointerdown', (event) -> $(event.currentTarget).addClass('tc-pressed'))
-    pressable.on('pointerup pointercancel pointerleave', (event) -> $(event.currentTarget).removeClass('tc-pressed'))
+    # (the buttons of the level too: they stay from a level to the next)
+    pressable = @element.find('.tc-top button, .tc-option')
+    pressable.off('.tc-pressed')
+    pressable.on('pointerdown.tc-pressed', (event) -> $(event.currentTarget).addClass('tc-pressed'))
+    pressable.on('pointerup.tc-pressed pointercancel.tc-pressed pointerleave.tc-pressed', (event) -> $(event.currentTarget).removeClass('tc-pressed'))
 
     button = (name, action) =>
       @element.find(".tc-#{name}").on('click', (event) =>
         action()
         event.currentTarget.blur()
       )
-    button('levels',  => @level.options.open_levels?())
     button('restart', => @level.need_to_restart = true)
     button('close',   => @level.options.exit_replay?())
     button('fullscreen', => @level.toggle_fullscreen())

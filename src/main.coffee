@@ -51,7 +51,7 @@ $.xmoto = (level_filename, options = {}) ->
       playable:      true  # if false, just watch the replay that is followed
       exit_replay:   null  # function: the × of the bar of a watched replay (ReplayPlayer)
       mobile:        false # a phone or a tablet: the whole screen, touch controls (TouchControls, mobile.js)
-      open_levels:   null  # function: the button of the list of levels (TouchControls)
+      levels_block:  null  # element: the level played and the list of levels (index.html, #levels-block), at the top right of a phone (TouchControls)
       local_records: true  # best runs of the player kept in the browser (LocalRecords), with their ghost
       world_record:  null  # { time: (hundredths), player:, replay: (url) } shown under the time (time panel), its ghost (Ghosts)
       watch_replay:  null  # function('record' or 'personal'): the ▶ of a ghost in the bar (ReplayPlayer)

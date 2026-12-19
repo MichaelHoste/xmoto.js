@@ -193,8 +193,8 @@ body::after {
 }
 
 /* (before its canvas, while the scripts load: the default size of the game,
-   index.html, so the page doesn't move when it comes. No space in the div) */
-#xmoto:empty {
+   index.html, so the page doesn't move when it comes) */
+#xmoto:not(:has(canvas)) {
   width: 1000px;
   height: 600px;
 }
@@ -279,20 +279,6 @@ body::after {
     opacity: 0;
     visibility: hidden; /* prevents it from blocking clicks after fading */
   }
-}
-
-#levels-block {
-  float: left;
-  padding-top: 7px;
-
-  font-family: "Helvetica Neue",Helvetica,Arial,sans-serif;
-  font-size: 17px;
-  color: #333;
-}
-
-#levels-block select {
-  font-family: "Helvetica Neue",Helvetica,Arial,sans-serif;
-  font-size: 17px;
 }
 
 #hint {
@@ -472,43 +458,47 @@ body.debug #debug hr {
   display:block;
 }
 
-/* LEVELS: the button under the game and the list of levels (level_picker.js) */
+/* LEVELS: the level played (#levels-block, index.html) and the list of
+   levels (level_picker.js) */
 
-#levels-block .levels-label {
-  margin-right: 6px;
-  color: #888;
-  font-size: 14px;
+/* The level played: a dark pill over the game, its number, its name (the
+   button of the list) and the heart. The same element on a computer (at the
+   top right of the game, in it when it's fullscreen) and on a phone (in the
+   buttons at the top of TouchControls, options.levels_block): as dark as
+   them, lighter with them while riding (--xm-dark) */
+#levels-block {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 36px;
+  padding-right: 4px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, var(--xm-dark));
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 .level-picker-button {
   display: inline-flex;
   align-items: center;
   max-width: 520px;
-  height: 30px;
-  padding: 0 10px 0 12px;
-  border: 1px solid #cfcfcf;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #333333;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 15px;
+  height: 100%;
+  padding: 0 6px 0 14px;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.level-picker-button:hover {
-  border-color: #08c;
-}
-
-.level-picker-button:focus-visible {
-  outline: none;
-  border-color: #08c;
-  box-shadow: 0 0 0 3px rgba(0, 136, 204, 0.18);
+  touch-action: manipulation;
 }
 
 .level-picker-button .lpb-number {
   margin-right: 8px;
-  color: #999999;
+  color: rgba(255, 255, 255, 0.65);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
@@ -522,8 +512,95 @@ body.debug #debug hr {
   flex: none;
   width: 16px;
   height: 16px;
-  margin-left: 10px;
-  color: #08c;
+  margin-left: 6px;
+  color: #ffffff;
+}
+
+#levels-block .level-favorite-button {
+  margin-left: 0;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.85);
+  touch-action: manipulation;
+}
+
+#levels-block .level-favorite-button.lp-favorite {
+  color: #ff4d63;
+}
+
+/* (a computer: lit under the mouse; a phone: while pressed, tc-pressed) */
+html:not(.mobile) .level-picker-button:hover,
+html:not(.mobile) .level-picker-button:focus-visible,
+html:not(.mobile) #levels-block .level-favorite-button:hover {
+  outline: none;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+#levels-block button.tc-pressed {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* (at the top right of the game, in it; a phone: in the buttons at the top.
+   A computer: shown and hidden with the bar of the game, 5s without moving
+   the mouse, the mouse out of the game, like the title of a video) */
+#levels-block {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  transition: opacity 0.3s;
+}
+
+.tc-top #levels-block {
+  position: static;
+}
+
+html:not(.mobile) #content:has(.rp-player.rp-idle) #levels-block {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* (a computer: the line under the game, the keys, as high as when the level
+   was in it: the game doesn't move, centered on the height of the page) */
+html:not(.mobile) #hint {
+  min-height: 27px;
+}
+
+/* (a phone: as high as the buttons beside it, for the fingers; the name
+   shorter; no caret: all the buttons at the top are tapped, the room is
+   short) */
+html.mobile #levels-block {
+  height: 44px;
+  border-radius: 22px;
+}
+
+html.mobile .level-picker-button {
+  padding-right: 8px;
+}
+
+html.mobile .level-picker-button svg {
+  display: none;
+}
+
+html.mobile .level-picker-button .lpb-name {
+  max-width: 170px;
+}
+
+html.mobile #levels-block .level-favorite-button {
+  width: 36px;
+  height: 36px;
+  transition: transform 0.15s; /* (its color back at once after riding, like the buttons) */
+}
+
+/* (a phone, riding: the heart faint, a little red left, faded with the
+   buttons; stopped, back at once) */
+html.mobile .tc-riding #levels-block .level-favorite-button {
+  color: #ffffff;
+  opacity: 0.4;
+  transition: color 2.5s ease-in-out, opacity 2.5s ease-in-out;
+}
+
+html.mobile .tc-riding #levels-block .level-favorite-button.lp-favorite {
+  color: #ff9aa8;
 }
 
 html.lp-no-scroll {
@@ -1862,10 +1939,24 @@ html.mobile .rp-game .rp-fullscreen, html.mobile .rp-game .rp-spacer {
   initial-value: 0.55;
 }
 
+/* (and what's in them, the icons and the texts of the buttons at the top
+   and of the pill of the ghosts: 1 stopped, 0.6 riding) */
+@property --xm-content {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 .tc-riding {
   --xm-dark: 0.16;
   --xm-pad: 0.22;
-  transition: --xm-dark 1.2s ease-in-out, --xm-pad 1.2s ease-in-out;
+  --xm-content: 0.6;
+  transition: --xm-dark 2.5s ease-in-out, --xm-pad 2.5s ease-in-out, --xm-content 2.5s ease-in-out;
+}
+
+html.mobile .tc-button > *, html.mobile .level-picker-button > *,
+html.mobile .rp-game .rp-mode, html.mobile .rp-game .rp-ghosts {
+  opacity: var(--xm-content);
 }
 
 /* (a level played on a phone: the pill alone over the level, dark like the
@@ -2267,15 +2358,6 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
 
 .tc-value.tc-changed {
   color: #4FC0FF; /* (the blue of the game, lighter) */
-}
-
-.tc-level-name {
-  max-width: 170px;
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* The list of levels on a phone: over the game (in its container), almost

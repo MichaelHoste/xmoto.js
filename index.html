@@ -61,7 +61,17 @@
         &#65513;
       </div>
 
-      <div id="xmoto"></div>
+      <!-- (the level played, at the top right of the game: a phone, in the touch controls) -->
+      <div id="xmoto">
+        <div id="levels-block">
+          <button id="level-picker-button" class="level-picker-button" type="button" title="Choose a level (filter by name)" aria-haspopup="dialog">
+            <span class="lpb-number"></span>
+            <span class="lpb-name">Loading the levels...</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <button id="level-favorite" class="level-favorite-button" type="button" title="Add to your favorite levels" aria-label="Favorite level" aria-pressed="false"></button>
+        </div>
+      </div>
 
       <div id="next-level">
         &#65515;
@@ -72,16 +82,6 @@
       </div>
 
       <div id="level-name">
-      </div>
-
-      <div id="levels-block">
-        <span class="levels-label">Level</span>
-        <button id="level-picker-button" class="level-picker-button" type="button" title="Choose a level (filter by name)" aria-haspopup="dialog">
-          <span class="lpb-number"></span>
-          <span class="lpb-name">Loading the levels...</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <button id="level-favorite" class="level-favorite-button" type="button" title="Add to your favorite levels" aria-label="Favorite level" aria-pressed="false"></button>
       </div>
 
       <div id="hint">
@@ -174,7 +174,7 @@
           height: parseInt(params.height) || 600,
           debug:  params.debug == 'true',
           mobile: mobile,
-          open_levels: function() { if(picker) picker.open() } // (the button of the touch controls)
+          levels_block: document.getElementById('levels-block') // (a phone: at the top right, TouchControls)
         }
         // (a phone: "Tap to play", fullscreen and landscape, the level or the
         // replay from the start)
@@ -392,9 +392,10 @@
               paused_by_list = null
             },
             align_with:  function() { return document.querySelector('#xmoto canvas') },
-            // (a phone: the list is over the game, in its container, turned with it)
+            // (in the container of the game: shown when it's fullscreen; a
+            // phone: over the game, turned with it)
             mobile:      mobile,
-            container:   mobile ? function() { return document.getElementById('xmoto') } : null
+            container:   function() { return document.getElementById('xmoto') }
           })
           // (a level that doesn't exist: the first one)
           if(levels.length && !picker.level(current)) current = 'l' + levels[0][0] + '.lvl'

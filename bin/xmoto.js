@@ -1712,7 +1712,7 @@
         playable: true, // if false, just watch the replay that is followed
         exit_replay: null, // function: the × of the bar of a watched replay (ReplayPlayer)
         mobile: false, // a phone or a tablet: the whole screen, touch controls (TouchControls, mobile.js)
-        open_levels: null, // function: the button of the list of levels (TouchControls)
+        levels_block: null, // element: the level played and the list of levels (index.html, #levels-block), at the top right of a phone (TouchControls)
         local_records: true, // best runs of the player kept in the browser (LocalRecords), with their ghost
         world_record: null, // { time: (hundredths), player:, replay: (url) } shown under the time (time panel), its ghost (Ghosts)
         watch_replay: null, // function('record' or 'personal'): the ▶ of a ghost in the bar (ReplayPlayer)
@@ -2423,11 +2423,11 @@
           return (ref1 = this.element) != null ? ref1.find('.rp-fullscreen').html(document.fullscreenElement ? ICONS.exit : ICONS.fullscreen) : void 0;
         });
         // the bar is hidden after a while without moving the mouse (the game
-        // played, the replay playing)
-        element.on('mousemove', () => {
+        // played, the replay playing; the container: the level at its top right
+        // too, index.html)
+        this.container.off('.rp-idle').on('mousemove.rp-idle', () => {
           return this.show_bar();
-        });
-        element.on('mouseleave', () => {
+        }).on('mouseleave.rp-idle', () => {
           return this.hide_bar_later(0);
         });
         if (this.watching) {
@@ -2884,6 +2884,9 @@
         var ref1, ref2;
         document.removeEventListener('fullscreenchange', this.show_fullscreen);
         document.removeEventListener('webkitfullscreenchange', this.show_fullscreen);
+        if (this.element) { // (the level of the page, out before the layer is removed: kept with its handlers for the next level)
+          $(this.level.options.levels_block).detach();
+        }
         if ((ref1 = this.element) != null) {
           ref1.remove();
         }
@@ -2892,17 +2895,15 @@
       }
 
       build() {
-        var corner, fullscreen, levels, top, zone;
+        var corner, fullscreen, top, zone;
         zone = function(name, icon, label, extra = '') {
           return `<div class=\"tc-zone tc-${name}\" data-zone=\"${name}\" aria-label=\"${label}\"><span class=\"tc-pad\">${ICONS[icon]}${extra}</span></div>`;
         };
-        levels = `<button class=\"tc-button tc-levels\" type=\"button\" title=\"Levels\">${ICONS.levels}<span class=\"tc-level-name\"></span></button>`;
         // (the buttons at the top right, the same played and watched: in the
         // corner, restart, or a watched replay is left)
         fullscreen = document.fullscreenEnabled || document.webkitFullscreenEnabled;
         corner = this.active() ? `<button class=\"tc-button tc-restart\" type=\"button\" title=\"Restart\">${ICONS.restart}</button>` : this.level.options.exit_replay ? `<button class=\"tc-button tc-close\" type=\"button\" title=\"Exit the replay\">${ICONS.close}</button>` : '';
         top = `<div class="tc-top">
-  ${levels}
   <span class="tc-group">
     ${fullscreen ? '<button class="tc-button tc-fullscreen" type="button" title="Fullscreen"></button>' : ''}
     <button class="tc-button tc-settings" type="button" title="Settings" aria-haspopup="true">${ICONS.settings}</button>
@@ -2928,7 +2929,9 @@
   ${top}
 </div>`);
         }
-        this.element.find('.tc-level-name').text(this.level.infos.name || '');
+        if (this.level.options.levels_block) { // (the level and its list: the one of the page)
+          this.element.find('.tc-top').prepend(this.level.options.levels_block);
+        }
         this.zones = {}; // (the elements of the zones of the keys, found once: zone => element)
         for (zone in KEYS) {
           this.zones[zone] = this.element.find(`.tc-zone[data-zone=${zone}]`)[0];
@@ -2977,11 +2980,13 @@
         });
         
         // (pressed: lit while the finger is on it, see style.css)
-        pressable = this.element.find('.tc-button, .tc-option');
-        pressable.on('pointerdown', function(event) {
+        // (the buttons of the level too: they stay from a level to the next)
+        pressable = this.element.find('.tc-top button, .tc-option');
+        pressable.off('.tc-pressed');
+        pressable.on('pointerdown.tc-pressed', function(event) {
           return $(event.currentTarget).addClass('tc-pressed');
         });
-        pressable.on('pointerup pointercancel pointerleave', function(event) {
+        pressable.on('pointerup.tc-pressed pointercancel.tc-pressed pointerleave.tc-pressed', function(event) {
           return $(event.currentTarget).removeClass('tc-pressed');
         });
         button = (name, action) => {
@@ -2990,10 +2995,6 @@
             return event.currentTarget.blur();
           });
         };
-        button('levels', () => {
-          var base1;
-          return typeof (base1 = this.level.options).open_levels === "function" ? base1.open_levels() : void 0;
-        });
         button('restart', () => {
           return this.level.need_to_restart = true;
         });
@@ -3290,7 +3291,6 @@
       throttle: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10.5" y="4.5" width="11" height="23" rx="3.5"/><path d="M14 10.5h4M14 16h4M14 21.5h4"/></svg>',
       brake: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="22" height="12" rx="3.5"/><path d="M11 13.5v5M16 13.5v5M21 13.5v5"/></svg>',
       flip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15"/><path d="M15 4l4 4-4 4"/><path d="M20 16H5"/><path d="M9 12l-4 4 4 4"/></svg>',
-      levels: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/></svg>',
       restart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>',
       fullscreen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
       settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
