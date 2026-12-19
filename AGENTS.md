@@ -150,6 +150,7 @@ or deploy.
   per second, the time of `Level#update` and of `renderer.render` (on the
   processor), the pixels of the canvas, its size on the page and the
   resolution (a phone: up to 2 pixels per pixel of the page).
+  `?resolution=1.5` (0.5 to 3, `renderer_resolution`) sets it, to compare.
 - Phones and tablets (`mobile.js`, `options.mobile`, `src/touch_controls.coffee`):
   a touch screen without a mouse (`?mobile=true|false` forces it) gets the
   class `mobile` on `<html>`: the game fills the screen (`Level#fit_fullscreen`

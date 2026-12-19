@@ -1538,9 +1538,9 @@
   };
 
   $.xmoto = function(level_filename, options = {}) {
-    var bind_fps_meter, bind_render_to_dom, bind_stats_fps, bind_stats_ms, initialize, load_options, main_loop;
+    var bind_fps_meter, bind_render_to_dom, bind_stats_fps, bind_stats_ms, initialize, load_options, main_loop, renderer_resolution;
     initialize = async function() {
-      var previous, ref1, renderer;
+      var previous, ref1, renderer, resolution;
       // the previous level stops (its music, sounds, keys), and gives back the
       // scale of the page if it was in fullscreen (load_options reads it)
       window.cancelAnimationFrame(window.game_loop);
@@ -1555,13 +1555,14 @@
       }
       window.xmoto_level = null;
       options = load_options(options);
+      resolution = renderer_resolution(options);
       renderer = (await PIXI.autoDetectRenderer({
         preference: 'webgl', // or 'webgpu' or 'canvas'
         width: options.width,
         height: options.height,
         background: 0xFFFFFF,
-        resolution: (options.mobile ? Math.min(window.devicePixelRatio || 1, 2) : 1), // (a phone: sharp, at most 2 pixels per pixel of the page)
-        autoDensity: !!options.mobile,
+        resolution: resolution,
+        autoDensity: !!options.mobile || resolution !== 1, // (the canvas keeps its size on the page)
         clearBeforeRender: false, // No need to clear, we paint the entire canvas
         //textureGCActive:       false, # We manage texture GC manually (`renderer.gc.enabled` can be toggled)
         powerPreference: 'high-performance', // Hint for GPU power preference (WebGL & WebGPU).
@@ -1605,6 +1606,20 @@
         y: -options.zoom
       };
       return options;
+    };
+    // The pixels drawn per pixel of the page: a phone, sharp, at most 2; else 1.
+    // ?resolution=1.5 (from 0.5 to 3) sets it: to compare (?fps=true)
+    renderer_resolution = function(options) {
+      var asked;
+      asked = parseFloat((location.search.match(/[?&]resolution=([\d.]+)/) || [])[1]);
+      if (asked > 0) {
+        return Math.max(0.5, Math.min(3, asked));
+      }
+      if (options.mobile) {
+        return Math.min(window.devicePixelRatio || 1, 2);
+      } else {
+        return 1;
+      }
     };
     bind_render_to_dom = function(renderer, options) {
       var container, debug_canvas_html;
