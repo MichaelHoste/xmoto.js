@@ -8,6 +8,10 @@
 # are still counted, because ODE shuffles the constraint rows with its random
 # generator: the same number of rows gives the same order of resolution, so
 # the same results as the original game.
+#
+# Nothing is allocated in a step that can be reused (rows, arrays, the nodes
+# of the joints): 100 steps per second, the garbage made the browser pause
+# (a phone, Firefox). The computations don't change.
 
 class OdeWorld
 
@@ -20,6 +24,16 @@ class OdeWorld
     @gravity    = { x: 0, y: 0 }
     @bodies     = []         # newest first, like ODE's body list
     @seed       = 0          # dRand() state
+
+    # (reused from a step to another)
+    @rows          = [] # the rows of an island
+    @row_pool      = [] # OdeRow
+    @row_count     = 0  # (of the pool, used in this island)
+    @dummy         = new OdeRow(true) # (a row that only acts in 3D: always the same, it's never written)
+    @order         = [] # the rows in the order of SOR_LCP
+    @island_bodies = []
+    @island_joints = []
+    @stack         = []
 
   create_body: ->
     body = new OdeBody(this)
@@ -62,9 +76,13 @@ class OdeWorld
         continue
 
       start.tag     = 1
-      island_bodies = [start]
-      island_joints = []
-      stack         = []
+      island_bodies = @island_bodies
+      island_joints = @island_joints
+      stack         = @stack
+      island_bodies.length = 0
+      island_joints.length = 0
+      stack.length         = 0
+      island_bodies.push(start)
       body          = start
 
       loop
@@ -102,7 +120,9 @@ class OdeWorld
       body.facc_y += body.mass * @gravity.y for body in bodies
 
     # constraint rows
-    rows = []
+    rows = @rows
+    rows.length = 0
+    @row_count  = 0
     for joint in joints
       joint.add_rows(rows, stepsize1, this)
 
@@ -194,7 +214,8 @@ class OdeWorld
       row.ad   = ad * row.cfm
 
     # rows without friction index first, the others at the end (reversed)
-    order = new Array(m)
+    order = @order
+    order.length = m
     head  = 0
     tail  = m - 1
     for row, i in rows
@@ -250,20 +271,62 @@ class OdeWorld
 
     return
 
-  # One row of the constraint matrix (2D part of the 12 values of ODE)
-  @row: (body1, body2, j1x, j1y, j1w, j2x, j2y, j2w, c, cfm, lo, hi) ->
-    {
-      body1: body1, body2: body2
-      j1x: j1x, j1y: j1y, j1w: j1w
-      j2x: j2x, j2y: j2y, j2w: j2w
-      c: c, cfm: cfm, lo: lo, hi: hi
-      findex: -1, findex_row: null
-      dummy: false
-    }
+  # One row of the constraint matrix (2D part of the 12 values of ODE), from
+  # the rows of the previous steps
+  row: (body1, body2, j1x, j1y, j1w, j2x, j2y, j2w, c, cfm, lo, hi) ->
+    row = @row_pool[@row_count] ?= new OdeRow(false)
+    @row_count += 1
+    row.body1      = body1
+    row.body2      = body2
+    row.j1x        = j1x
+    row.j1y        = j1y
+    row.j1w        = j1w
+    row.j2x        = j2x
+    row.j2y        = j2y
+    row.j2w        = j2w
+    row.c          = c
+    row.cfm        = cfm
+    row.lo         = lo
+    row.hi         = hi
+    row.findex     = -1
+    row.findex_row = null
+    row
 
   # A row that only acts in the third dimension (always 0 in 2D)
-  @dummy_row: ->
-    { dummy: true, findex: -1, lambda: 0 }
+  dummy_row: ->
+    @dummy
+
+
+# A row of the constraint matrix, with all its fields from the start (the
+# solver sets lambda, ad, rhs, im*: an object that gets new fields is
+# reallocated)
+class OdeRow
+
+  constructor: (dummy) ->
+    @body1      = null
+    @body2      = null
+    @j1x        = 0
+    @j1y        = 0
+    @j1w        = 0
+    @j2x        = 0
+    @j2y        = 0
+    @j2w        = 0
+    @c          = 0
+    @cfm        = 0
+    @lo         = 0
+    @hi         = 0
+    @findex     = -1
+    @findex_row = null
+    @dummy      = dummy
+    @rhs        = 0
+    @lambda     = 0
+    @ad         = 0
+    @im1x       = 0
+    @im1y       = 0
+    @im1w       = 0
+    @im2x       = 0
+    @im2y       = 0
+    @im2w       = 0
 
 
 class OdeBody
@@ -386,19 +449,31 @@ class OdeJoint
     @body1 = null
     @body2 = null
     @tag   = 0
+    @node1 = { joint: this, body: null } # (in the nodes of body 1: the other body is body 2)
+    @node2 = { joint: this, body: null }
 
   attach: (body1, body2 = null) ->
     @detach()
     @body1 = body1
     @body2 = body2
-    body1.nodes.unshift({ joint: this, body: body2 })
-    body2.nodes.unshift({ joint: this, body: body1 }) if body2
+    @node1.body = body2
+    @node2.body = body1
+    body1.nodes.unshift(@node1)
+    body2.nodes.unshift(@node2) if body2
 
   detach: ->
-    for body in [@body1, @body2] when body
-      body.nodes = (node for node in body.nodes when node.joint != this)
+    OdeJoint.remove_nodes(@body1, this) if @body1
+    OdeJoint.remove_nodes(@body2, this) if @body2
     @body1 = null
     @body2 = null
+
+  # (in place, in the same order: the islands follow it)
+  @remove_nodes: (body, joint) ->
+    nodes = body.nodes
+    count = 0
+    for node in nodes when node.joint != joint
+      nodes[count++] = node
+    nodes.length = count
 
   is_enabled: ->
     @body1.inv_mass > 0 || (@body2 && @body2.inv_mass > 0)
@@ -473,12 +548,12 @@ class OdeHinge extends OdeJoint
     k   = fps * world.erp
     cx  = k * (a2x + b2.pos_x - a1x - b1.pos_x)
     cy  = k * (a2y + b2.pos_y - a1y - b1.pos_y)
-    rows.push(OdeWorld.row(b1, b2, 1, 0, -a1y, -1,  0,  a2y, cx, world.cfm, -Infinity, Infinity))
-    rows.push(OdeWorld.row(b1, b2, 0, 1,  a1x,  0, -1, -a2x, cy, world.cfm, -Infinity, Infinity))
+    rows.push(world.row(b1, b2, 1, 0, -a1y, -1,  0,  a2y, cx, world.cfm, -Infinity, Infinity))
+    rows.push(world.row(b1, b2, 0, 1,  a1x,  0, -1, -a2x, cy, world.cfm, -Infinity, Infinity))
 
-    rows.push(OdeWorld.dummy_row()) # ball Z
-    rows.push(OdeWorld.dummy_row()) # hinge alignment p
-    rows.push(OdeWorld.dummy_row()) # hinge alignment q
+    rows.push(world.dummy_row()) # ball Z
+    rows.push(world.dummy_row()) # hinge alignment p
+    rows.push(world.dummy_row()) # hinge alignment q
 
     # addLimot (rotational, not powered)
     if limit
@@ -492,7 +567,7 @@ class OdeHinge extends OdeJoint
       else
         lo = -Infinity
         hi = 0
-      rows.push(OdeWorld.row(b1, b2, 0, 0, 1, 0, 0, -1, c, @stop_cfm, lo, hi))
+      rows.push(world.row(b1, b2, 0, 0, 1, 0, 0, -1, c, @stop_cfm, lo, hi))
 
     return
 
@@ -505,6 +580,10 @@ class OdeContact extends OdeJoint
 
   constructor: (world, pos_x, pos_y, normal_x, normal_y, depth, mu) ->
     super(world)
+    @set(pos_x, pos_y, normal_x, normal_y, depth, mu)
+
+  # (a contact joint is reused from a step to another: BikePhysics#add_contact)
+  set: (pos_x, pos_y, normal_x, normal_y, depth, mu) ->
     @pos_x    = pos_x
     @pos_y    = pos_y
     @normal_x = normal_x
@@ -523,7 +602,7 @@ class OdeContact extends OdeJoint
     # normal
     k     = fps * world.erp
     depth = if @depth < 0 then 0 else @depth
-    normal_row = OdeWorld.row(b1, null, nx, ny, c1x * ny - c1y * nx, 0, 0, 0, k * depth + 0, world.cfm, 0, Infinity)
+    normal_row = world.row(b1, null, nx, ny, c1x * ny - c1y * nx, 0, 0, 0, k * depth + 0, world.cfm, 0, Infinity)
     rows.push(normal_row)
 
     if @mu > 0
@@ -532,11 +611,11 @@ class OdeContact extends OdeJoint
       t1x = -ny * kk
       t1y =  nx * kk
 
-      friction_row = OdeWorld.row(b1, null, t1x, t1y, c1x * t1y - c1y * t1x, 0, 0, 0, 0, 0, -@mu, @mu)
+      friction_row = world.row(b1, null, t1x, t1y, c1x * t1y - c1y * t1x, 0, 0, 0, 0, 0, -@mu, @mu)
       friction_row.findex     = rows.length - 1
       friction_row.findex_row = normal_row
       rows.push(friction_row)
 
-      rows.push(OdeWorld.dummy_row()) # second friction direction (Z)
+      rows.push(world.dummy_row()) # second friction direction (Z)
 
     return

@@ -105,7 +105,8 @@ class BikePhysics
     @world = new OdeWorld(@p.world_erp, @p.world_cfm, @p.simulation_step_iterations)
     @world.seed    = seed
     @world.gravity = { x: @gravity.x, y: @gravity.y }
-    @contacts = []
+    @contacts     = []
+    @contact_pool = [] # (OdeContact of this world, reused)
 
   # PlayerLocalBiker::initToPosition: the bike is placed again (Game.SetPlayerPosition, checkpoints)
   teleport: (position, direction) ->
@@ -447,7 +448,7 @@ class BikePhysics
     @world.quick_step((1 / 100.0) * p.simulation_speed_factor)
 
     contact.detach() for contact in @contacts
-    @contacts = []
+    @contacts.length = 0
 
     @clear_dynamic_touched = @collision.dynamic_touched
     @first_physics_update  = false
@@ -484,8 +485,10 @@ class BikePhysics
       for body in bodies
         @add_contact(body, contact, DETACH_GRIP)
 
+  # (the contact joints of the previous steps are reused: no garbage)
   add_contact: (body, contact, mu) ->
-    joint = new OdeContact(@world, contact.x, contact.y, contact.normal_x, contact.normal_y, contact.depth, mu)
+    joint = @contact_pool[@contacts.length] ?= new OdeContact(@world, 0, 0, 0, 0, 0, 0)
+    joint.set(contact.x, contact.y, contact.normal_x, contact.normal_y, contact.depth, mu)
     joint.attach(body)
     @contacts.push(joint)
 

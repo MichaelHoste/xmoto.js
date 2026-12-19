@@ -8,6 +8,10 @@
 #
 # X-Moto computes these values with 32-bit floats: Math.fround (F) keeps the
 # same results.
+#
+# The checks of a step allocate nothing (no closure, no array or object made
+# for a result): 100 steps per second, the garbage made the browser pause (a
+# phone, Firefox). Each result is in a buffer, read before the next check.
 
 F = Math.fround
 
@@ -18,6 +22,9 @@ class CollisionSystem
   MERGE         = F(0.1)
   MIN_DEPTH     = F(0.01)
   COMPARE       = F(0.001)  # VECTOR_COMPARE_EPSILON
+
+  NORMAL = new Float64Array(2) # (normalize_into: x, y)
+  HITS   = new Float64Array(4) # (intersect_line_circle_into: x1, y1, x2, y2)
 
   # setDims
   constructor: (min_x, min_y, max_x, max_y) ->
@@ -36,6 +43,10 @@ class CollisionSystem
 
     @dynamic_blocks  = [] # lines of dynamic blocks are checked before the grid
     @dynamic_touched = false # a dynamic block was touched (the bike can't sleep)
+
+    @box          = new Float64Array(4) # (cells: min_cx, min_cy, max_cx, max_cy)
+    @contacts     = [] # (collide_circle: the list, reused by the next call)
+    @contact_pool = []
 
   # Lines of a dynamic block (X-Moto checks them first, outside of the grid)
   define_dynamic_block: (lines) ->
@@ -68,14 +79,6 @@ class CollisionSystem
       block.max_x = Math.max(block.max_x, line.x1, line.x2)
       block.max_y = Math.max(block.max_y, line.y1, line.y2)
 
-  # Lines of the dynamic blocks around a bounding box
-  each_dynamic_line: (min_x, min_y, max_x, max_y, callback) ->
-    for block in @dynamic_blocks
-      continue if block.max_x < min_x || block.min_x > max_x || block.max_y < min_y || block.min_y > max_y
-      for line in block.lines
-        return true if callback(line) == true
-    false
-
   # defineLine
   define_line: (x1, y1, x2, y2, grip) ->
     line = { x1: F(x1), y1: F(y1), x2: F(x2), y2: F(y2), grip: F(grip) }
@@ -86,15 +89,16 @@ class CollisionSystem
     max_x = Math.max(line.x1, line.x2)
     max_y = Math.max(line.y1, line.y2)
 
-    [min_cx, min_cy, max_cx, max_cy] = @cells(min_x, min_y, max_x, max_y)
+    box = @cells(min_x, min_y, max_x, max_y)
 
-    for cx in [min_cx..max_cx] by 1
-      for cy in [min_cy..max_cy] by 1
+    for cx in [box[0]..box[2]] by 1
+      for cy in [box[1]..box[3]] by 1
         @grid[cx + cy * @grid_width].push(line)
 
     line
 
-  # Cell coordinates of a bounding box (clamped to the grid)
+  # Cell coordinates of a bounding box (clamped to the grid), in @box:
+  # min_cx, min_cy, max_cx, max_cy
   cells: (min_x, min_y, max_x, max_y) ->
     w = F(@max_x - @min_x)
     h = F(@max_y - @min_y)
@@ -109,38 +113,42 @@ class CollisionSystem
     max_cx = @grid_width  - 1 if max_cx > @grid_width  - 1
     max_cy = @grid_height - 1 if max_cy > @grid_height - 1
 
-    [min_cx, min_cy, max_cx, max_cy]
-
-  # Lines of the cells around a bounding box, in X-Moto's order (with duplicates)
-  each_line: (min_x, min_y, max_x, max_y, callback) ->
-    [min_cx, min_cy, max_cx, max_cy] = @cells(min_x, min_y, max_x, max_y)
-
-    for cx in [min_cx..max_cx] by 1
-      for cy in [min_cy..max_cy] by 1
-        for line in @grid[cx + cy * @grid_width]
-          return true if callback(line) == true
-    false
+    box    = @box
+    box[0] = min_cx
+    box[1] = min_cy
+    box[2] = max_cx
+    box[3] = max_cy
+    box
 
   # collideCircle: contacts of a circle (x, y, r) with the lines
-  # [{ x, y, normal_x, normal_y, depth, grip }] (positions in floats)
+  # [{ x, y, normal_x, normal_y, depth, grip }] (positions in floats). The
+  # list and its contacts are reused by the next call: read them before.
+  # The lines of the dynamic blocks around the circle first, then the lines of
+  # the cells of the grid around it, in X-Moto's order (with duplicates)
   collide_circle: (x, y, r) ->
     x = F(x)
     y = F(y)
     r = F(r)
 
-    contacts = []
+    contacts = @contacts
+    contacts.length = 0
+    min_x = F(x - r)
+    min_y = F(y - r)
+    max_x = F(x + r)
+    max_y = F(y + r)
 
-    @each_dynamic_line(F(x - r), F(y - r), F(x + r), F(y + r), (line) =>
-      count = contacts.length
-      @collide_circle_and_line(line, x, y, r, contacts)
-      @dynamic_touched = true if contacts.length != count
-      false
-    )
+    for block in @dynamic_blocks
+      continue if block.max_x < min_x || block.min_x > max_x || block.max_y < min_y || block.min_y > max_y
+      for line in block.lines
+        count = contacts.length
+        @collide_circle_and_line(line, x, y, r, contacts)
+        @dynamic_touched = true if contacts.length != count
 
-    @each_line(F(x - r), F(y - r), F(x + r), F(y + r), (line) =>
-      @collide_circle_and_line(line, x, y, r, contacts)
-      false
-    )
+    box = @cells(min_x, min_y, max_x, max_y)
+    for cx in [box[0]..box[2]] by 1
+      for cy in [box[1]..box[3]] by 1
+        for line in @grid[cx + cy * @grid_width]
+          @collide_circle_and_line(line, x, y, r, contacts)
     contacts
 
   # _CollideCircleAndLine
@@ -160,46 +168,78 @@ class CollisionSystem
     dx1 = F(line.x1 - x)
     dy1 = F(line.y1 - y)
     if F(Math.sqrt(F(F(dx1 * dx1) + F(dy1 * dy1)))) <= F(r + SMALL)
-      [wx, wy] = CollisionSystem.normalize(-dx1, -dy1)
-      depth = CollisionSystem.depth(x, y, r, line.x1, line.y1)
+      normal = CollisionSystem.normalize_into(-dx1, -dy1)
+      wx     = normal[0]
+      wy     = normal[1]
+      depth  = CollisionSystem.depth(x, y, r, line.x1, line.y1)
       @add_contact(contacts, line.x1, line.y1, wx, wy, depth, line.grip)
 
     dx2 = F(line.x2 - x)
     dy2 = F(line.y2 - y)
     if F(Math.sqrt(F(F(dx2 * dx2) + F(dy2 * dy2)))) <= F(r + SMALL)
-      [wx, wy] = CollisionSystem.normalize(-dx2, -dy2)
-      depth = CollisionSystem.depth(x, y, r, line.x2, line.y2)
+      normal = CollisionSystem.normalize_into(-dx2, -dy2)
+      wx     = normal[0]
+      wy     = normal[1]
+      depth  = CollisionSystem.depth(x, y, r, line.x2, line.y2)
       @add_contact(contacts, line.x2, line.y2, wx, wy, depth, line.grip)
 
     # Intersection points
-    hits = CollisionSystem.intersect_line_circle(x, y, r, line.x1, line.y1, line.x2, line.y2)
-    if hits.length > 0
-      [wx, wy] = CollisionSystem.normalize(enx, eny)
-      depth = CollisionSystem.circle_line_depth(x, y, r, line.x1, line.y1, line.x2, line.y2)
-      @add_contact(contacts, hits[0].x, hits[0].y, wx, wy, depth, line.grip)
-      @add_contact(contacts, hits[1].x, hits[1].y, wx, wy, depth, line.grip) if hits.length > 1
+    hits = CollisionSystem.intersect_line_circle_into(x, y, r, line.x1, line.y1, line.x2, line.y2)
+    if hits > 0
+      hit1_x = HITS[0]
+      hit1_y = HITS[1]
+      hit2_x = HITS[2]
+      hit2_y = HITS[3]
+      normal = CollisionSystem.normalize_into(enx, eny)
+      wx     = normal[0]
+      wy     = normal[1]
+      depth  = CollisionSystem.circle_line_depth(x, y, r, line.x1, line.y1, line.x2, line.y2)
+      @add_contact(contacts, hit1_x, hit1_y, wx, wy, depth, line.grip)
+      @add_contact(contacts, hit2_x, hit2_y, wx, wy, depth, line.grip) if hits > 1
 
     return
 
   # _SetWheelContactParams + _AddContactToList (no contact closer than 10cm to another one)
   add_contact: (contacts, x, y, normal_x, normal_y, depth, grip) ->
-    [normal_x, normal_y] = CollisionSystem.normalize(normal_x, normal_y)
+    normal   = CollisionSystem.normalize_into(normal_x, normal_y)
+    normal_x = normal[0]
+    normal_y = normal[1]
     depth = 0.0 if depth < MIN_DEPTH
 
     for contact in contacts
       return if Math.abs(contact.x - x) < MERGE && Math.abs(contact.y - y) < MERGE
 
-    contacts.push({ x: x, y: y, normal_x: normal_x, normal_y: normal_y, depth: depth, grip: grip })
+    contact = @contact_pool[contacts.length] ?= { x: 0, y: 0, normal_x: 0, normal_y: 0, depth: 0, grip: 0 }
+    contact.x        = x
+    contact.y        = y
+    contact.normal_x = normal_x
+    contact.normal_y = normal_y
+    contact.depth    = depth
+    contact.grip     = grip
+    contacts.push(contact)
 
-  # checkCircle: does the circle touch a line?
+  # checkCircle: does the circle touch a line? (the dynamic blocks, then the grid)
   check_circle: (x, y, r) ->
     x = F(x)
     y = F(y)
     r = F(r)
 
-    check = (line) => @check_circle_and_line(line, x, y, r)
-    @each_dynamic_line(F(x - r), F(y - r), F(x + r), F(y + r), check) ||
-      @each_line(F(x - r), F(y - r), F(x + r), F(y + r), check)
+    min_x = F(x - r)
+    min_y = F(y - r)
+    max_x = F(x + r)
+    max_y = F(y + r)
+
+    for block in @dynamic_blocks
+      continue if block.max_x < min_x || block.min_x > max_x || block.max_y < min_y || block.min_y > max_y
+      for line in block.lines
+        return true if @check_circle_and_line(line, x, y, r)
+
+    box = @cells(min_x, min_y, max_x, max_y)
+    for cx in [box[0]..box[2]] by 1
+      for cy in [box[1]..box[3]] by 1
+        for line in @grid[cx + cy * @grid_width]
+          return true if @check_circle_and_line(line, x, y, r)
+    false
 
   # _CheckCircleAndLine
   check_circle_and_line: (line, x, y, r) ->
@@ -220,37 +260,54 @@ class CollisionSystem
     dy2 = F(line.y2 - y)
     return true if F(F(dx2 * dx2) + F(dy2 * dy2)) <= r2
 
-    CollisionSystem.intersect_line_circle(x, y, r, line.x1, line.y1, line.x2, line.y2).length > 0
+    CollisionSystem.intersect_line_circle_into(x, y, r, line.x1, line.y1, line.x2, line.y2) > 0
 
   # collideLine (only "does it cross a line?" is used): both sides are solid
+  # (the dynamic blocks, then the grid)
   check_line: (x1, y1, x2, y2) ->
     x1 = F(x1)
     y1 = F(y1)
     x2 = F(x2)
     y2 = F(y2)
 
-    check = (line) ->
-      vx = F(line.x2 - line.x1)
-      vy = F(line.y2 - line.y1)
-      return false if Math.abs(vx) < SMALL && Math.abs(vy) < SMALL
-
-      CollisionSystem.intersect_line_line(x1, y1, x2, y2, line.x1, line.y1, line.x2, line.y2)
-
     min_x = Math.min(x1, x2)
     min_y = Math.min(y1, y2)
     max_x = Math.max(x1, x2)
     max_y = Math.max(y1, y2)
 
-    if @each_dynamic_line(min_x, min_y, max_x, max_y, check)
-      @dynamic_touched = true
-      return true
+    for block in @dynamic_blocks
+      continue if block.max_x < min_x || block.min_x > max_x || block.max_y < min_y || block.min_y > max_y
+      for line in block.lines
+        if CollisionSystem.crosses(line, x1, y1, x2, y2)
+          @dynamic_touched = true
+          return true
 
-    @each_line(min_x, min_y, max_x, max_y, check)
+    box = @cells(min_x, min_y, max_x, max_y)
+    for cx in [box[0]..box[2]] by 1
+      for cy in [box[1]..box[3]] by 1
+        for line in @grid[cx + cy * @grid_width]
+          return true if CollisionSystem.crosses(line, x1, y1, x2, y2)
+    false
 
-  # Vector2f::normalize
+  # (check_line: the segment crosses this line)
+  @crosses: (line, x1, y1, x2, y2) ->
+    vx = F(line.x2 - line.x1)
+    vy = F(line.y2 - line.y1)
+    return false if Math.abs(vx) < SMALL && Math.abs(vy) < SMALL
+
+    CollisionSystem.intersect_line_line(x1, y1, x2, y2, line.x1, line.y1, line.x2, line.y2)
+
+  # Vector2f::normalize: [x, y]
   @normalize: (x, y) ->
-    length = F(Math.sqrt(F(F(x * x) + F(y * y))))
-    [F(x / length), F(y / length)]
+    normal = CollisionSystem.normalize_into(x, y)
+    [normal[0], normal[1]]
+
+  # (normalize, in NORMAL: read it before the next call)
+  @normalize_into: (x, y) ->
+    length    = F(Math.sqrt(F(F(x * x) + F(y * y))))
+    NORMAL[0] = F(x / length)
+    NORMAL[1] = F(y / length)
+    NORMAL
 
   # _CalculateDepth
   @depth: (cx, cy, r, px, py) ->
@@ -269,25 +326,32 @@ class CollisionSystem
 
     length = F(Math.sqrt(F(F(nx * nx) + F(ny * ny))))
     if length > 0
-      [nx, ny] = CollisionSystem.normalize(nx, ny)
+      normal = CollisionSystem.normalize_into(nx, ny)
+      nx     = normal[0]
+      ny     = normal[1]
       f = F(F(rx * nx) + F(ry * ny))
       return r - Math.abs(f)
     0
 
-  # intersectLineCircle2f (helpers/VMath.cpp): 0, 1 or 2 points
+  # intersectLineCircle2f (helpers/VMath.cpp): 0, 1 or 2 points [{ x, y }]
   @intersect_line_circle: (cx, cy, r, a0x, a0y, a1x, a1y) ->
+    count = CollisionSystem.intersect_line_circle_into(cx, cy, r, a0x, a0y, a1x, a1y)
+    ({ x: HITS[2 * i], y: HITS[2 * i + 1] } for i in [0...count])
+
+  # (intersect_line_circle: the number of points, them in HITS)
+  @intersect_line_circle_into: (cx, cy, r, a0x, a0y, a1x, a1y) ->
     # aabb check
     circle_0_x = F(cx - r)
     circle_0_y = F(cy - r)
     circle_1_x = F(cx + r)
     circle_1_y = F(cy + r)
 
-    return [] if Math.max(a0x, a1x) < circle_0_x || Math.min(a0x, a1x) > circle_1_x
-    return [] if Math.max(a0y, a1y) < circle_0_y || Math.min(a0y, a1y) > circle_1_y
+    return 0 if Math.max(a0x, a1x) < circle_0_x || Math.min(a0x, a1x) > circle_1_x
+    return 0 if Math.max(a0y, a1y) < circle_0_y || Math.min(a0y, a1y) > circle_1_y
 
     rdx = F(a1x - a0x)
     rdy = F(a1y - a0y)
-    return [] if Math.abs(rdx) < COMPARE && Math.abs(rdy) < COMPARE # almostEqual
+    return 0 if Math.abs(rdx) < COMPARE && Math.abs(rdy) < COMPARE # almostEqual
 
     rl = F(Math.sqrt(F(F(rdx * rdx) + F(rdy * rdy))))
     rdx = F(rdx / rl)
@@ -309,17 +373,19 @@ class CollisionSystem
       in1 = i1 > lo && i1 < hi
       in2 = i2 > lo && i2 < hi
 
-      point = (i) ->
-        i = F(i)
-        { x: F(a0x + F(rdx * i)), y: F(a0y + F(rdy * i)) }
-
-      if in1 && in2
-        return [point(i1), point(i2)]
-      else if in1
-        return [point(i1)]
-      else if in2
-        return [point(i2)]
-    []
+      count = 0
+      if in1
+        i = F(i1)
+        HITS[0] = F(a0x + F(rdx * i))
+        HITS[1] = F(a0y + F(rdy * i))
+        count   = 1
+      if in2
+        i = F(i2)
+        HITS[2 * count]     = F(a0x + F(rdx * i))
+        HITS[2 * count + 1] = F(a0y + F(rdy * i))
+        count  += 1
+      return count
+    0
 
   # intersectLineLine2f (helpers/VMath.cpp)
   @intersect_line_line: (a0x, a0y, a1x, a1y, b0x, b0y, b1x, b1y) ->

@@ -24,6 +24,12 @@ or deploy.
   shuffle). `yarn test:physics` compares them, step by step, with the
   original code compiled in C++ (`test/physics/reference_simulator`). Run it
   after any change in these 3 files.
+- A physics step allocates as little as possible (100 per second: the garbage
+  made Firefox pause on a phone): the rows and contacts of ODE are reused
+  (`OdeWorld#row`, `BikePhysics#add_contact`), the collision checks have no
+  closure and write their results in buffers (`normalize_into`,
+  `intersect_line_circle_into`, `collide_circle` returns a reused list).
+  Changes like these must keep the results bit for bit.
 - Only the wheels touch the level (lines, solid on their left side: blocks are
   clockwise). The rider doesn't push the bike: he is pulled by springs and
   his head kills him. The world runs at 60% of the real time.
