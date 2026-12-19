@@ -23705,7 +23705,7 @@
     // the beat of the engine from them; their rate wobbles a little, like the
     // uneven firing of an idle (see build_phone_idle)
     PHONE_IDLE = {
-      level: 0.067, // (their volume, before the master volume of the engine)
+      level: 0.04, // (their volume, before the master volume of the engine)
       rate: 0.83, // (pulses per second, times the fundamental: 25 at idle, a two-stroke)
       pitch: 430, // (Hz: the center of the band of the harmonics)
       width: 0.7, // (Q of the band: wide, softer than a narrow one)
