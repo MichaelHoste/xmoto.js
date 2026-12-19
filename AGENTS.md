@@ -205,7 +205,9 @@ or deploy.
   level played, and a tap opens a level (`options.mobile` of
   `LevelPicker`). On a phone the bar of a level played only keeps "Race" and
   the ghosts (bottom middle); a watched replay keeps its bar, with the
-  button of the levels (a tap while the bar is hidden only shows it). The
+  buttons at the top right of a level played (a × to leave the replay in
+  the corner of restart; the menu of the settings open, a tap beside it
+  closes it); a tap while the bar is hidden only shows it. The
   engine sound (and the sounds of the list) plays in the AudioContext of
   pixi-sound: one stream of sound; it starts at the end of a tap
   (`EngineSound.unlock`: a touchstart/pointerdown isn't a gesture for the

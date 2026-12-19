@@ -1467,6 +1467,11 @@ html.lp-no-scroll {
   flex: 1;
 }
 
+/* (the buttons on the right: apart, on a computer; a phone has its own sizes) */
+html:not(.mobile) .rp-spacer ~ * + * {
+  margin-left: 6px;
+}
+
 .rp-speed {
   position: relative;
 }
@@ -2017,11 +2022,16 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
   height: auto;
 }
 
-/* (a watched replay: only the button of the levels, the rest goes to the
-   player of the replay) */
+/* (a watched replay: only the buttons at the top, the rest goes to the
+   player of the replay; the menu of the settings open, a tap beside it closes
+   it) */
 .tc-layer.tc-watching {
   z-index: 6;
   pointer-events: none;
+}
+
+.tc-layer.tc-watching.tc-menu-shown {
+  pointer-events: auto;
 }
 
 .tc-layer.tc-watching .tc-top {

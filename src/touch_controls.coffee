@@ -50,6 +50,7 @@ class TouchControls
     restart:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
     fullscreen:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'
     settings:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+    close:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'
     exit:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
 
   constructor: (level) ->
@@ -85,11 +86,36 @@ class TouchControls
 
     levels = "<button class=\"tc-button tc-levels\" type=\"button\" title=\"Levels\">#{ICONS.levels}<span class=\"tc-level-name\"></span></button>"
 
-    if !@active()
-      # (a watched replay: the list of levels only, the rest is ReplayPlayer's)
-      @element = $("<div class=\"tc-layer tc-watching\"><div class=\"tc-top\">#{levels}</div></div>")
+    # (the buttons at the top right, the same played and watched: in the
+    # corner, restart, or a watched replay is left)
+    fullscreen = document.fullscreenEnabled || document.webkitFullscreenEnabled
+    corner = if @active()
+      "<button class=\"tc-button tc-restart\" type=\"button\" title=\"Restart\">#{ICONS.restart}</button>"
+    else if @level.options.exit_replay
+      "<button class=\"tc-button tc-close\" type=\"button\" title=\"Leave the replay (play the level)\">#{ICONS.close}</button>"
     else
-      fullscreen = document.fullscreenEnabled || document.webkitFullscreenEnabled
+      ''
+    top = """
+      <div class="tc-top">
+        #{levels}
+        <span class="tc-group">
+          #{if fullscreen then '<button class="tc-button tc-fullscreen" type="button" title="Fullscreen"></button>' else ''}
+          <button class="tc-button tc-settings" type="button" title="Settings" aria-haspopup="true">#{ICONS.settings}</button>
+          #{corner}
+        </span>
+        <div class="tc-menu" role="menu" aria-label="Settings">
+          <button class="tc-option" type="button" data-setting="sound"><span>Sound</span><span class="tc-value"></span></button>
+          <button class="tc-option" type="button" data-setting="antialiasing"><span>Antialiasing</span><span class="tc-value"></span></button>
+          <button class="tc-option" type="button" data-setting="resolution"><span>Resolution</span><span class="tc-value"></span></button>
+          <button class="tc-option" type="button" data-setting="fps"><span>Show FPS</span><span class="tc-value"></span></button>
+        </div>
+      </div>
+    """
+
+    if !@active()
+      # (a watched replay: the buttons only, the rest is ReplayPlayer's)
+      @element = $("<div class=\"tc-layer tc-watching\">#{top}</div>")
+    else
       @element = $("""
         <div class="tc-layer">
           #{zone('lean-back',    'lean_back',    'Lean back')}
@@ -97,20 +123,7 @@ class TouchControls
           #{zone('brake',        'brake',        'Brake')}
           #{zone('throttle',     'throttle',     'Throttle')}
           <div class="tc-zone tc-middle" data-zone="middle" aria-label="Tap: change of direction"></div>
-          <div class="tc-top">
-            #{levels}
-            <span class="tc-group">
-              #{if fullscreen then '<button class="tc-button tc-fullscreen" type="button" title="Fullscreen"></button>' else ''}
-              <button class="tc-button tc-settings" type="button" title="Settings" aria-haspopup="true">#{ICONS.settings}</button>
-              <button class="tc-button tc-restart" type="button" title="Restart">#{ICONS.restart}</button>
-            </span>
-            <div class="tc-menu" role="menu" aria-label="Settings">
-              <button class="tc-option" type="button" data-setting="sound"><span>Sound</span><span class="tc-value"></span></button>
-              <button class="tc-option" type="button" data-setting="antialiasing"><span>Antialiasing</span><span class="tc-value"></span></button>
-              <button class="tc-option" type="button" data-setting="resolution"><span>Resolution</span><span class="tc-value"></span></button>
-              <button class="tc-option" type="button" data-setting="fps"><span>Show FPS</span><span class="tc-value"></span></button>
-            </div>
-          </div>
+          #{top}
         </div>
       """)
     @element.find('.tc-level-name').text(@level.infos.name || '')
@@ -133,6 +146,15 @@ class TouchControls
       buttons = '.tc-top'
       layer.addEventListener('touchstart', ((event) -> event.preventDefault() if !event.target.closest(buttons)), { passive: false })
       layer.addEventListener('touchmove',  ((event) -> event.preventDefault()), { passive: false })
+    else
+      # (a watched replay: the layer catches the taps only while the menu is
+      # open, a tap beside it closes it, not a pause of the replay)
+      layer.addEventListener('pointerdown', (event) =>
+        return if !@menu_open || event.target.closest('.tc-top')
+        event.preventDefault()
+        event.stopPropagation()
+        @close_menu()
+      )
     layer.addEventListener('contextmenu', (event) -> event.preventDefault()) # (a long press)
 
     button = (name, action) =>
@@ -142,6 +164,7 @@ class TouchControls
       )
     button('levels',  => @level.options.open_levels?())
     button('restart', => @level.need_to_restart = true)
+    button('close',   => @level.options.exit_replay?())
     button('fullscreen', => @level.toggle_fullscreen())
     button('settings',   => if @menu_open then @close_menu() else @open_menu())
     @element.find('.tc-option').on('click', (event) =>
@@ -282,11 +305,13 @@ class TouchControls
     @renderer_settings = @renderer_key()
     @show_settings()
     @element.find('.tc-menu').addClass('tc-menu-open')
+    @element.addClass('tc-menu-shown')
     @element.find('.tc-settings').addClass('tc-active').attr('aria-expanded', 'true')
 
   close_menu: ->
     @menu_open = false
     @element.find('.tc-menu').removeClass('tc-menu-open')
+    @element.removeClass('tc-menu-shown')
     @element.find('.tc-settings').removeClass('tc-active').attr('aria-expanded', 'false')
     # (the antialiasing or the resolution changed: a new renderer, the level again)
     return $.xmoto.reload() if @renderer_key() != @renderer_settings

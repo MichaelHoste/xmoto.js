@@ -2885,36 +2885,40 @@
       }
 
       build() {
-        var fullscreen, levels, zone;
+        var corner, fullscreen, levels, top, zone;
         zone = function(name, icon, label, extra = '') {
           return `<div class=\"tc-zone tc-${name}\" data-zone=\"${name}\" aria-label=\"${label}\"><span class=\"tc-pad\">${ICONS[icon]}${extra}</span></div>`;
         };
         levels = `<button class=\"tc-button tc-levels\" type=\"button\" title=\"Levels\">${ICONS.levels}<span class=\"tc-level-name\"></span></button>`;
+        // (the buttons at the top right, the same played and watched: in the
+        // corner, restart, or a watched replay is left)
+        fullscreen = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+        corner = this.active() ? `<button class=\"tc-button tc-restart\" type=\"button\" title=\"Restart\">${ICONS.restart}</button>` : this.level.options.exit_replay ? `<button class=\"tc-button tc-close\" type=\"button\" title=\"Leave the replay (play the level)\">${ICONS.close}</button>` : '';
+        top = `<div class="tc-top">
+  ${levels}
+  <span class="tc-group">
+    ${fullscreen ? '<button class="tc-button tc-fullscreen" type="button" title="Fullscreen"></button>' : ''}
+    <button class="tc-button tc-settings" type="button" title="Settings" aria-haspopup="true">${ICONS.settings}</button>
+    ${corner}
+  </span>
+  <div class="tc-menu" role="menu" aria-label="Settings">
+    <button class="tc-option" type="button" data-setting="sound"><span>Sound</span><span class="tc-value"></span></button>
+    <button class="tc-option" type="button" data-setting="antialiasing"><span>Antialiasing</span><span class="tc-value"></span></button>
+    <button class="tc-option" type="button" data-setting="resolution"><span>Resolution</span><span class="tc-value"></span></button>
+    <button class="tc-option" type="button" data-setting="fps"><span>Show FPS</span><span class="tc-value"></span></button>
+  </div>
+</div>`;
         if (!this.active()) {
-          // (a watched replay: the list of levels only, the rest is ReplayPlayer's)
-          this.element = $(`<div class=\"tc-layer tc-watching\"><div class=\"tc-top\">${levels}</div></div>`);
+          // (a watched replay: the buttons only, the rest is ReplayPlayer's)
+          this.element = $(`<div class=\"tc-layer tc-watching\">${top}</div>`);
         } else {
-          fullscreen = document.fullscreenEnabled || document.webkitFullscreenEnabled;
           this.element = $(`<div class="tc-layer">
   ${zone('lean-back', 'lean_back', 'Lean back')}
   ${zone('lean-forward', 'lean_forward', 'Lean forward')}
   ${zone('brake', 'brake', 'Brake')}
   ${zone('throttle', 'throttle', 'Throttle')}
   <div class="tc-zone tc-middle" data-zone="middle" aria-label="Tap: change of direction"></div>
-  <div class="tc-top">
-    ${levels}
-    <span class="tc-group">
-      ${fullscreen ? '<button class="tc-button tc-fullscreen" type="button" title="Fullscreen"></button>' : ''}
-      <button class="tc-button tc-settings" type="button" title="Settings" aria-haspopup="true">${ICONS.settings}</button>
-      <button class="tc-button tc-restart" type="button" title="Restart">${ICONS.restart}</button>
-    </span>
-    <div class="tc-menu" role="menu" aria-label="Settings">
-      <button class="tc-option" type="button" data-setting="sound"><span>Sound</span><span class="tc-value"></span></button>
-      <button class="tc-option" type="button" data-setting="antialiasing"><span>Antialiasing</span><span class="tc-value"></span></button>
-      <button class="tc-option" type="button" data-setting="resolution"><span>Resolution</span><span class="tc-value"></span></button>
-      <button class="tc-option" type="button" data-setting="fps"><span>Show FPS</span><span class="tc-value"></span></button>
-    </div>
-  </div>
+  ${top}
 </div>`);
         }
         this.element.find('.tc-level-name').text(this.level.infos.name || '');
@@ -2950,6 +2954,17 @@
           }), {
             passive: false
           });
+        } else {
+          // (a watched replay: the layer catches the taps only while the menu is
+          // open, a tap beside it closes it, not a pause of the replay)
+          layer.addEventListener('pointerdown', (event) => {
+            if (!this.menu_open || event.target.closest('.tc-top')) {
+              return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            return this.close_menu();
+          });
         }
         layer.addEventListener('contextmenu', function(event) {
           return event.preventDefault(); // (a long press)
@@ -2966,6 +2981,10 @@
         });
         button('restart', () => {
           return this.level.need_to_restart = true;
+        });
+        button('close', () => {
+          var base1;
+          return typeof (base1 = this.level.options).exit_replay === "function" ? base1.exit_replay() : void 0;
         });
         button('fullscreen', () => {
           return this.level.toggle_fullscreen();
@@ -3196,12 +3215,14 @@
         this.renderer_settings = this.renderer_key();
         this.show_settings();
         this.element.find('.tc-menu').addClass('tc-menu-open');
+        this.element.addClass('tc-menu-shown');
         return this.element.find('.tc-settings').addClass('tc-active').attr('aria-expanded', 'true');
       }
 
       close_menu() {
         this.menu_open = false;
         this.element.find('.tc-menu').removeClass('tc-menu-open');
+        this.element.removeClass('tc-menu-shown');
         this.element.find('.tc-settings').removeClass('tc-active').attr('aria-expanded', 'false');
         if (this.renderer_key() !== this.renderer_settings) {
           // (the antialiasing or the resolution changed: a new renderer, the level again)
@@ -3280,6 +3301,7 @@
       restart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>',
       fullscreen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
       settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+      close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
       exit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
     };
 
