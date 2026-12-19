@@ -298,6 +298,7 @@
           '<label class="lp-search">' + ICONS.search +
             '<input class="lp-filter" type="text" placeholder="Filter by name or number" autocomplete="off" spellcheck="false"' +
                   ' role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="lp-list" aria-label="Filter the levels">' +
+            '<button class="lp-clear" type="button" title="Clear the filter" aria-label="Clear the filter" hidden>' + ICONS.close + '</button>' +
             '<button class="lp-heart lp-favorites-only" type="button" title="Only your favorite levels" aria-label="Only your favorite levels" aria-pressed="false">' + ICONS.heart + '</button>' +
           '</label>' +
           '<span class="lp-count" aria-live="polite"></span>' +
@@ -407,6 +408,17 @@
       self.choose(self.levels[row.getAttribute('data-index')], 'play');
     });
 
+    // the × of the filter: no text, all the levels (the keyboard of a phone
+    // stays if it was open: the input keeps the focus)
+    this.clear_button = el.querySelector('.lp-clear');
+    this.clear_button.addEventListener('pointerdown', function(event) { event.preventDefault(); });
+    this.clear_button.addEventListener('click', function(event) {
+      event.preventDefault(); // (in the label: not a click on the input)
+      self.input.value = '';
+      self.filter();
+      self.focus_filter();
+    });
+
     // only the favorites
     this.favorites_button = el.querySelector('.lp-favorites-only');
     this.favorites_button.addEventListener('click', function(event) {
@@ -507,6 +519,7 @@
     var query = this.input.value;
     if (query === this.query) return;
     this.query = query;
+    this.clear_button.hidden = !query;
 
     var self = this;
     var terms = this.terms = query.trim().split(/\s+/).map(function(t) { return fold(t.replace(/^#/, '')).folded; }).filter(Boolean);

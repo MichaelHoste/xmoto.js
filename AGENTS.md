@@ -106,7 +106,7 @@ or deploy.
   `data/Levels/levels_list.json` (number and name of each level) come from
   `node test/replays/build_levels_index.js` (run it after adding levels).
 - The list of levels (`level_picker.js`, the button under the game): filter
-  by name or number, the best time of the player and the world record of
+  by name or number (a × clears it), the best time of the player and the world record of
   each level. Double-click, Enter or Open (the see-through footer) plays the
   level; the play button before a time watches that run (Shift+Enter: the
   world record). Favorite levels (`LevelFavorites`, localStorage
