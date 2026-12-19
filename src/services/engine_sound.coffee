@@ -1,6 +1,7 @@
 class EngineSound
 
   FADE_OUT = 0.08 # (s) the level left, the voices fade out (time constant 0.01s) before they stop
+  PRESENCE = 3    # (a phone: the gain of the harmonics of the fundamental around 600Hz, see build_graph)
 
   # Procedurally-synthesized motorcycle engine (layered Web Audio voices).
   #
@@ -109,6 +110,23 @@ class EngineSound
         phase:     Math.random() * Math.PI * 2
       })
 
+    # A phone: its speaker plays nearly nothing under ~300Hz, and the idle
+    # engine is 15 to 120Hz (31dB quieter there, measured). The harmonics of
+    # the fundamental (a sawtooth: every 30Hz at idle) around 600Hz are added,
+    # mostly at idle: the ear hears the pulses of the engine from them (the
+    # missing fundamental). They follow the revs, the chug and the volume.
+    if @level.options.mobile
+      fundamental = (voice for voice in @voices when voice.ratio == 1)[0]
+      @presence_filter = ctx.createBiquadFilter()
+      @presence_filter.type = 'bandpass'
+      @presence_filter.frequency.value = 600
+      @presence_filter.Q.value = 0.8
+      @presence_gain = ctx.createGain()
+      @presence_gain.gain.value = 0
+      fundamental.gain.connect(@presence_filter)
+      @presence_filter.connect(@presence_gain)
+      @presence_gain.connect(@master)
+
     # Exhaust / mechanical texture: looped white noise through a bandpass.
     # Only audible while throttling, so idling stays clean.
     @noise_filter = ctx.createBiquadFilter()
@@ -212,6 +230,12 @@ class EngineSound
     # computer, but a phone can't play it, the noise was alone
     @noise_gain.gain.setTargetAtTime(thr * (0.12 + idle * 0.02), now, 0.03)
     @noise_filter.frequency.setTargetAtTime(300 + rpm_eff * 900, now, 0.03)
+
+    # (a phone: the harmonics in its range, mostly at idle; under load the
+    # lowpass opens and the noise plays, they're less needed)
+    if @presence_gain
+      @presence_gain.gain.setTargetAtTime(PRESENCE * (0.35 + 0.65 * idle), now, 0.03)
+      @presence_filter.frequency.setTargetAtTime(600 + rpm_eff * 600, now, 0.03)
 
     # Master: bold idle floor + throttle-driven load, with chug/rumble motion
     volume  = @coast_vol + thr * (@throttle_vol - @coast_vol)
