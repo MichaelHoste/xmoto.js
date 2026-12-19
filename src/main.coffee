@@ -88,6 +88,9 @@ $.xmoto = (level_filename, options = {}) ->
     $(container_selector).find('div:last').addClass('stats-ms')
     stats
 
+  RENDER_MODE = new URLSearchParams(location.search).get('render') || 'on' # (SOUND INVESTIGATION)
+  frame_count = 0
+
   main_loop = (level_filename, renderer, options) ->
     container_selector = $(options.container)
 
@@ -106,7 +109,10 @@ $.xmoto = (level_filename, options = {}) ->
         stats_ms.begin()  if Constants.debug
 
         level.update(time)
-        renderer.render(level.stage, { clear: false }) if !Constants.debug_physics
+        # (SOUND INVESTIGATION, temporary branch: ?render=off draws nothing, half one frame out of 2)
+        frame_count = (frame_count || 0) + 1
+        drawn       = RENDER_MODE != 'off' && (RENDER_MODE != 'half' || frame_count % 2 == 0)
+        renderer.render(level.stage, { clear: false }) if !Constants.debug_physics && drawn
         window.game_loop = requestAnimationFrame(update)
 
         stats_fps.end() if Constants.debug

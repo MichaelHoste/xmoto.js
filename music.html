@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<!-- SOUND INVESTIGATION (temporary branch): the music of level 10153 alone, without the game -->
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>XMoto.js: sound test</title>
+    <style>
+      body   { margin: 0; padding: 24px; font: 16px/1.4 sans-serif; background: #1a1c20; color: #fff; }
+      button { display: block; width: 100%; margin: 0 0 12px; padding: 16px; border: 0; border-radius: 12px; font: 600 17px sans-serif; }
+      #info  { margin-top: 16px; font: 13px/1.5 monospace; opacity: 0.8; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <p>The music of the level, without the game. Does it crackle?</p>
+    <button id="webaudio">1. Web Audio (like the game)</button>
+    <button id="element">2. Audio element (&lt;audio&gt;)</button>
+    <button id="stream">3. Web Audio played by an audio element</button>
+    <button id="rate44">4. Web Audio at 44.1 kHz</button>
+    <button id="stop">Stop</button>
+    <div id="info"></div>
+    <script>
+      var url = 'data/Textures/Musics/foxrun.ogg', context = null, source = null, element = null, mode = 'stopped'
+
+      function stop() {
+        if (source)  { source.stop(); source = null }
+        if (element) { element.pause(); element.srcObject = null; element = null }
+        mode = 'stopped'
+      }
+
+      // Web Audio: a new context each time (options.rate: its sample rate),
+      // to the speakers, or (options.stream) to an audio element
+      function web_audio(name, options) {
+        stop()
+        if (context) context.close()
+        var Context = window.AudioContext || window.webkitAudioContext
+        context = options.rate ? new Context({ sampleRate: options.rate }) : new Context()
+        context.resume()
+        var output = context.destination
+        if (options.stream) {
+          var destination = context.createMediaStreamDestination()
+          element = new Audio()
+          element.srcObject = destination.stream
+          element.play().catch(function(error) { mode = name + ': ' + error.message })
+          output = destination
+        }
+        mode = name + ' (loading)'
+        fetch(url).then(function(response) { return response.arrayBuffer() })
+          .then(function(data) { return new Promise(function(resolve, reject) { context.decodeAudioData(data, resolve, reject) }) })
+          .then(function(buffer) {
+            source = context.createBufferSource()
+            source.buffer = buffer
+            source.loop = true
+            source.connect(output)
+            source.start()
+            mode = name + ' (buffer ' + buffer.sampleRate + 'Hz)'
+          }).catch(function(error) { mode = name + ': ' + error.message })
+      }
+
+      document.getElementById('webaudio').onclick = function() { web_audio('1. Web Audio', {}) }
+      document.getElementById('stream').onclick   = function() { web_audio('3. Web Audio by an audio element', { stream: true }) }
+      document.getElementById('rate44').onclick   = function() { web_audio('4. Web Audio at 44.1 kHz', { rate: 44100 }) }
+
+      document.getElementById('element').onclick = function() {
+        stop()
+        mode = '2. audio element'
+        element = new Audio(url)
+        element.loop = true
+        element.play().catch(function(error) { mode = '2. audio element: ' + error.message })
+      }
+
+      document.getElementById('stop').onclick = stop
+
+      setInterval(function() {
+        var ms = function(s) { return s == null ? '?' : Math.round(s * 1000) + 'ms' }
+        document.getElementById('info').textContent =
+          (navigator.userAgent.match(/(Firefox|Chrome|Safari)\/[\d]+/) || ['?'])[0] + '\n' +
+          'playing: ' + mode + '\n' +
+          (context ? 'context: ' + context.state + ', ' + context.sampleRate + 'Hz, base ' + ms(context.baseLatency) + ', output ' + ms(context.outputLatency) : '')
+      }, 500)
+    </script>
+  </body>
+</html>

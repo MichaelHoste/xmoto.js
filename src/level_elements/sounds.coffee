@@ -81,6 +81,7 @@ class Sounds
     @stop_music()
 
     return if @destroyed || !Constants.music || !name || name.toLowerCase() == 'none'
+    return if new URLSearchParams(location.search).get('music') == 'off' # (SOUND INVESTIGATION, temporary branch)
 
     music = @assets.theme.music_params(name)
     if !music

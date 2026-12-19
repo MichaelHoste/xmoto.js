@@ -1538,7 +1538,7 @@
   };
 
   $.xmoto = function(level_filename, options = {}) {
-    var bind_render_to_dom, bind_stats_fps, bind_stats_ms, initialize, load_options, main_loop;
+    var RENDER_MODE, bind_render_to_dom, bind_stats_fps, bind_stats_ms, frame_count, initialize, load_options, main_loop;
     initialize = async function() {
       var previous, ref1, renderer;
       // the previous level stops (its music, sounds, keys), and gives back the
@@ -1632,6 +1632,8 @@
       $(container_selector).find('div:last').addClass('stats-ms');
       return stats;
     };
+    RENDER_MODE = new URLSearchParams(location.search).get('render') || 'on'; // (SOUND INVESTIGATION)
+    frame_count = 0;
     main_loop = function(level_filename, renderer, options) {
       var container_selector, level, stats_fps, stats_ms;
       container_selector = $(options.container);
@@ -1650,6 +1652,7 @@
         }
         level.init(renderer);
         update = (time) => {
+          var drawn;
           if (Constants.debug) {
             stats_fps.begin();
           }
@@ -1657,7 +1660,10 @@
             stats_ms.begin();
           }
           level.update(time);
-          if (!Constants.debug_physics) {
+          // (SOUND INVESTIGATION, temporary branch: ?render=off draws nothing, half one frame out of 2)
+          frame_count = (frame_count || 0) + 1;
+          drawn = RENDER_MODE !== 'off' && (RENDER_MODE !== 'half' || frame_count % 2 === 0);
+          if (!Constants.debug_physics && drawn) {
             renderer.render(level.stage, {
               clear: false
             });
@@ -9140,6 +9146,9 @@
         this.music_name = name;
         this.stop_music();
         if (this.destroyed || !Constants.music || !name || name.toLowerCase() === 'none') {
+          return;
+        }
+        if (new URLSearchParams(location.search).get('music') === 'off') { // (SOUND INVESTIGATION, temporary branch)
           return;
         }
         music = this.assets.theme.music_params(name);
@@ -22914,8 +22923,7 @@
     var FADE_OUT, LOOKAHEAD;
 
     class EngineSound {
-      // sound thread late, a change that should have started in the past jumps (a click: crackles)
-
+      
         // Procedurally-synthesized motorcycle engine (layered Web Audio voices).
 
       //   Wheel RPM  -> pitch/frequency of the tone (idle .. redline)
@@ -22951,9 +22959,39 @@
       }
 
       init() {
+        if (EngineSound.mode === 'off') {
+          return;
+        }
         this.ctx = this.audio_context();
-        this.build_graph();
+        if (EngineSound.mode === 'simple') {
+          this.build_simple_graph();
+        } else {
+          this.build_graph();
+        }
         return EngineSound.unlock(this.ctx);
+      }
+
+      // (one oscillator straight to the speakers: no filter, no compressor)
+      build_simple_graph() {
+        var ctx, osc;
+        ctx = this.ctx;
+        this.master = ctx.createGain();
+        this.master.gain.value = 0;
+        this.master.connect(ctx.destination);
+        this.compressor = this.master; // (destroy disconnects it)
+        osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = this.idle_hz;
+        osc.connect(this.master);
+        osc.start();
+        this.voices = [
+          {
+            osc: osc
+          }
+        ];
+        return this.noise = {
+          stop: function() {}
+        };
       }
 
       // Autoplay policy: the sound starts after a gesture of the player. On a
@@ -23132,6 +23170,16 @@
         // Compress wheel speed so the engine stays deep until real revs build up,
         // instead of ramping to a high whine early.
         rpm_eff = Math.pow(rpm, 1.3);
+        if (EngineSound.mode === 'simple') {
+          this.voices[0].osc.frequency.setTargetAtTime(this.idle_hz + this.range_hz * rpm_eff * (0.45 + 0.55 * thr), at, 0.02);
+          volume = 0.12 + 0.18 * thr;
+          moto = this.level.camera.active_object();
+          if (moto.dead || moto.finished || this.level.paused || this.level.silent || Sounds.muted) {
+            volume = 0;
+          }
+          this.master.gain.setTargetAtTime(volume, at, 0.03);
+          return;
+        }
         // Pitch follows wheel speed, but relaxing the throttle pulls the note back
         // down toward idle (like easing off). Full pitch needs throttle too.
         effort = 0.45 + 0.55 * thr;
@@ -23183,7 +23231,7 @@
 
     FADE_OUT = 0.08; // (s) the level left, the voices fade out (time constant 0.01s) before they stop
 
-    LOOKAHEAD = 0.04; // (s) the changes of each frame are scheduled that much ahead: on a busy phone, they reach the
+    LOOKAHEAD = parseFloat(new URLSearchParams(location.search).get('lookahead')) || 0; // (SOUND INVESTIGATION: ?lookahead=0.04, s)
 
     EngineSound.prototype.idle_hz = 30; // fundamental at standstill (deep)
 
@@ -23192,6 +23240,9 @@
     EngineSound.prototype.coast_vol = 0.20; // idle floor: bold, audible ticking while rolling/stopped
 
     EngineSound.prototype.throttle_vol = 0.55; // volume under full throttle
+
+    // SOUND INVESTIGATION (temporary branch): ?engine=off|simple
+    EngineSound.mode = new URLSearchParams(location.search).get('engine') || 'on';
 
     return EngineSound;
 

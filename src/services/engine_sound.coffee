@@ -1,8 +1,7 @@
 class EngineSound
 
   FADE_OUT  = 0.08 # (s) the level left, the voices fade out (time constant 0.01s) before they stop
-  LOOKAHEAD = 0.04 # (s) the changes of each frame are scheduled that much ahead: on a busy phone, they reach the
-                   # sound thread late, a change that should have started in the past jumps (a click: crackles)
+  LOOKAHEAD = parseFloat(new URLSearchParams(location.search).get('lookahead')) || 0 # (SOUND INVESTIGATION: ?lookahead=0.04, s)
 
   # Procedurally-synthesized motorcycle engine (layered Web Audio voices).
   #
@@ -39,10 +38,29 @@ class EngineSound
     Context = window.AudioContext || window.webkitAudioContext
     window.__xmoto_audio_ctx ?= new Context()
 
+  # SOUND INVESTIGATION (temporary branch): ?engine=off|simple
+  @mode: new URLSearchParams(location.search).get('engine') || 'on'
+
   init: ->
+    return if EngineSound.mode == 'off'
     @ctx = @audio_context()
-    @build_graph()
+    if EngineSound.mode == 'simple' then @build_simple_graph() else @build_graph()
     EngineSound.unlock(@ctx)
+
+  # (one oscillator straight to the speakers: no filter, no compressor)
+  build_simple_graph: ->
+    ctx = @ctx
+    @master = ctx.createGain()
+    @master.gain.value = 0
+    @master.connect(ctx.destination)
+    @compressor = @master # (destroy disconnects it)
+    osc = ctx.createOscillator()
+    osc.type = 'sawtooth'
+    osc.frequency.value = @idle_hz
+    osc.connect(@master)
+    osc.start()
+    @voices = [{ osc: osc }]
+    @noise  = { stop: -> }
 
   # Autoplay policy: the sound starts after a gesture of the player. On a
   # phone, the start of a touch (pointerdown, touchstart) isn't one for the
@@ -176,6 +194,14 @@ class EngineSound
     # Compress wheel speed so the engine stays deep until real revs build up,
     # instead of ramping to a high whine early.
     rpm_eff = Math.pow(rpm, 1.3)
+
+    if EngineSound.mode == 'simple'
+      @voices[0].osc.frequency.setTargetAtTime(@idle_hz + @range_hz * rpm_eff * (0.45 + 0.55 * thr), at, 0.02)
+      volume = 0.12 + 0.18 * thr
+      moto   = @level.camera.active_object()
+      volume = 0 if moto.dead || moto.finished || @level.paused || @level.silent || Sounds.muted
+      @master.gain.setTargetAtTime(volume, at, 0.03)
+      return
 
     # Pitch follows wheel speed, but relaxing the throttle pulls the note back
     # down toward idle (like easing off). Full pitch needs throttle too.
