@@ -222,7 +222,9 @@ or deploy.
   Each strawberry taken shows the difference with the same strawberry of
   these 2 ghosts ("+0.25", the biggest: `GameScene#show_ghost_time_diff`,
   X-Moto's `DisplayDiffFromGhost`; green when earlier, red when later, white
-  in X-Moto). The time panel writes the times like X-Moto 0.6.3:
+  in X-Moto). The time panel (its time: a `PIXI.BitmapText`, its font drawn once, a
+  `PIXI.Text` changed at each frame was drawn again and sent to the graphics
+  chip) writes the times like X-Moto 0.6.3:
   "00:12:34", "--:--:--" (the later sources: "00:12.34", "--:--"). `yarn test:recording`
   (`test/replays/check_recording.js`, `--xmoto=path` to also check the files
   with X-Moto) plays levels, saves the runs and reads them back.

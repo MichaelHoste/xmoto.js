@@ -9422,6 +9422,12 @@
     // the player (LocalRecords; X-Moto shows "best of all the profiles / best of
     // the profile": one player here, so once) and the world record
     // (options.world_record).
+
+    // The time changes at every frame: it's drawn with a bitmap font (its
+    // characters drawn once in a texture, then only placed). A PIXI.Text would be
+    // drawn again on a canvas and sent to the graphics chip at each frame, twice
+    // (the text and its shadow): it doubled the time of a render. The other texts
+    // change rarely: PIXI.Text.
     class TimePanel {
       constructor(level) {
         this.level = level;
@@ -9449,23 +9455,28 @@
       }
 
       init() {
-        var small_style, style;
+        var font, small_style, style;
         style = {
           fontFamily: 'DejaVuSans, DejaVu Sans, Verdana, sans-serif',
           fontSize: FONT_SIZE
         };
-        this.shadow = new PIXI.Text({
+        // (the bitmap font of the time: white, the shadow is tinted black)
+        font = this.time_font(style);
+        this.shadow = new PIXI.BitmapText({
           text: '',
-          style: Object.assign({
-            fill: 0x000000
-          }, style)
+          style: {
+            fontFamily: font,
+            fontSize: FONT_SIZE
+          }
         });
-        this.text = new PIXI.Text({
+        this.text = new PIXI.BitmapText({
           text: '',
-          style: Object.assign({
-            fill: 0xFFFFFF
-          }, style)
+          style: {
+            fontFamily: font,
+            fontSize: FONT_SIZE
+          }
         });
+        this.shadow.tint = 0x000000;
         this.shadow.position.set(0, 0);
         this.text.position.set(1, 1);
         this.container = new PIXI.Container();
@@ -9478,6 +9489,25 @@
         this.best_times = this.shadowed_text(small_style, 28);
         this.world_record = this.shadowed_text(small_style, 48);
         return this.init_status(style);
+      }
+
+      // The bitmap font of the time ("mm:ss:cc" and "--:--:--"), at the resolution
+      // of the renderer (a phone: 2 pixels per pixel, sharp), installed once
+      time_font(style) {
+        var name, ref1, resolution;
+        resolution = ((ref1 = this.level.renderer) != null ? ref1.resolution : void 0) || 1;
+        name = `xmoto-time-${resolution}`;
+        if (!PIXI.Cache.has(`${name}-bitmap`)) {
+          PIXI.BitmapFont.install({
+            name: name,
+            style: Object.assign({
+              fill: 0xFFFFFF
+            }, style),
+            chars: '0123456789:-',
+            resolution: resolution
+          });
+        }
+        return name;
       }
 
       // White with a black copy one pixel up-left, at y (printString with the
@@ -9611,8 +9641,10 @@
           stage.addChild(this.container);
         }
         value = TimePanel.format(this.time());
-        this.shadow.text = value;
-        this.text.text = value;
+        if (this.text.text !== value) {
+          this.shadow.text = value;
+          this.text.text = value;
+        }
         this.render_status();
         return this.render_scores();
       }
