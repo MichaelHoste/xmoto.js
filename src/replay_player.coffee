@@ -22,10 +22,7 @@ class ReplayPlayer
 
   SPEEDS    = [0.5, 1, 2, 3]
   JUMP      = 500  # hundredths (← and →)
-  # ms without moving the mouse before the bar is hidden (a computer, a phone):
-  # a level played, soon; a watched replay, later (its controls, like the
-  # player of a video)
-  IDLE_TIME = { played: [2500, 5000], watched: [5000, 8000] }
+  IDLE_TIME = 5000 # ms without moving the mouse (or a tap): the bar is hidden
 
   ICONS =
     play:       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
@@ -214,12 +211,13 @@ class ReplayPlayer
     element  = @element
     timeline = element.find('.rp-timeline')
 
-    # a click on the game: play or pause (a double click: the fullscreen). On a
-    # phone, a tap while the bar is hidden only shows it (like the videos)
-    screen = element.find('.rp-screen')
-    screen.on('pointerdown', => @hidden_on_press = element.hasClass('rp-idle'))
-    screen.on('click', =>
-      if @level.options.mobile && @hidden_on_press then @show_bar() else @toggle(true)
+    # a click on the game: play or pause, the bar shown (a double click: the
+    # fullscreen). Paused, the bar stays; playing, it's hidden after a while,
+    # or on a phone by a tap on it beside its buttons
+    element.find('.rp-screen').on('click', => @toggle(true))
+    element.find('.rp-bar').on('click', (event) =>
+      return if !@level.options.mobile || @level.paused
+      @hide_bar() if $(event.target).is('.rp-bar, .rp-controls, .rp-time, .rp-spacer')
     )
     element.find('.rp-play').on('click', (event) => @toggle(false); event.currentTarget.blur())
     element.find('.rp-exit').on('click', => @level.options.exit_replay?())
@@ -374,10 +372,13 @@ class ReplayPlayer
 
   show_bar: ->
     @element?.removeClass('rp-idle')
-    @hide_bar_later(@idle_time())
+    @hide_bar_later(IDLE_TIME)
 
-  idle_time: ->
-    IDLE_TIME[if @watching then 'watched' else 'played'][if @level.options.mobile then 1 else 0]
+  # A tap on the bar on a phone: it goes at once
+  hide_bar: ->
+    clearTimeout(@idle_timer)
+    @element.find('.rp-speed-menu').removeClass('rp-open')
+    @element.addClass('rp-idle')
 
   hide_bar_later: (delay) ->
     clearTimeout(@idle_timer)

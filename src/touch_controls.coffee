@@ -157,6 +157,11 @@ class TouchControls
       )
     layer.addEventListener('contextmenu', (event) -> event.preventDefault()) # (a long press)
 
+    # (pressed: lit while the finger is on it, see style.css)
+    pressable = @element.find('.tc-button, .tc-option')
+    pressable.on('pointerdown', (event) -> $(event.currentTarget).addClass('tc-pressed'))
+    pressable.on('pointerup pointercancel pointerleave', (event) -> $(event.currentTarget).removeClass('tc-pressed'))
+
     button = (name, action) =>
       @element.find(".tc-#{name}").on('click', (event) =>
         action()

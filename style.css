@@ -2172,7 +2172,9 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
   touch-action: manipulation;
 }
 
-.tc-button:active {
+/* (pressed: a class of TouchControls, not :active, which some phone
+   browsers keep after the tap, ex. Firefox) */
+.tc-button.tc-pressed {
   background: rgba(255, 255, 255, 0.3);
 }
 
@@ -2224,7 +2226,7 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
   touch-action: manipulation;
 }
 
-.tc-option:active {
+.tc-option.tc-pressed {
   background: rgba(255, 255, 255, 0.12);
 }
 

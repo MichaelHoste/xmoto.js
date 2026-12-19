@@ -2495,20 +2495,21 @@
       }
 
       bind_replay() {
-        var element, menu, screen, time_at, timeline;
+        var element, menu, time_at, timeline;
         element = this.element;
         timeline = element.find('.rp-timeline');
-        // a click on the game: play or pause (a double click: the fullscreen). On a
-        // phone, a tap while the bar is hidden only shows it (like the videos)
-        screen = element.find('.rp-screen');
-        screen.on('pointerdown', () => {
-          return this.hidden_on_press = element.hasClass('rp-idle');
+        // a click on the game: play or pause, the bar shown (a double click: the
+        // fullscreen). Paused, the bar stays; playing, it's hidden after a while,
+        // or on a phone by a tap on it beside its buttons
+        element.find('.rp-screen').on('click', () => {
+          return this.toggle(true);
         });
-        screen.on('click', () => {
-          if (this.level.options.mobile && this.hidden_on_press) {
-            return this.show_bar();
-          } else {
-            return this.toggle(true);
+        element.find('.rp-bar').on('click', (event) => {
+          if (!this.level.options.mobile || this.level.paused) {
+            return;
+          }
+          if ($(event.target).is('.rp-bar, .rp-controls, .rp-time, .rp-spacer')) {
+            return this.hide_bar();
           }
         });
         element.find('.rp-play').on('click', (event) => {
@@ -2729,11 +2730,14 @@
         if ((ref1 = this.element) != null) {
           ref1.removeClass('rp-idle');
         }
-        return this.hide_bar_later(this.idle_time());
+        return this.hide_bar_later(IDLE_TIME);
       }
 
-      idle_time() {
-        return IDLE_TIME[this.watching ? 'watched' : 'played'][this.level.options.mobile ? 1 : 0];
+      // A tap on the bar on a phone: it goes at once
+      hide_bar() {
+        clearTimeout(this.idle_timer);
+        this.element.find('.rp-speed-menu').removeClass('rp-open');
+        return this.element.addClass('rp-idle');
       }
 
       hide_bar_later(delay) {
@@ -2781,13 +2785,7 @@
 
     JUMP = 500; // hundredths (← and →)
 
-    // ms without moving the mouse before the bar is hidden (a computer, a phone):
-    // a level played, soon; a watched replay, later (its controls, like the
-    // player of a video)
-    IDLE_TIME = {
-      played: [2500, 5000],
-      watched: [5000, 8000]
-    };
+    IDLE_TIME = 5000; // ms without moving the mouse (or a tap): the bar is hidden
 
     ICONS = {
       play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
@@ -2942,7 +2940,7 @@
       }
 
       bind() {
-        var button, buttons, layer;
+        var button, buttons, layer, pressable;
         layer = this.element[0];
         if (this.active()) {
           layer.addEventListener('pointerdown', this.pointer_down);
@@ -2978,6 +2976,15 @@
         }
         layer.addEventListener('contextmenu', function(event) {
           return event.preventDefault(); // (a long press)
+        });
+        
+        // (pressed: lit while the finger is on it, see style.css)
+        pressable = this.element.find('.tc-button, .tc-option');
+        pressable.on('pointerdown', function(event) {
+          return $(event.currentTarget).addClass('tc-pressed');
+        });
+        pressable.on('pointerup pointercancel pointerleave', function(event) {
+          return $(event.currentTarget).removeClass('tc-pressed');
         });
         button = (name, action) => {
           return this.element.find(`.tc-${name}`).on('click', (event) => {

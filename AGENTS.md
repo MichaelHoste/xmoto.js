@@ -129,8 +129,7 @@ or deploy.
   `LevelPicker.switch_sound`). At the end of the list, the arrow shakes (red)
   with a low "bonk" (`no_level_sound`).
 - The bar at the bottom of the game (`src/replay_player.coffee`, hidden
-  after a while without moving the mouse: 2.5s played, 5s watched, 8s on a
-  phone, `IDLE_TIME`) is the same in both modes. Played:
+  after 5s without moving the mouse, `IDLE_TIME`) is the same in both modes. Played:
   restart (like Enter), sound, fullscreen, and in its middle "Race" with a
   chip for the ghost of the best run ("Your best") and for the world record
   ("WR"): its name shows/hides the ghost (`Ghosts#toggle`, at once, where it
@@ -193,7 +192,8 @@ or deploy.
   top right the levels, then the fullscreen (only when the game isn't),
   the settings (a gear: sound, antialiasing, resolution, show fps; the game
   waits while its menu is open, a value that isn't the default is blue) and
-  restart in the corner; the phone vibrates (Chrome on Android, not
+  restart in the corner (lit while pressed: a class, `tc-pressed`, not
+  `:active`, which some phone browsers keep after the tap); the phone vibrates (Chrome on Android, not
   Firefox nor an iPhone: `TouchControls#vibrate`) a little for a strawberry
   (2 short pulses, softer than a long one) and more for a crash, played or
   watched (not while moving in time), in time with their sound (after the
@@ -208,7 +208,9 @@ or deploy.
   the ghosts (bottom middle); a watched replay keeps its bar, with the
   buttons at the top right of a level played (a × to leave the replay in
   the corner of restart; the menu of the settings open, a tap beside it
-  closes it); a tap while the bar is hidden only shows it. The
+  closes it); a tap on the game pauses or plays it and shows its bar, which
+  stays while paused; playing, it goes after 5s, or at once by a tap on it
+  beside its buttons. The
   engine sound (and the sounds of the list) plays in the AudioContext of
   pixi-sound: one stream of sound; it starts at the end of a tap
   (`EngineSound.unlock`: a touchstart/pointerdown isn't a gesture for the
