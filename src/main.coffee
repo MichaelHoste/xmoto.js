@@ -88,11 +88,38 @@ $.xmoto = (level_filename, options = {}) ->
     $(container_selector).find('div:last').addClass('stats-ms')
     stats
 
+  # ?fps=true: over the game, the frames per second, the time of an update
+  # (physics, script, sounds) and of a render (on the processor: the graphics
+  # chip draws after it), and the resolution drawn (the pixels of the canvas,
+  # its size on the page, the pixels drawn per pixel of the page). Twice a second
+  bind_fps_meter = (container_selector, renderer) ->
+    container_selector.find('.fps-meter').remove() # (the one of the previous level)
+    element = $('<div class="fps-meter"></div>').appendTo(container_selector)[0]
+    frames  = 0
+    update  = 0
+    render  = 0
+    since   = performance.now()
+
+    (update_ms, render_ms) ->
+      frames += 1
+      update += update_ms
+      render += render_ms
+      now = performance.now()
+      return if now - since < 500
+      canvas = renderer.canvas
+      element.textContent = "#{Math.round(frames * 1000 / (now - since))} fps | " +
+        "update #{(update / frames).toFixed(1)}ms | render #{(render / frames).toFixed(1)}ms | " +
+        "#{canvas.width}×#{canvas.height}px (#{canvas.clientWidth}×#{canvas.clientHeight} ×#{renderer.resolution})"
+      frames = update = render = 0
+      since  = now
+
   main_loop = (level_filename, renderer, options) ->
     container_selector = $(options.container)
 
     stats_fps = bind_stats_fps(container_selector) if Constants.debug
     stats_ms  = bind_stats_ms(container_selector)  if Constants.debug
+    container_selector.find('.fps-meter').remove()
+    fps_meter = bind_fps_meter(container_selector, renderer) if /[?&]fps=true\b/.test(location.search)
 
     level = new Level(renderer, options)
     window.xmoto_level = level
@@ -105,8 +132,11 @@ $.xmoto = (level_filename, options = {}) ->
         stats_fps.begin() if Constants.debug
         stats_ms.begin()  if Constants.debug
 
+        start = performance.now() if fps_meter
         level.update(time)
+        updated = performance.now() if fps_meter
         renderer.render(level.stage, { clear: false }) if !Constants.debug_physics
+        fps_meter(updated - start, performance.now() - updated) if fps_meter
         window.game_loop = requestAnimationFrame(update)
 
         stats_fps.end() if Constants.debug

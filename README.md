@@ -44,7 +44,8 @@ Master branch is frequently deployed here: http://js.xmoto.io
 This branch is deployed here: https://js.xmoto.io/planck/
 
 Add `debug=true` to the URL (ex. `?level=1&debug=true`) and have fun with the
-simulation parameters.
+simulation parameters. `fps=true` shows the frames per second, the time of an
+update and of a render, and the resolution drawn (ex. on a phone).
 You can copy-paste the generated URL to keep the custom physics.
 
 **Examples:**

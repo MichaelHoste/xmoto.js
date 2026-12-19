@@ -146,6 +146,10 @@ or deploy.
   (`images/strawberry.png`, its 26 frames from `Textures/Anims/Strawberry*`,
   CSS, `--unit` in style.css); a "Fork me" pill at the top right (the GitHub
   branch). Neither on a phone.
+- `?fps=true` (`bind_fps_meter`, src/main.coffee): over the game, the frames
+  per second, the time of `Level#update` and of `renderer.render` (on the
+  processor), the pixels of the canvas, its size on the page and the
+  resolution (a phone: up to 2 pixels per pixel of the page).
 - Phones and tablets (`mobile.js`, `options.mobile`, `src/touch_controls.coffee`):
   a touch screen without a mouse (`?mobile=true|false` forces it) gets the
   class `mobile` on `<html>`: the game fills the screen (`Level#fit_fullscreen`

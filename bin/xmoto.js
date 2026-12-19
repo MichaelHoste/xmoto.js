@@ -1538,7 +1538,7 @@
   };
 
   $.xmoto = function(level_filename, options = {}) {
-    var bind_render_to_dom, bind_stats_fps, bind_stats_ms, initialize, load_options, main_loop;
+    var bind_fps_meter, bind_render_to_dom, bind_stats_fps, bind_stats_ms, initialize, load_options, main_loop;
     initialize = async function() {
       var previous, ref1, renderer;
       // the previous level stops (its music, sounds, keys), and gives back the
@@ -1632,14 +1632,45 @@
       $(container_selector).find('div:last').addClass('stats-ms');
       return stats;
     };
+    // ?fps=true: over the game, the frames per second, the time of an update
+    // (physics, script, sounds) and of a render (on the processor: the graphics
+    // chip draws after it), and the resolution drawn (the pixels of the canvas,
+    // its size on the page, the pixels drawn per pixel of the page). Twice a second
+    bind_fps_meter = function(container_selector, renderer) {
+      var element, frames, render, since, update;
+      container_selector.find('.fps-meter').remove(); // (the one of the previous level)
+      element = $('<div class="fps-meter"></div>').appendTo(container_selector)[0];
+      frames = 0;
+      update = 0;
+      render = 0;
+      since = performance.now();
+      return function(update_ms, render_ms) {
+        var canvas, now;
+        frames += 1;
+        update += update_ms;
+        render += render_ms;
+        now = performance.now();
+        if (now - since < 500) {
+          return;
+        }
+        canvas = renderer.canvas;
+        element.textContent = `${Math.round(frames * 1000 / (now - since))} fps | ` + `update ${(update / frames).toFixed(1)}ms | render ${(render / frames).toFixed(1)}ms | ` + `${canvas.width}×${canvas.height}px (${canvas.clientWidth}×${canvas.clientHeight} ×${renderer.resolution})`;
+        frames = update = render = 0;
+        return since = now;
+      };
+    };
     main_loop = function(level_filename, renderer, options) {
-      var container_selector, level, stats_fps, stats_ms;
+      var container_selector, fps_meter, level, stats_fps, stats_ms;
       container_selector = $(options.container);
       if (Constants.debug) {
         stats_fps = bind_stats_fps(container_selector);
       }
       if (Constants.debug) {
         stats_ms = bind_stats_ms(container_selector);
+      }
+      container_selector.find('.fps-meter').remove();
+      if (/[?&]fps=true\b/.test(location.search)) {
+        fps_meter = bind_fps_meter(container_selector, renderer);
       }
       level = new Level(renderer, options);
       window.xmoto_level = level;
@@ -1650,17 +1681,27 @@
         }
         level.init(renderer);
         update = (time) => {
+          var start, updated;
           if (Constants.debug) {
             stats_fps.begin();
           }
           if (Constants.debug) {
             stats_ms.begin();
           }
+          if (fps_meter) {
+            start = performance.now();
+          }
           level.update(time);
+          if (fps_meter) {
+            updated = performance.now();
+          }
           if (!Constants.debug_physics) {
             renderer.render(level.stage, {
               clear: false
             });
+          }
+          if (fps_meter) {
+            fps_meter(updated - start, performance.now() - updated);
           }
           window.game_loop = requestAnimationFrame(update);
           if (Constants.debug) {

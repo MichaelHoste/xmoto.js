@@ -1481,6 +1481,27 @@ html.lp-no-scroll {
   font-weight: 600;
 }
 
+/* ?fps=true (src/main.coffee): the frames per second, the times of a frame and
+   the resolution, at the top of the game (turned with it on a phone) */
+.fps-meter {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: 8;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+  font: 11px/1.4 monospace;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+html.mobile .fps-meter {
+  top: 58px; /* (under the buttons at the top right) */
+}
+
 /* THE END OF A LEVEL (src/finish_panel.coffee): a card over the game, a
    little after the flower; the level goes on behind it */
 .fp-panel {
