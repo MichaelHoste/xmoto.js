@@ -5,20 +5,34 @@
 #   one under the other), a "once" message is replaced by the next one;
 # - they stay their duration (in hundredths), then fade out; they move to
 #   their place (stacked, around the middle of the screen) with a spring;
-# - medium font (22px), lines centered, white with a black copy one pixel
-#   up-left. The messages of the script ('scripted', Game.Message) are under
-#   the middle, on a black box at half the alpha, under the dark screen of a
+# - medium font, lines centered, white with a black copy one pixel up-left.
+#   The messages of the script ('scripted', Game.Message) are under the
+#   middle, on a black box at half the alpha, under the dark screen of a
 #   death; the messages of the game ('game': after a death, the script
-#   errors) are higher, without box, above it.
+#   errors) are higher, without box, above it;
+# - the time difference at a strawberry ('time', tinted) isn't in the list
+#   (it would move the others): alone in its place, the next one replaces it.
 class GameMessages
 
-  PACK_TIME = 40   # GAMEMESSAGES_PACKTIME
-  FONT_SIZE = 22   # medium font
-  LINE_GAP  = 2    # UTF8_INTERLINE_SPACE
+  PACK_TIME     = 40    # GAMEMESSAGES_PACKTIME
+  LINE_GAP      = 2     # UTF8_INTERLINE_SPACE
+  TIME_POSITION = 0.475 # (the time difference: X-Moto's place of a message alone, 0.5 - 0.05 / 2)
+
+  # Font sizes (px): X-Moto's medium font, the time difference smaller. A
+  # phone (~360px high, not 600): smaller, its lines stacked in pixels
+  # (X-Moto's 0.049 of the height, 17.6px there, is less than a line) and
+  # the messages of the script less low (X-Moto's height / 5 under the
+  # middle is where a phone has its touch controls)
+  SIZES =
+    desktop: { text: 22, time: 18 }
+    mobile:  { text: 16, time: 15 }
+  MOBILE_LINE = 21 # (px: a line of 16px and its gap)
+  MOBILE_DOWN = 7  # (the messages of the script: under the middle by the height / 7)
 
   constructor: (level) ->
     @level    = level
     @messages = []
+    @time     = null # (the time difference: apart from the list)
 
   # Scene::gameMessage: one message per line (packed again just after), except
   # a "once" message (replaced by the next "once" message). color: the text is
@@ -27,6 +41,11 @@ class GameMessages
   add: (text, duration, once = false, type = 'game', color = 0xFFFFFF) ->
     return if text == ''
     time = @level.scene.time
+
+    if type == 'time'
+      @time ?= Object.assign(@new_message(text, 0, true, type), { position: TIME_POSITION })
+      Object.assign(@time, { text: text, color: color, remove_time: time + duration, alpha: 255 })
+      return
 
     if once
       message = (m for m in @messages when m.once)[0]
@@ -69,12 +88,15 @@ class GameMessages
   # Scene::clearGameMessages
   clear: ->
     message.remove_time = 0 for message in @messages
+    @time?.remove_time = 0
     return
 
   # A new level starts: no message
   remove_all: ->
     @remove(message) for message in @messages
+    @remove(@time) if @time
     @messages = []
+    @time     = null
 
   # Every step (Scene::updateGameMessages): fade out, and move to their place
   # (after a message is removed, X-Moto updates the previous one again, and
@@ -85,17 +107,15 @@ class GameMessages
 
     while i >= 0 && i < @messages.length
       message = @messages[i]
-      if time > message.remove_time
-        message.alpha -= 2
-        if message.alpha <= 0
-          @remove(message)
-          @messages.splice(i, 1)
-          i--
-          continue
+      if !@fade(message, time)
+        @messages.splice(i, 1)
+        i--
+        continue
 
       row = 0
       row += @messages[j].lines for j in [0...i]
-      target = 0.5 - (@messages.length * 0.05) / 2.0 + 0.049 * row
+      line   = @line_height()
+      target = 0.5 - (@messages.length * line * 0.05 / 0.049) / 2.0 + line * row
 
       if message.new
         message.velocity = 0
@@ -106,7 +126,20 @@ class GameMessages
         message.position += message.velocity
 
       i++
+
+    @time = null if @time && !@fade(@time, time)
     return
+
+  # After its duration a message fades out (false: it's gone)
+  fade: (message, time) ->
+    message.alpha -= 2 if time > message.remove_time
+    return true if message.alpha > 0
+    @remove(message)
+    false
+
+  # The height of a line, in parts of the height of the screen
+  line_height: ->
+    if @level.options.mobile then MOBILE_LINE / @level.options.height else 0.049
 
   remove: (message) ->
     if message.graphics
@@ -116,36 +149,39 @@ class GameMessages
 
   # Every frame
   render: ->
+    @draw(message) for message in @messages
+    @draw(@time) if @time
+    return
+
+  draw: (message) ->
     options = @level.options
+    @build(message) if !message.graphics || message.graphics.source_text != message.text || message.graphics.source_color != message.color
 
-    for message in @messages
-      @build(message) if !message.graphics || message.graphics.source_text != message.text || message.graphics.source_color != message.color
+    g = message.graphics
+    @place(g, message.type) if g.parent != @level.stage
+    width  = g.label_text.width
+    height = g.label_text.height
+    x = Math.trunc(options.width / 2 - width / 2)
+    y = if message.type == 'scripted'
+      Math.trunc(message.position * options.height + options.height / (if options.mobile then MOBILE_DOWN else 5))
+    else
+      Math.trunc(message.position * options.height)
 
-      g = message.graphics
-      @place(g, message.type) if g.parent != @level.stage
-      width  = g.label_text.width
-      height = g.label_text.height
-      x = Math.trunc(options.width / 2 - width / 2)
-      y = if message.type == 'scripted'
-        Math.trunc(message.position * options.height + options.height / 5)
-      else
-        Math.trunc(message.position * options.height)
+    g.position.set(x, y)
+    alpha = Math.max(0, message.alpha) / 255
+    g.label_shadow.alpha = alpha
+    g.label_text.alpha   = alpha
 
-      g.position.set(x, y)
-      alpha = Math.max(0, message.alpha) / 255
-      g.label_shadow.alpha = alpha
-      g.label_text.alpha   = alpha
-
-      # (drawn opaque again only when its size changes, its opacity is the one
-      # of the object: a box drawn at every frame is sent again to the
-      # graphics chip at every frame)
-      if g.box
-        if g.box_width != width || g.box_height != height
-          g.box_width  = width
-          g.box_height = height
-          g.box.clear()
-          g.box.rect(-15, -1, width + 30, height + 3).fill(0x000000)
-        g.box.alpha = Math.trunc(Math.max(0, message.alpha) / 2) / 255
+    # (drawn opaque again only when its size changes, its opacity is the one
+    # of the object: a box drawn at every frame is sent again to the graphics
+    # chip at every frame)
+    if g.box
+      if g.box_width != width || g.box_height != height
+        g.box_width  = width
+        g.box_height = height
+        g.box.clear()
+        g.box.rect(-15, -1, width + 30, height + 3).fill(0x000000)
+      g.box.alpha = Math.trunc(Math.max(0, message.alpha) / 2) / 255
     return
 
   # The messages of the script under the dark screen of a death, the others
@@ -161,17 +197,15 @@ class GameMessages
   # The text (and its box): a black copy, the white text one pixel down-right
   build: (message) ->
     @remove(message)
+    sizes = SIZES[if @level.options.mobile then 'mobile' else 'desktop']
     style =
       fontFamily: 'DejaVuSans, DejaVu Sans, Verdana, sans-serif'
-      fontSize:   FONT_SIZE
+      fontSize:   if message.type == 'time' then sizes.time else sizes.text
       align:      'center'
       leading:    LINE_GAP
 
-    # (a colored text, readable on any background: bold, with a dark outline)
-    colored = message.color != 0xFFFFFF
-    if colored
-      style.fontWeight = 'bold'
-      style.stroke     = { color: 0x000000, width: 4, join: 'round' }
+    # (a colored text, readable on any background: a thin dark outline)
+    style.stroke = { color: 0x000000, width: 2.5, join: 'round' } if message.color != 0xFFFFFF
 
     g = new PIXI.Container()
     g.source_text  = message.text

@@ -9586,7 +9586,7 @@
   }).call(this);
 
   TimePanel = (function() {
-    var FONT_SIZE, HIGHSCORE_NONE, MARGIN, ROOM_NAME, SMALL_FONT_SIZE, STATUS_X1, STATUS_X2, STATUS_Y1, STATUS_Y2;
+    var FONT_SIZE, HIGHSCORE_NONE, MARGIN, RECORD_WIDTH, ROOM_NAME, SMALL_FONT_SIZE, STATUS_X1, STATUS_X2, STATUS_Y1, STATUS_Y2;
 
     // Time of the game drawn in the canvas, like X-Moto's GameRenderer::renderTimePanel:
     // top left corner, medium font (DejaVu Sans, 22px), white with a black copy
@@ -9721,11 +9721,32 @@
 
       // The best time of the player and the world record (GameApp::getWorldRecord)
       render_scores() {
-        var best, record;
+        var best, label, player, record, results1;
         best = this.level.personal_best != null ? TimePanel.format(this.level.personal_best) : HIGHSCORE_NONE;
         this.set_text(this.best_times, best);
         record = this.level.options.world_record;
-        return this.set_text(this.world_record, record ? `${TimePanel.format(record.time)}: ${ROOM_NAME} (${record.player})` : `${HIGHSCORE_NONE}: ${ROOM_NAME}`);
+        if (!record) {
+          this.set_text(this.world_record, `${HIGHSCORE_NONE}: ${ROOM_NAME}`);
+          return;
+        }
+        // (a long name of player is cut, "…", at 45% of the width of the screen:
+        // once, when the record or the width changes)
+        if (record === this.record_shown && this.level.options.width === this.record_width) {
+          return;
+        }
+        this.record_shown = record;
+        this.record_width = this.level.options.width;
+        label = function(player) {
+          return `${TimePanel.format(record.time)}: ${ROOM_NAME} (${player})`;
+        };
+        player = record.player;
+        this.set_text(this.world_record, label(player));
+        results1 = [];
+        while (this.world_record.text.width > this.level.options.width * RECORD_WIDTH && player.length > 1) {
+          player = player.slice(0, -1);
+          results1.push(this.set_text(this.world_record, label(`${player.trimEnd()}…`)));
+        }
+        return results1;
       }
 
       // The animated strawberry of the level (Level::strawberrySprite), the
@@ -9880,6 +9901,8 @@
     FONT_SIZE = 22;
 
     SMALL_FONT_SIZE = 14;
+
+    RECORD_WIDTH = 0.45; // (the line of the world record: its player is cut at this part of the width of the screen)
 
     MARGIN = 8; // px from the corner (X-Moto draws at 0, 0: here, the
 
@@ -21226,7 +21249,7 @@
   }).call(this);
 
   GameMessages = (function() {
-    var FONT_SIZE, LINE_GAP, PACK_TIME;
+    var LINE_GAP, MOBILE_DOWN, MOBILE_LINE, PACK_TIME, SIZES, TIME_POSITION;
 
     // The messages of the game, like X-Moto's GameMessage (Scene::gameMessage,
     // packGameMessages, updateGameMessages, GameRenderer::_RenderGameMessages):
@@ -21235,18 +21258,22 @@
     //   one under the other), a "once" message is replaced by the next one;
     // - they stay their duration (in hundredths), then fade out; they move to
     //   their place (stacked, around the middle of the screen) with a spring;
-    // - medium font (22px), lines centered, white with a black copy one pixel
-    //   up-left. The messages of the script ('scripted', Game.Message) are under
-    //   the middle, on a black box at half the alpha, under the dark screen of a
+    // - medium font, lines centered, white with a black copy one pixel up-left.
+    //   The messages of the script ('scripted', Game.Message) are under the
+    //   middle, on a black box at half the alpha, under the dark screen of a
     //   death; the messages of the game ('game': after a death, the script
-    //   errors) are higher, without box, above it.
+    //   errors) are higher, without box, above it;
+    // - the time difference at a strawberry ('time', tinted) isn't in the list
+    //   (it would move the others): alone in its place, the next one replaces it.
     class GameMessages {
       constructor(level) {
         this.level = level;
         this.messages = [];
+        this.time = null; // (the time difference: apart from the list)
       }
 
-      // Scene::gameMessage: one message per line (packed again just after), except
+      
+        // Scene::gameMessage: one message per line (packed again just after), except
       // a "once" message (replaced by the next "once" message). color: the text is
       // white in X-Moto (the time difference with the ghosts is tinted here:
       // GameScene#show_ghost_time_diff)
@@ -21256,6 +21283,20 @@
           return;
         }
         time = this.level.scene.time;
+        if (type === 'time') {
+          if (this.time == null) {
+            this.time = Object.assign(this.new_message(text, 0, true, type), {
+              position: TIME_POSITION
+            });
+          }
+          Object.assign(this.time, {
+            text: text,
+            color: color,
+            remove_time: time + duration,
+            alpha: 255
+          });
+          return;
+        }
         if (once) {
           message = ((function() {
             var len1, q, ref1, results1;
@@ -21329,11 +21370,14 @@
 
       // Scene::clearGameMessages
       clear() {
-        var len1, message, q, ref1;
+        var len1, message, q, ref1, ref2;
         ref1 = this.messages;
         for (q = 0, len1 = ref1.length; q < len1; q++) {
           message = ref1[q];
           message.remove_time = 0;
+        }
+        if ((ref2 = this.time) != null) {
+          ref2.remove_time = 0;
         }
       }
 
@@ -21345,32 +21389,33 @@
           message = ref1[q];
           this.remove(message);
         }
-        return this.messages = [];
+        if (this.time) {
+          this.remove(this.time);
+        }
+        this.messages = [];
+        return this.time = null;
       }
 
       // Every step (Scene::updateGameMessages): fade out, and move to their place
       // (after a message is removed, X-Moto updates the previous one again, and
       // stops if it was the first one)
       update() {
-        var i, j, message, q, ref1, row, target, time;
+        var i, j, line, message, q, ref1, row, target, time;
         time = this.level.scene.time;
         i = 0;
         while (i >= 0 && i < this.messages.length) {
           message = this.messages[i];
-          if (time > message.remove_time) {
-            message.alpha -= 2;
-            if (message.alpha <= 0) {
-              this.remove(message);
-              this.messages.splice(i, 1);
-              i--;
-              continue;
-            }
+          if (!this.fade(message, time)) {
+            this.messages.splice(i, 1);
+            i--;
+            continue;
           }
           row = 0;
           for (j = q = 0, ref1 = i; (0 <= ref1 ? q < ref1 : q > ref1); j = 0 <= ref1 ? ++q : --q) {
             row += this.messages[j].lines;
           }
-          target = 0.5 - (this.messages.length * 0.05) / 2.0 + 0.049 * row;
+          line = this.line_height();
+          target = 0.5 - (this.messages.length * line * 0.05 / 0.049) / 2.0 + line * row;
           if (message.new) {
             message.velocity = 0;
             message.position = target;
@@ -21380,6 +21425,30 @@
             message.position += message.velocity;
           }
           i++;
+        }
+        if (this.time && !this.fade(this.time, time)) {
+          this.time = null;
+        }
+      }
+
+      // After its duration a message fades out (false: it's gone)
+      fade(message, time) {
+        if (time > message.remove_time) {
+          message.alpha -= 2;
+        }
+        if (message.alpha > 0) {
+          return true;
+        }
+        this.remove(message);
+        return false;
+      }
+
+      // The height of a line, in parts of the height of the screen
+      line_height() {
+        if (this.level.options.mobile) {
+          return MOBILE_LINE / this.level.options.height;
+        } else {
+          return 0.049;
         }
       }
 
@@ -21398,38 +21467,46 @@
 
       // Every frame
       render() {
-        var alpha, g, height, len1, message, options, q, ref1, width, x, y;
-        options = this.level.options;
+        var len1, message, q, ref1;
         ref1 = this.messages;
         for (q = 0, len1 = ref1.length; q < len1; q++) {
           message = ref1[q];
-          if (!message.graphics || message.graphics.source_text !== message.text || message.graphics.source_color !== message.color) {
-            this.build(message);
+          this.draw(message);
+        }
+        if (this.time) {
+          this.draw(this.time);
+        }
+      }
+
+      draw(message) {
+        var alpha, g, height, options, width, x, y;
+        options = this.level.options;
+        if (!message.graphics || message.graphics.source_text !== message.text || message.graphics.source_color !== message.color) {
+          this.build(message);
+        }
+        g = message.graphics;
+        if (g.parent !== this.level.stage) {
+          this.place(g, message.type);
+        }
+        width = g.label_text.width;
+        height = g.label_text.height;
+        x = Math.trunc(options.width / 2 - width / 2);
+        y = message.type === 'scripted' ? Math.trunc(message.position * options.height + options.height / (options.mobile ? MOBILE_DOWN : 5)) : Math.trunc(message.position * options.height);
+        g.position.set(x, y);
+        alpha = Math.max(0, message.alpha) / 255;
+        g.label_shadow.alpha = alpha;
+        g.label_text.alpha = alpha;
+        // (drawn opaque again only when its size changes, its opacity is the one
+        // of the object: a box drawn at every frame is sent again to the graphics
+        // chip at every frame)
+        if (g.box) {
+          if (g.box_width !== width || g.box_height !== height) {
+            g.box_width = width;
+            g.box_height = height;
+            g.box.clear();
+            g.box.rect(-15, -1, width + 30, height + 3).fill(0x000000);
           }
-          g = message.graphics;
-          if (g.parent !== this.level.stage) {
-            this.place(g, message.type);
-          }
-          width = g.label_text.width;
-          height = g.label_text.height;
-          x = Math.trunc(options.width / 2 - width / 2);
-          y = message.type === 'scripted' ? Math.trunc(message.position * options.height + options.height / 5) : Math.trunc(message.position * options.height);
-          g.position.set(x, y);
-          alpha = Math.max(0, message.alpha) / 255;
-          g.label_shadow.alpha = alpha;
-          g.label_text.alpha = alpha;
-          // (drawn opaque again only when its size changes, its opacity is the one
-          // of the object: a box drawn at every frame is sent again to the
-          // graphics chip at every frame)
-          if (g.box) {
-            if (g.box_width !== width || g.box_height !== height) {
-              g.box_width = width;
-              g.box_height = height;
-              g.box.clear();
-              g.box.rect(-15, -1, width + 30, height + 3).fill(0x000000);
-            }
-            g.box.alpha = Math.trunc(Math.max(0, message.alpha) / 2) / 255;
-          }
+          g.box.alpha = Math.trunc(Math.max(0, message.alpha) / 2) / 255;
         }
       }
 
@@ -21448,21 +21525,20 @@
 
       // The text (and its box): a black copy, the white text one pixel down-right
       build(message) {
-        var colored, g, style;
+        var g, sizes, style;
         this.remove(message);
+        sizes = SIZES[this.level.options.mobile ? 'mobile' : 'desktop'];
         style = {
           fontFamily: 'DejaVuSans, DejaVu Sans, Verdana, sans-serif',
-          fontSize: FONT_SIZE,
+          fontSize: message.type === 'time' ? sizes.time : sizes.text,
           align: 'center',
           leading: LINE_GAP
         };
-        // (a colored text, readable on any background: bold, with a dark outline)
-        colored = message.color !== 0xFFFFFF;
-        if (colored) {
-          style.fontWeight = 'bold';
+        if (message.color !== 0xFFFFFF) {
+          // (a colored text, readable on any background: a thin dark outline)
           style.stroke = {
             color: 0x000000,
-            width: 4,
+            width: 2.5,
             join: 'round'
           };
         }
@@ -21495,9 +21571,30 @@
 
     PACK_TIME = 40; // GAMEMESSAGES_PACKTIME
 
-    FONT_SIZE = 22; // medium font
-
     LINE_GAP = 2; // UTF8_INTERLINE_SPACE
+
+    TIME_POSITION = 0.475; // (the time difference: X-Moto's place of a message alone, 0.5 - 0.05 / 2)
+
+    
+    // Font sizes (px): X-Moto's medium font, the time difference smaller. A
+    // phone (~360px high, not 600): smaller, its lines stacked in pixels
+    // (X-Moto's 0.049 of the height, 17.6px there, is less than a line) and
+    // the messages of the script less low (X-Moto's height / 5 under the
+    // middle is where a phone has its touch controls)
+    SIZES = {
+      desktop: {
+        text: 22,
+        time: 18
+      },
+      mobile: {
+        text: 16,
+        time: 15
+      }
+    };
+
+    MOBILE_LINE = 21; // (px: a line of 16px and its gap)
+
+    MOBILE_DOWN = 7; // (the messages of the script: under the middle by the height / 7)
 
     return GameMessages;
 

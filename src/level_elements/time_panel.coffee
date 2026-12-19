@@ -20,6 +20,7 @@ class TimePanel
 
   FONT_SIZE       = 22
   SMALL_FONT_SIZE = 14
+  RECORD_WIDTH    = 0.45 # (the line of the world record: its player is cut at this part of the width of the screen)
   MARGIN          = 8  # px from the corner (X-Moto draws at 0, 0: here, the
                        # border of the page or of the screen is too close)
 
@@ -93,7 +94,21 @@ class TimePanel
     @set_text(@best_times, best)
 
     record = @level.options.world_record
-    @set_text(@world_record, if record then "#{TimePanel.format(record.time)}: #{ROOM_NAME} (#{record.player})" else "#{HIGHSCORE_NONE}: #{ROOM_NAME}")
+    if !record
+      @set_text(@world_record, "#{HIGHSCORE_NONE}: #{ROOM_NAME}")
+      return
+
+    # (a long name of player is cut, "…", at 45% of the width of the screen:
+    # once, when the record or the width changes)
+    return if record == @record_shown && @level.options.width == @record_width
+    @record_shown = record
+    @record_width = @level.options.width
+    label  = (player) -> "#{TimePanel.format(record.time)}: #{ROOM_NAME} (#{player})"
+    player = record.player
+    @set_text(@world_record, label(player))
+    while @world_record.text.width > @level.options.width * RECORD_WIDTH && player.length > 1
+      player = player.slice(0, -1)
+      @set_text(@world_record, label("#{player.trimEnd()}…"))
 
   # The animated strawberry of the level (Level::strawberrySprite), the
   # flower (Level::flowerSprite) when they are all taken, and the number

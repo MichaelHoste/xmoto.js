@@ -185,7 +185,9 @@ or deploy.
   top right the levels, then the fullscreen (only when the game isn't),
   the settings (a gear: sound, antialiasing, resolution, show fps; the game
   waits while its menu is open, a value that isn't the default is blue) and
-  restart in the corner; a tap after a death (checkpoint, else
+  restart in the corner; the messages are smaller (16px, their lines stacked
+  in pixels, those of the script a little higher than in X-Moto: under the
+  bike, above the controls); a tap after a death (checkpoint, else
   restart). No tilt (leaning by turning the phone: tried, too difficult). The list of
   levels opens in the container of the game (turned with it), pauses the
   level played, and a tap opens a level (`options.mobile` of
@@ -232,7 +234,10 @@ or deploy.
   Each strawberry taken shows the difference with the same strawberry of
   these 2 ghosts ("+0.25", the biggest: `GameScene#show_ghost_time_diff`,
   X-Moto's `DisplayDiffFromGhost`; green when earlier, red when later, white
-  in X-Moto). The time panel (its time: a `PIXI.BitmapText`, its font drawn once, a
+  in X-Moto; smaller than the other messages, 18px, 15 on a phone, a thin
+  dark outline; in its own place, where X-Moto shows a message alone, not
+  in the list of the messages: there, it moved them). The time panel (a long name of the world record cut with "…" at 45% of the
+  width; its time: a `PIXI.BitmapText`, its font drawn once, a
   `PIXI.Text` changed at each frame was drawn again and sent to the graphics
   chip) writes the times like X-Moto 0.6.3:
   "00:12:34", "--:--:--" (the later sources: "00:12.34", "--:--"). `yarn test:recording`
