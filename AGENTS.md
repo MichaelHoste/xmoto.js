@@ -178,14 +178,20 @@ or deploy.
   invisible zones close around their icons at the bottom (left thumb: lean
   back outside, lean forward inside; right thumb: brake inside, throttle
   outside; several fingers, a finger can slide), icons that show the action
-  (a small bike leaning under a short arrow, pedals), glow and vibration
-  when pressed (only opacity and transform change in a press, the glow is a
-  layer painted once: repainting the buttons made the game drop frames), faded after 4s without a touch; the change of direction is
+  (a small bike leaning under a short arrow, pedals), a glow when pressed
+  (only opacity and transform change in a press, the glow is a layer painted
+  once: repainting the buttons made the game drop frames), faded after 4s without a touch; the change of direction is
   a tap anywhere else on the screen (just above the throttle too); at the
   top right the levels, then the fullscreen (only when the game isn't),
   the settings (a gear: sound, antialiasing, resolution, show fps; the game
   waits while its menu is open, a value that isn't the default is blue) and
-  restart in the corner; the messages are smaller (16px, their lines stacked
+  restart in the corner; the phone vibrates (Chrome on Android, not
+  Firefox nor an iPhone: `TouchControls#vibrate`) a little for a strawberry,
+  more for the landing of a big jump (`Moto#landing`: falling faster than
+  4m/s; X-Moto's "squeek" of the suspensions doesn't tell it from a bump)
+  and a lot for a crash, played or watched (a replay: a wheel closer to the
+  level than its radius + 4cm touches it, `Moto#on_ground`; not while moving
+  in time); the messages are smaller (16px, their lines stacked
   in pixels, those of the script a little higher than in X-Moto: under the
   bike, above the controls); a tap after a death (checkpoint, else
   restart). No tilt (leaning by turning the phone: tried, too difficult). The list of

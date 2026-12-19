@@ -1,6 +1,8 @@
 # Events of the game that go beyond the bike: sounds, end of the level
 class Listeners
 
+  VIBRATION_CRASH = [90, 40, 160] # (ms: a phone, the rider crashed: a jolt, then a longer shake)
+
   constructor: (level) ->
     @level  = level
     @assets = level.assets
@@ -26,4 +28,9 @@ class Listeners
 
     # the player (not a watched replay): how to go on (StateDeadJust)
     options = @level.options
-    @level.scene.show_dead_message() if moto == @level.moto && options.playable && !options.check_replay
+    return if options.check_replay
+    @level.scene.show_dead_message() if moto == @level.moto && options.playable
+
+    # the bike played or watched: a phone vibrates (a strawberry: a small one,
+    # GameScene#destroy_entity)
+    @level.touch_controls?.vibrate(VIBRATION_CRASH) if moto == @level.scene.player()

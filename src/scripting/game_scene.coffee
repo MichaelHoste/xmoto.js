@@ -18,6 +18,7 @@
 class GameScene
 
   MESSAGE_DURATION = 500 # MOTOGAME_DEFAULT_GAME_MESSAGE_DURATION
+  VIBRATION_STRAWBERRY = 25 # (ms: a phone, a strawberry taken; a crash: Listeners#kill_moto)
   DIFF_AHEAD  = 0x3DFF6A # (the time difference with the ghosts: earlier, green)
   DIFF_BEHIND = 0xFF5959 # (later, red)
 
@@ -242,6 +243,7 @@ class GameScene
       @level.particle_sources.spawn_stars(entity.position, @time)
       @level.sounds.play_theme_sound('PickUpStrawberry', @player().sound_options())
       @show_ghost_time_diff() if @play_events()
+      @level.touch_controls?.vibrate(VIBRATION_STRAWBERRY)
 
     @delete_schedule.push(entity)
 

@@ -8,8 +8,10 @@
 #   finger can slide from one zone to the next (the zone under it counts);
 # - the icons show the action: a small bike leaning back or forward under a
 #   short arrow, the pedals of the throttle (green when pressed) and of the
-#   brake (red); a glow and a short vibration when pressed, they fade after a
-#   while without a touch (the zones stay);
+#   brake (red); a glow when pressed, they fade after a while without a touch
+#   (the zones stay);
+# - vibrations (Android, Chrome: not Firefox nor an iPhone): a small one for a
+#   strawberry, a big one for a crash (vibrate);
 # - the change of direction: a tap anywhere else on the screen (the zones
 #   stay close around their icons: just above the throttle turns the bike),
 #   a "⇄" shows where;
@@ -198,7 +200,6 @@ class TouchControls
   flip: (event) ->
     @level.input.space = true
     @flash(event)
-    navigator.vibrate?(30) # (shorter, most phones don't feel it)
 
   # "⇄" where the tap was (in the axes of the layer: it may be turned)
   flash: (event) ->
@@ -234,7 +235,6 @@ class TouchControls
 
     for key in ['left', 'right', 'down', 'up'] when !!pressed[key] != !!@pressed[key]
       input[key] = !!pressed[key]
-      navigator.vibrate?(20) if pressed[key] # (Android: a short feedback; shorter, most phones don't feel it)
     @pressed = pressed
 
     # (only the zones that change: a press restyles nothing else)
@@ -256,6 +256,11 @@ class TouchControls
       @faded = true
       @element?.addClass('tc-faded')
     ), FADE_DELAY)
+
+  # A vibration of the phone (ms, or a pattern), for the level played or
+  # watched (not the steps played to move in time in a watched replay)
+  vibrate: (pattern) ->
+    navigator.vibrate?(pattern) if @level.options.mobile && !@level.silent
 
   # SETTINGS (GameSettings)
 
