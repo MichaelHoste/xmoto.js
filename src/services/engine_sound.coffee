@@ -1,8 +1,8 @@
 class EngineSound
 
   FADE_OUT = 0.08 # (s) the level left, the voices fade out (time constant 0.01s) before they stop
-  PRESENCE = 0.8  # (a phone, at idle: the gain of the pulses around 320Hz, see build_graph: ~12% of the level of
-                  # a computer in the range of a phone; 3 then 1.2, at 30 pulses/s and higher, were too strong)
+  PRESENCE = 0.4  # (a phone, at idle: the gain of the pulses around 320Hz, see build_graph: ~6% of the level of
+                  # a computer in the range of a phone; 3, 1.2, 0.8 were too strong)
 
   # Procedurally-synthesized motorcycle engine (layered Web Audio voices).
   #
