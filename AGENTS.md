@@ -173,7 +173,10 @@ or deploy.
   engine sound (and the sounds of the list) plays in the AudioContext of
   pixi-sound: one stream of sound; it starts at the end of a tap
   (`EngineSound.unlock`: a touchstart/pointerdown isn't a gesture for the
-  browser). The renderer of the previous level is destroyed at
+  browser). On a phone the AudioContext of the page has a bigger buffer, or
+  the sound crackles (mobile.js: `latencyHint: 0.08` for Chrome, `sampleRate:
+  44100` for Firefox, which then converts it with its own 80ms buffer; found
+  with the test switches and music.html of the branch sound-investigation). The renderer of the previous level is destroyed at
   each new level (its WebGL context). It can be installed on the home screen
   (`manifest.json`: fullscreen, landscape, `icons/`; the `apple-*` tags of
   index.html for iOS; no service worker, the install from the menu of Chrome

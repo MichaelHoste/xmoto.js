@@ -14,7 +14,8 @@
 //   only the landscape; opened "standalone" (a shortcut: the status bar
 //   stays), the tap asks the fullscreen too;
 // - the game is drawn under the cutout of the camera too (viewport-fit=cover:
-//   no black band; nothing is moved out of it for now).
+//   no black band; nothing is moved out of it for now);
+// - the sound has a bigger buffer (no crackles: the AudioContext of the page).
 (function() {
   var XMotoMobile = window.XMotoMobile = {
     enabled:   false,
@@ -38,6 +39,22 @@
       viewport.name    = 'viewport';
       viewport.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
       document.addEventListener('gesturestart', function(event) { event.preventDefault(); }); // (iOS: no pinch zoom)
+
+      // The sound (the AudioContext of the page: pixi-sound's, created when it
+      // loads, after this; the engine of the bike plays in it too): a phone
+      // busy drawing the game is sometimes late to fill a small output buffer,
+      // and it crackles (even the music alone: tried with music.html, branch
+      // sound-investigation). A bigger buffer: Chrome takes latencyHint (80ms;
+      // "playback" is 240ms there: the sounds come late); Firefox ignores it,
+      // but at 44.1kHz (the files, not the 48kHz of the phone) it converts the
+      // sound with its own bigger buffer (80ms instead of 28ms)
+      var Native = window.AudioContext || window.webkitAudioContext;
+      if (Native) {
+        var Context = function(options) { return new Native(options || { latencyHint: 0.08, sampleRate: 44100 }); };
+        Context.prototype = Native.prototype;
+        window.AudioContext = Context;
+        if (window.webkitAudioContext) window.webkitAudioContext = Context;
+      }
 
       var self = this, layout = function() { self.layout(); };
       window.addEventListener('resize', layout);
