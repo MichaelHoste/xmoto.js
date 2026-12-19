@@ -23363,7 +23363,7 @@
   };
 
   EngineSound = (function() {
-    var FADE_OUT, PRESENCE, PULSES;
+    var FADE_OUT, PHONE_IDLE;
 
     class EngineSound {
       
@@ -23440,7 +23440,7 @@
       }
 
       build_graph() {
-        var ctx, gain, len1, noise, osc, q, source, v, voices;
+        var ctx, gain, len1, noise, osc, q, v, voices;
         ctx = this.ctx;
         // Dynamics safety net: keeps the summed voices from hard-clipping.
         this.compressor = ctx.createDynamicsCompressor();
@@ -23505,30 +23505,8 @@
             phase: Math.random() * Math.PI * 2
           });
         }
-        // A phone: its speaker plays nearly nothing under ~300Hz, and the idle
-        // engine is 15 to 120Hz (31dB quieter there, measured). The harmonics of a
-        // sawtooth at 0.6 times the fundamental (18 pulses/s at idle: 15 was a
-        // bit slow, 30 too fast) around 320Hz are added, only at idle (the
-        // throttle and the revs take them away: the sound under load doesn't
-        // change): the ear hears the pulses of the engine from them (the missing
-        // fundamental). They follow the revs, the chug and the volume.
         if (this.level.options.mobile) {
-          this.presence_osc = ctx.createOscillator();
-          this.presence_osc.type = 'sawtooth';
-          this.presence_osc.frequency.value = this.idle_hz * PULSES;
-          this.presence_osc.start();
-          source = ctx.createGain();
-          source.gain.value = 0.5;
-          this.presence_filter = ctx.createBiquadFilter();
-          this.presence_filter.type = 'bandpass';
-          this.presence_filter.frequency.value = 320;
-          this.presence_filter.Q.value = 0.7; // (wide: softer than a narrow band)
-          this.presence_gain = ctx.createGain();
-          this.presence_gain.gain.value = 0;
-          this.presence_osc.connect(source);
-          source.connect(this.presence_filter);
-          this.presence_filter.connect(this.presence_gain);
-          this.presence_gain.connect(this.master);
+          this.build_phone_idle();
         }
         // Exhaust / mechanical texture: looped white noise through a bandpass.
         // Only audible while throttling, so idling stays clean.
@@ -23548,6 +23526,37 @@
         return this.noise = noise;
       }
 
+      // (PHONE_IDLE: a sawtooth, a band around its pitch, a volume that follows
+      // the idle; through the master, they follow the chug and the volume)
+      build_phone_idle() {
+        var ctx, filter, gain, osc;
+        ctx = this.ctx;
+        osc = ctx.createOscillator();
+        filter = ctx.createBiquadFilter();
+        gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = this.idle_hz * PHONE_IDLE.rate;
+        filter.type = 'bandpass';
+        filter.frequency.value = PHONE_IDLE.pitch;
+        filter.Q.value = PHONE_IDLE.width;
+        gain.gain.value = 0;
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.master);
+        osc.start();
+        return this.phone_idle = {
+          osc: osc,
+          gain: gain
+        };
+      }
+
+      // (only at idle: the throttle and the revs take them away, the sound under
+      // load doesn't change)
+      update_phone_idle(freq, idle, thr, now) {
+        this.phone_idle.osc.frequency.setTargetAtTime(freq * PHONE_IDLE.rate, now, 0.02);
+        return this.phone_idle.gain.gain.setTargetAtTime(PHONE_IDLE.level * idle * (1 - thr), now, 0.03);
+      }
+
       // The level is left: its voices stop (the AudioContext is shared), after a
       // short fade (stopped dead in the middle of a wave, they pop)
       destroy() {
@@ -23564,8 +23573,8 @@
           voice = ref1[q];
           voice.osc.stop(now + FADE_OUT);
         }
-        if ((ref2 = this.presence_osc) != null) {
-          ref2.stop(now + FADE_OUT);
+        if ((ref2 = this.phone_idle) != null) {
+          ref2.osc.stop(now + FADE_OUT);
         }
         this.noise.stop(now + FADE_OUT);
         compressor = this.compressor;
@@ -23636,16 +23645,11 @@
         // under load. This keeps the tone from sounding shrill while coasting.
         brightness = 0.3 + 0.5 * thr;
         this.lowpass.frequency.setTargetAtTime(100 + (rpm_eff * 700 + thr * 200) * brightness, now, 0.03);
-        // Mechanical/exhaust texture: only under load (the throttle). At idle it
-        // was a wind: the bass of the idle engine (15 to 120Hz) covers it on a
-        // computer, but a phone can't play it, the noise was alone
+        // Mechanical/exhaust texture: only under load (at idle, a wind)
         this.noise_gain.gain.setTargetAtTime(thr * (0.12 + idle * 0.02), now, 0.03);
         this.noise_filter.frequency.setTargetAtTime(300 + rpm_eff * 900, now, 0.03);
-        // (a phone: the harmonics in its range, only at idle: none with the
-        // throttle or with revs)
-        if (this.presence_gain) {
-          this.presence_osc.frequency.setTargetAtTime(freq * PULSES, now, 0.02);
-          this.presence_gain.gain.setTargetAtTime(PRESENCE * idle * (1 - thr), now, 0.03);
+        if (this.phone_idle) {
+          this.update_phone_idle(freq, idle, thr, now);
         }
         // Master: bold idle floor + throttle-driven load, with chug/rumble motion
         volume = this.coast_vol + thr * (this.throttle_vol - this.coast_vol);
@@ -23668,10 +23672,17 @@
 
     FADE_OUT = 0.08; // (s) the level left, the voices fade out (time constant 0.01s) before they stop
 
-    PRESENCE = 0.24; // (a phone, at idle: the gain of the pulses around 320Hz, see build_graph: ~4% of the level of
-
-    // a computer in the range of a phone; 3, 1.2, 0.8, 0.4 were too strong)
-    PULSES = 0.6; // (a phone: the rate of its idle pulses, times the fundamental: 18/s at idle)
+    
+    // A phone: its speaker plays nearly nothing under ~300Hz, and the idle
+    // engine is 15 to 120Hz: it was silent. So at idle (only), pulses in its
+    // range are added: the harmonics of a sawtooth around `pitch`, the ear hears
+    // the beat of the engine from them (see build_phone_idle)
+    PHONE_IDLE = {
+      level: 0.084, // (their volume, before the master volume of the engine)
+      rate: 0.72, // (pulses per second, times the fundamental: ~22 at idle)
+      pitch: 380, // (Hz: the center of the band of the harmonics)
+      width: 0.7 // (Q of the band: wide, softer than a narrow one)
+    };
 
     EngineSound.prototype.idle_hz = 30; // fundamental at standstill (deep)
 
