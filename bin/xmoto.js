@@ -23526,10 +23526,11 @@
         return this.noise = noise;
       }
 
-      // (PHONE_IDLE: a sawtooth, a band around its pitch, a volume that follows
-      // the idle; through the master, they follow the chug and the volume)
+      // (PHONE_IDLE: a sawtooth, slow sines on its detune (the wobbles), a band
+      // around its pitch, a volume that follows the idle; through the master,
+      // they follow the chug and the volume)
       build_phone_idle() {
-        var ctx, filter, gain, osc;
+        var cents, ctx, depth, filter, gain, hz, len1, osc, q, ref1, source, wobble, wobbles;
         ctx = this.ctx;
         osc = ctx.createOscillator();
         filter = ctx.createBiquadFilter();
@@ -23543,10 +23544,31 @@
         osc.connect(filter);
         filter.connect(gain);
         gain.connect(this.master);
-        osc.start();
+        wobbles = (function() {
+          var len1, q, ref1, results1;
+          ref1 = PHONE_IDLE.wobble;
+          results1 = [];
+          for (q = 0, len1 = ref1.length; q < len1; q++) {
+            [hz, cents] = ref1[q];
+            wobble = ctx.createOscillator();
+            depth = ctx.createGain();
+            wobble.frequency.value = hz;
+            depth.gain.value = cents;
+            wobble.connect(depth);
+            depth.connect(osc.detune);
+            results1.push(wobble);
+          }
+          return results1;
+        })();
+        ref1 = [osc].concat(wobbles);
+        for (q = 0, len1 = ref1.length; q < len1; q++) {
+          source = ref1[q];
+          source.start();
+        }
         return this.phone_idle = {
           osc: osc,
-          gain: gain
+          gain: gain,
+          sources: [osc].concat(wobbles)
         };
       }
 
@@ -23560,7 +23582,7 @@
       // The level is left: its voices stop (the AudioContext is shared), after a
       // short fade (stopped dead in the middle of a wave, they pop)
       destroy() {
-        var compressor, len1, now, q, ref1, ref2, voice;
+        var compressor, j1, len1, len2, now, q, ref1, ref2, source, voice;
         if (!this.ctx) {
           return;
         }
@@ -23573,8 +23595,12 @@
           voice = ref1[q];
           voice.osc.stop(now + FADE_OUT);
         }
-        if ((ref2 = this.phone_idle) != null) {
-          ref2.osc.stop(now + FADE_OUT);
+        if (this.phone_idle) {
+          ref2 = this.phone_idle.sources;
+          for (j1 = 0, len2 = ref2.length; j1 < len2; j1++) {
+            source = ref2[j1];
+            source.stop(now + FADE_OUT);
+          }
         }
         this.noise.stop(now + FADE_OUT);
         compressor = this.compressor;
@@ -23676,12 +23702,21 @@
     // A phone: its speaker plays nearly nothing under ~300Hz, and the idle
     // engine is 15 to 120Hz: it was silent. So at idle (only), pulses in its
     // range are added: the harmonics of a sawtooth around `pitch`, the ear hears
-    // the beat of the engine from them (see build_phone_idle)
+    // the beat of the engine from them; their rate wobbles a little, like the
+    // uneven firing of an idle (see build_phone_idle)
     PHONE_IDLE = {
-      level: 0.084, // (their volume, before the master volume of the engine)
-      rate: 0.72, // (pulses per second, times the fundamental: ~22 at idle)
-      pitch: 380, // (Hz: the center of the band of the harmonics)
-      width: 0.7 // (Q of the band: wide, softer than a narrow one)
+      level: 0.067, // (their volume, before the master volume of the engine)
+      rate: 0.83, // (pulses per second, times the fundamental: 25 at idle, a two-stroke)
+      pitch: 430, // (Hz: the center of the band of the harmonics)
+      width: 0.7, // (Q of the band: wide, softer than a narrow one)
+      wobble: [
+        [3.1,
+        30],
+        [
+          7.3,
+          20 // (the irregularity of the beat: [Hz, cents] of each wobble of the rate)
+        ]
+      ]
     };
 
     EngineSound.prototype.idle_hz = 30; // fundamental at standstill (deep)

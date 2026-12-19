@@ -5,12 +5,14 @@ class EngineSound
   # A phone: its speaker plays nearly nothing under ~300Hz, and the idle
   # engine is 15 to 120Hz: it was silent. So at idle (only), pulses in its
   # range are added: the harmonics of a sawtooth around `pitch`, the ear hears
-  # the beat of the engine from them (see build_phone_idle)
+  # the beat of the engine from them; their rate wobbles a little, like the
+  # uneven firing of an idle (see build_phone_idle)
   PHONE_IDLE =
-    level: 0.084 # (their volume, before the master volume of the engine)
-    rate:  0.72  # (pulses per second, times the fundamental: ~22 at idle)
-    pitch: 380   # (Hz: the center of the band of the harmonics)
-    width: 0.7   # (Q of the band: wide, softer than a narrow one)
+    level:  0.067 # (their volume, before the master volume of the engine)
+    rate:   0.83  # (pulses per second, times the fundamental: 25 at idle, a two-stroke)
+    pitch:  430   # (Hz: the center of the band of the harmonics)
+    width:  0.7   # (Q of the band: wide, softer than a narrow one)
+    wobble: [[3.1, 30], [7.3, 20]] # (the irregularity of the beat: [Hz, cents] of each wobble of the rate)
 
   # Procedurally-synthesized motorcycle engine (layered Web Audio voices).
   #
@@ -140,8 +142,9 @@ class EngineSound
     noise.connect(@noise_filter)
     @noise = noise
 
-  # (PHONE_IDLE: a sawtooth, a band around its pitch, a volume that follows
-  # the idle; through the master, they follow the chug and the volume)
+  # (PHONE_IDLE: a sawtooth, slow sines on its detune (the wobbles), a band
+  # around its pitch, a volume that follows the idle; through the master,
+  # they follow the chug and the volume)
   build_phone_idle: ->
     ctx    = @ctx
     osc    = ctx.createOscillator()
@@ -156,8 +159,18 @@ class EngineSound
     osc.connect(filter)
     filter.connect(gain)
     gain.connect(@master)
-    osc.start()
-    @phone_idle = { osc: osc, gain: gain }
+
+    wobbles = for [hz, cents] in PHONE_IDLE.wobble
+      wobble = ctx.createOscillator()
+      depth  = ctx.createGain()
+      wobble.frequency.value = hz
+      depth.gain.value       = cents
+      wobble.connect(depth)
+      depth.connect(osc.detune)
+      wobble
+
+    source.start() for source in [osc].concat(wobbles)
+    @phone_idle = { osc: osc, gain: gain, sources: [osc].concat(wobbles) }
 
   # (only at idle: the throttle and the revs take them away, the sound under
   # load doesn't change)
@@ -174,7 +187,7 @@ class EngineSound
     @master.gain.setValueAtTime(@master.gain.value, now)
     @master.gain.setTargetAtTime(0, now, 0.01)
     voice.osc.stop(now + FADE_OUT) for voice in @voices
-    @phone_idle?.osc.stop(now + FADE_OUT)
+    source.stop(now + FADE_OUT) for source in @phone_idle.sources if @phone_idle
     @noise.stop(now + FADE_OUT)
     compressor = @compressor
     setTimeout((-> compressor.disconnect()), FADE_OUT * 1000 + 50)
