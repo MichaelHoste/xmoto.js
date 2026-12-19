@@ -56,17 +56,6 @@
     <div id="content">
       <!-- (above the game, out of the layout; the dot: the strawberry of X-Moto's original theme, Textures/Anims/Strawberry*.png, over the slot of images/logo.svg) -->
       <h1 id="site-logo"><img src="images/logo.svg" alt="XMoto.io"><span class="site-logo-dot" aria-hidden="true"></span></h1>
-      <script>
-        // (the strawberry turns for 10s once loaded, then only under the mouse)
-        (function() {
-          var logo = document.getElementById('site-logo'), sprite = new Image()
-          sprite.onload = function() {
-            logo.classList.add('site-logo-turning')
-            setTimeout(function() { logo.classList.remove('site-logo-turning') }, 10000)
-          }
-          sprite.src = 'images/strawberry.png'
-        })()
-      </script>
 
       <div id="prev-level">
         &#65513;

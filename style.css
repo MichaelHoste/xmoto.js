@@ -124,6 +124,7 @@ body::after {
   transform: translateX(-50%);
   line-height: 0;
   opacity: 0.6; /* (discreet next to the game) */
+  transition: opacity 0.2s;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -135,8 +136,8 @@ body::after {
 
 /* (a frame of 54 units, centered on the slot of logo.svg, x=356..413: the
    fruit, 45 units high, ends on the baseline at the bottom of its bob. It
-   turns for 10s once loaded (index.html), then only under the mouse, and
-   stops where it is) */
+   turns only under the mouse, and stops where it is; the logo is a little
+   brighter then) */
 .site-logo-dot {
   position: absolute;
   left: calc(356.5 * var(--unit));
@@ -148,7 +149,11 @@ body::after {
   animation-play-state: paused;
 }
 
-#site-logo:hover .site-logo-dot, #site-logo.site-logo-turning .site-logo-dot {
+#site-logo:hover {
+  opacity: 0.8;
+}
+
+#site-logo:hover .site-logo-dot {
   animation-play-state: running;
 }
 

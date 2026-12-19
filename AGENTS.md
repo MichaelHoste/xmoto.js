@@ -106,7 +106,7 @@ or deploy.
   `data/Levels/levels_list.json` (number and name of each level) come from
   `node test/replays/build_levels_index.js` (run it after adding levels).
 - The list of levels (`level_picker.js`, the button under the game): filter
-  by name or number (a × clears it), the best time of the player and the world record of
+  by name or number (100ms after the typing; a × clears it), the best time of the player and the world record of
   each level. Double-click, Enter or Open (the see-through footer) plays the
   level; the play button before a time watches that run (Shift+Enter: the
   world record). Favorite levels (`LevelFavorites`, localStorage
@@ -147,8 +147,8 @@ or deploy.
 - The page: the logo "XMoto.io" above the game (the name for the root of
   xmoto.io; out of the layout, the game doesn't move): `images/logo.svg`
   (letters drawn as paths, no font), its dot is an empty slot where the page
-  lays X-Moto's strawberry of the original theme, turning 10s after the
-  load and under the mouse
+  lays X-Moto's strawberry of the original theme, turning under the
+  mouse (the logo is a little brighter then)
   (`images/strawberry.png`, its 26 frames from `Textures/Anims/Strawberry*`,
   CSS, `--unit` in style.css); a "Fork me" pill at the top right (the GitHub
   branch). Neither on a phone.

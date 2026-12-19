@@ -218,7 +218,8 @@
   };
   window.LevelFavorites = LevelFavorites;
 
-  var ROW_HEIGHT = 30; // (style.css: .lp-row)
+  var ROW_HEIGHT   = 30;  // (style.css: .lp-row)
+  var FILTER_DELAY = 100; // ms without typing before the list is filtered
 
   var escape_html = function(text) {
     return String(text).replace(/[&<>"']/g, function(c) {
@@ -375,7 +376,11 @@
 
     el.addEventListener('mousedown', function(event) { if (event.target === el) self.close(); });
     el.addEventListener('dblclick', function(event) { event.stopPropagation(); });
-    this.input.addEventListener('input', function() { self.filter(); });
+    // (filtering the thousands of rows is heavy: after a short pause in the typing)
+    this.input.addEventListener('input', function() {
+      clearTimeout(self.filter_timer);
+      self.filter_timer = setTimeout(function() { self.filter_now(); }, FILTER_DELAY);
+    });
     el.querySelector('.lp-close').addEventListener('click', function() { self.close(); });
     el.querySelector('.lp-open-button').addEventListener('click', function() { self.choose(self.selected, 'play'); });
     el.querySelectorAll('.lp-col').forEach(function(button) {
@@ -682,7 +687,17 @@
     return sorted && 'the levels ' + sorted;
   };
 
+  // The filter waiting for the end of the typing, at once (a key of the list
+  // or a choice: on the levels that match what's typed)
+  LevelPicker.prototype.filter_now = function() {
+    clearTimeout(this.filter_timer);
+    this.filter_timer = null;
+    this.filter();
+  };
+
   LevelPicker.prototype.keydown = function(event) {
+    // (the keys of the list act on the levels that match what's typed)
+    if (this.filter_timer && /^(Enter|ArrowDown|ArrowUp|PageDown|PageUp)$/.test(event.key)) this.filter_now();
     // the keys of the list, unless a button has the focus (Enter: its own action)
     var on_button = !!(event.target.closest && event.target.closest('button'));
     var page = Math.max(1, Math.floor((this.list.clientHeight - this.footer.offsetHeight) / ROW_HEIGHT) - 1);
@@ -708,6 +723,7 @@
 
   // Plays the level ('play'), or watches its world record ('watch': played if it has none)
   LevelPicker.prototype.choose = function(level, mode) {
+    if (this.filter_timer) { this.filter_now(); if (level !== this.selected && !this.visible.includes(level)) level = this.selected; }
     if (!level) return;
     if (mode === 'watch' && !this.records[level.file]) mode = 'play';
     if (mode === 'watch-best' && !this.bests[level.file]) return;
