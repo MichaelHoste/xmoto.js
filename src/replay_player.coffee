@@ -22,7 +22,10 @@ class ReplayPlayer
 
   SPEEDS    = [0.5, 1, 2, 3]
   JUMP      = 500  # hundredths (← and →)
-  IDLE_TIME = 2500 # ms without moving the mouse: the bar is hidden
+  # ms without moving the mouse before the bar is hidden (a computer, a phone):
+  # a level played, soon; a watched replay, later (its controls, like the
+  # player of a video)
+  IDLE_TIME = { played: [2500, 5000], watched: [5000, 8000] }
 
   ICONS =
     play:       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
@@ -371,7 +374,10 @@ class ReplayPlayer
 
   show_bar: ->
     @element?.removeClass('rp-idle')
-    @hide_bar_later(if @level.options.mobile then IDLE_TIME * 2 else IDLE_TIME)
+    @hide_bar_later(@idle_time())
+
+  idle_time: ->
+    IDLE_TIME[if @watching then 'watched' else 'played'][if @level.options.mobile then 1 else 0]
 
   hide_bar_later: (delay) ->
     clearTimeout(@idle_timer)

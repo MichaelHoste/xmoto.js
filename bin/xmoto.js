@@ -2729,7 +2729,11 @@
         if ((ref1 = this.element) != null) {
           ref1.removeClass('rp-idle');
         }
-        return this.hide_bar_later(this.level.options.mobile ? IDLE_TIME * 2 : IDLE_TIME);
+        return this.hide_bar_later(this.idle_time());
+      }
+
+      idle_time() {
+        return IDLE_TIME[this.watching ? 'watched' : 'played'][this.level.options.mobile ? 1 : 0];
       }
 
       hide_bar_later(delay) {
@@ -2777,7 +2781,13 @@
 
     JUMP = 500; // hundredths (← and →)
 
-    IDLE_TIME = 2500; // ms without moving the mouse: the bar is hidden
+    // ms without moving the mouse before the bar is hidden (a computer, a phone):
+    // a level played, soon; a watched replay, later (its controls, like the
+    // player of a video)
+    IDLE_TIME = {
+      played: [2500, 5000],
+      watched: [5000, 8000]
+    };
 
     ICONS = {
       play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',

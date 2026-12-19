@@ -1281,7 +1281,7 @@ html.lp-no-scroll {
 }
 
 /* "Replay WR" and the × that leaves the replay, in the middle of the bar:
-   a translucent pill, the text breathes slowly */
+   a pill, the text breathes slowly */
 .rp-center {
   position: absolute;
   left: 50%;
@@ -1295,6 +1295,12 @@ html.lp-no-scroll {
   background: rgba(255, 255, 255, 0.12);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   transform: translate(-50%, -50%);
+}
+
+/* (a watched replay: blue, like the timeline, it's on) */
+.rp-player:not(.rp-game) .rp-center {
+  background: #2b7fb3; /* (the blue of the timeline, calmer: solid, the same on any level) */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
 /* (no chip: the same space on both sides of the word) */

@@ -129,7 +129,8 @@ or deploy.
   `LevelPicker.switch_sound`). At the end of the list, the arrow shakes (red)
   with a low "bonk" (`no_level_sound`).
 - The bar at the bottom of the game (`src/replay_player.coffee`, hidden
-  after a while without moving the mouse) is the same in both modes. Played:
+  after a while without moving the mouse: 2.5s played, 5s watched, 8s on a
+  phone, `IDLE_TIME`) is the same in both modes. Played:
   restart (like Enter), sound, fullscreen, and in its middle "Race" with a
   chip for the ghost of the best run ("Your best") and for the world record
   ("WR"): its name shows/hides the ghost (`Ghosts#toggle`, at once, where it
@@ -139,7 +140,7 @@ or deploy.
   like a video: a click on the game plays/pauses, the bar has the timeline,
   time, speed ×0.5 to ×3, sound and fullscreen; Space and ←/→. In its
   middle, "Replay WR" / "Replay your best" (the `label` of the replay,
-  else its player) blinks slowly, with a × that plays the level
+  else its player) blinks slowly on a blue pill (the replay is on), with a × that plays the level
   (`options.exit_replay`, given by index.html). The sound
   button mutes everything (`Sounds.muted`, localStorage
   `xmoto-js-original-muted`). `Level#time` goes at
