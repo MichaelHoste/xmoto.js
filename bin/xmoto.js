@@ -2770,6 +2770,11 @@
 </div>`);
         }
         this.element.find('.tc-level-name').text(this.level.infos.name || '');
+        this.zones = {}; // (the elements of the zones of the keys, found once: zone => element)
+        for (zone in KEYS) {
+          this.zones[zone] = this.element.find(`.tc-zone[data-zone=${zone}]`)[0];
+        }
+        this.faded = false;
         this.container.append(this.element);
         this.show_sound();
         return this.show_fullscreen();
@@ -2941,7 +2946,7 @@
       // The keys of the zones under the fingers: only those that change are set,
       // a keyboard can be used too
       apply() {
-        var id, input, key, len1, pressed, q, ref1, ref2, results1, zone;
+        var element, id, input, key, len1, on_, pressed, q, ref1, ref2, ref3, results1, zone;
         input = this.level.input;
         pressed = {};
         ref1 = this.pointers;
@@ -2969,25 +2974,42 @@
         if (!this.element) {
           return;
         }
+        ref3 = this.zones;
         results1 = [];
-        for (zone in KEYS) {
-          results1.push(this.element.find(`.tc-zone[data-zone=${zone}]`).toggleClass('tc-on', !!pressed[this.key_of(zone)]));
+        for (zone in ref3) {
+          element = ref3[zone];
+          if (!(element)) {
+            continue;
+          }
+          on_ = !!pressed[this.key_of(zone)];
+          if (element.classList.contains('tc-on') !== on_) {
+            results1.push(element.classList.toggle('tc-on', on_));
+          } else {
+            results1.push(void 0);
+          }
         }
         return results1;
       }
 
       // The icons are bright while the fingers play, they fade after a while
+      // (the class only changes when the state changes: every touch restyled the
+      // whole layer)
       wake() {
         var ref1;
-        if ((ref1 = this.element) != null) {
-          ref1.removeClass('tc-faded');
+        if (this.faded) {
+          this.faded = false;
+          if ((ref1 = this.element) != null) {
+            ref1.removeClass('tc-faded');
+          }
         }
         clearTimeout(this.fade_timer);
         return this.fade_timer = setTimeout((() => {
           var ref2;
-          if (Object.keys(this.pointers).length === 0) {
-            return (ref2 = this.element) != null ? ref2.addClass('tc-faded') : void 0;
+          if (Object.keys(this.pointers).length !== 0 || this.faded) {
+            return;
           }
+          this.faded = true;
+          return (ref2 = this.element) != null ? ref2.addClass('tc-faded') : void 0;
         }), FADE_DELAY);
       }
 

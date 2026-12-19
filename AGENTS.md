@@ -171,7 +171,8 @@ or deploy.
   back outside, lean forward inside; right thumb: brake inside, throttle
   outside; several fingers, a finger can slide), icons that show the action
   (a small bike leaning under a short arrow, pedals), glow and vibration
-  when pressed, faded after 4s without a touch; the change of direction is
+  when pressed (only opacity and transform change in a press, the glow is a
+  layer painted once: repainting the buttons made the game drop frames), faded after 4s without a touch; the change of direction is
   a tap anywhere else on the screen (just above the throttle too); at the
   top right the levels, then the fullscreen (only when the game isn't),
   the sound and restart in the corner; a tap after a death (checkpoint, else

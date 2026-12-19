@@ -102,6 +102,9 @@ class TouchControls
         </div>
       """)
     @element.find('.tc-level-name').text(@level.infos.name || '')
+    @zones = {} # (the elements of the zones of the keys, found once: zone => element)
+    @zones[zone] = @element.find(".tc-zone[data-zone=#{zone}]")[0] for zone of KEYS
+    @faded = false
     @container.append(@element)
     @show_sound()
     @show_fullscreen()
@@ -218,15 +221,25 @@ class TouchControls
       navigator.vibrate?(8) if pressed[key] # (Android: a short feedback)
     @pressed = pressed
 
+    # (only the zones that change: a press restyles nothing else)
     return if !@element
-    for zone of KEYS
-      @element.find(".tc-zone[data-zone=#{zone}]").toggleClass('tc-on', !!pressed[@key_of(zone)])
+    for zone, element of @zones when element
+      on_ = !!pressed[@key_of(zone)]
+      element.classList.toggle('tc-on', on_) if element.classList.contains('tc-on') != on_
 
   # The icons are bright while the fingers play, they fade after a while
+  # (the class only changes when the state changes: every touch restyled the
+  # whole layer)
   wake: ->
-    @element?.removeClass('tc-faded')
+    if @faded
+      @faded = false
+      @element?.removeClass('tc-faded')
     clearTimeout(@fade_timer)
-    @fade_timer = setTimeout((=> @element?.addClass('tc-faded') if Object.keys(@pointers).length == 0), FADE_DELAY)
+    @fade_timer = setTimeout((=>
+      return if Object.keys(@pointers).length != 0 || @faded
+      @faded = true
+      @element?.addClass('tc-faded')
+    ), FADE_DELAY)
 
   # BUTTONS
 

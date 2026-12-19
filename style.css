@@ -2001,35 +2001,59 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
   flex: none;
   border: 2px solid rgba(255, 255, 255, 0.75);
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.25);
   color: #ffffff;
   opacity: 0.55;
-  transition: transform 0.08s ease-out, opacity 0.25s, background 0.08s, box-shadow 0.08s, color 0.08s;
+  /* (only the transform and the opacity move: the graphics chip does it, the
+     buttons aren't painted again at each frame of a press, that made the
+     game drop frames on a phone) */
+  transition: transform 0.08s ease-out, opacity 0.25s;
+  will-change: transform, opacity;
 }
 
+/* the background (::before) and, pressed, the bright background with the
+   glow around the thumb (::after): painted once, only their opacity changes */
+.tc-pad::before, .tc-pad::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transition: opacity 0.08s;
+  will-change: opacity;
+}
+
+.tc-pad::before {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.tc-pad::after {
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.28); /* (6px around the border of 2px) */
+  opacity: 0;
+}
+
+.tc-throttle .tc-pad::after { box-shadow: 0 0 0 8px rgba(80, 230, 120, 0.4); }
+.tc-brake    .tc-pad::after { box-shadow: 0 0 0 8px rgba(255, 90, 90, 0.4); }
+
 .tc-pad svg {
+  position: relative;
+  z-index: 1; /* (above the backgrounds) */
   width: calc(var(--tc-pad) * 0.56);
   height: calc(var(--tc-pad) * 0.56);
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
 }
 
-/* pressed: bright, a glow around the thumb, green throttle, red brake */
+/* pressed: bright, a glow around the thumb, green throttle, red brake (the
+   color at once: painted once per press) */
 .tc-zone.tc-on .tc-pad {
   opacity: 0.95;
   transform: scale(0.94);
-  background: rgba(255, 255, 255, 0.22);
-  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.28);
 }
 
-.tc-throttle.tc-on .tc-pad {
-  color: #7dff9a;
-  box-shadow: 0 0 0 6px rgba(80, 230, 120, 0.4);
-}
+.tc-zone.tc-on .tc-pad::before { opacity: 0; }
+.tc-zone.tc-on .tc-pad::after  { opacity: 1; }
 
-.tc-brake.tc-on .tc-pad {
-  color: #ff8a8a;
-  box-shadow: 0 0 0 6px rgba(255, 90, 90, 0.4);
-}
+.tc-throttle.tc-on .tc-pad { color: #7dff9a; }
+.tc-brake.tc-on    .tc-pad { color: #ff8a8a; }
 
 /* no touch for a while: the icons fade (the zones stay) */
 .tc-faded .tc-zone:not(.tc-on) .tc-pad {
