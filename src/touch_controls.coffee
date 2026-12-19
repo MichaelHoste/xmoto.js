@@ -198,7 +198,7 @@ class TouchControls
   flip: (event) ->
     @level.input.space = true
     @flash(event)
-    navigator.vibrate?(12)
+    navigator.vibrate?(30) # (shorter, most phones don't feel it)
 
   # "⇄" where the tap was (in the axes of the layer: it may be turned)
   flash: (event) ->
@@ -234,7 +234,7 @@ class TouchControls
 
     for key in ['left', 'right', 'down', 'up'] when !!pressed[key] != !!@pressed[key]
       input[key] = !!pressed[key]
-      navigator.vibrate?(8) if pressed[key] # (Android: a short feedback)
+      navigator.vibrate?(20) if pressed[key] # (Android: a short feedback; shorter, most phones don't feel it)
     @pressed = pressed
 
     # (only the zones that change: a press restyles nothing else)

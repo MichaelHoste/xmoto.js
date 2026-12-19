@@ -3026,10 +3026,11 @@
       flip(event) {
         this.level.input.space = true;
         this.flash(event);
-        return typeof navigator.vibrate === "function" ? navigator.vibrate(12) : void 0;
+        return typeof navigator.vibrate === "function" ? navigator.vibrate(30) : void 0; // (shorter, most phones don't feel it)
       }
 
-      // "⇄" where the tap was (in the axes of the layer: it may be turned)
+      
+        // "⇄" where the tap was (in the axes of the layer: it may be turned)
       flash(event) {
         var flash, rect, ref1, x, y;
         rect = this.element[0].getBoundingClientRect();
@@ -3088,7 +3089,7 @@
           input[key] = !!pressed[key];
           if (pressed[key]) {
             if (typeof navigator.vibrate === "function") {
-              navigator.vibrate(8);
+              navigator.vibrate(20);
             }
           }
         }
