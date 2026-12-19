@@ -23366,7 +23366,8 @@
     var FADE_OUT, PRESENCE;
 
     class EngineSound {
-      
+      // ~a quarter of the level of a computer in the range of a phone; 3 at 600Hz was too strong)
+
         // Procedurally-synthesized motorcycle engine (layered Web Audio voices).
 
       //   Wheel RPM  -> pitch/frequency of the tone (idle .. redline)
@@ -23507,9 +23508,10 @@
         }
         // A phone: its speaker plays nearly nothing under ~300Hz, and the idle
         // engine is 15 to 120Hz (31dB quieter there, measured). The harmonics of
-        // the fundamental (a sawtooth: every 30Hz at idle) around 600Hz are added,
-        // mostly at idle: the ear hears the pulses of the engine from them (the
-        // missing fundamental). They follow the revs, the chug and the volume.
+        // the fundamental (a sawtooth: every 30Hz at idle) around 450Hz are added,
+        // only at idle (the throttle and the revs take them away: the sound under
+        // load doesn't change): the ear hears the pulses of the engine from them
+        // (the missing fundamental). They follow the chug and the volume.
         if (this.level.options.mobile) {
           fundamental = ((function() {
             var j1, len2, ref1, results1;
@@ -23525,8 +23527,8 @@
           }).call(this))[0];
           this.presence_filter = ctx.createBiquadFilter();
           this.presence_filter.type = 'bandpass';
-          this.presence_filter.frequency.value = 600;
-          this.presence_filter.Q.value = 0.8;
+          this.presence_filter.frequency.value = 450;
+          this.presence_filter.Q.value = 0.6; // (wide: softer than a narrow band)
           this.presence_gain = ctx.createGain();
           this.presence_gain.gain.value = 0;
           fundamental.gain.connect(this.presence_filter);
@@ -23641,11 +23643,10 @@
         // computer, but a phone can't play it, the noise was alone
         this.noise_gain.gain.setTargetAtTime(thr * (0.12 + idle * 0.02), now, 0.03);
         this.noise_filter.frequency.setTargetAtTime(300 + rpm_eff * 900, now, 0.03);
-        // (a phone: the harmonics in its range, mostly at idle; under load the
-        // lowpass opens and the noise plays, they're less needed)
+        // (a phone: the harmonics in its range, only at idle: none with the
+        // throttle or with revs)
         if (this.presence_gain) {
-          this.presence_gain.gain.setTargetAtTime(PRESENCE * (0.35 + 0.65 * idle), now, 0.03);
-          this.presence_filter.frequency.setTargetAtTime(600 + rpm_eff * 600, now, 0.03);
+          this.presence_gain.gain.setTargetAtTime(PRESENCE * idle * (1 - thr), now, 0.03);
         }
         // Master: bold idle floor + throttle-driven load, with chug/rumble motion
         volume = this.coast_vol + thr * (this.throttle_vol - this.coast_vol);
@@ -23668,7 +23669,7 @@
 
     FADE_OUT = 0.08; // (s) the level left, the voices fade out (time constant 0.01s) before they stop
 
-    PRESENCE = 3; // (a phone: the gain of the harmonics of the fundamental around 600Hz, see build_graph)
+    PRESENCE = 1.2; // (a phone, at idle: the gain of the harmonics of the fundamental around 450Hz, see build_graph:
 
     EngineSound.prototype.idle_hz = 30; // fundamental at standstill (deep)
 
