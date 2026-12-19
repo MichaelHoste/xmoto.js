@@ -1499,7 +1499,9 @@ html.lp-no-scroll {
 }
 
 html.mobile .fps-meter {
-  top: 58px; /* (under the buttons at the top right) */
+  top: 76px; /* (under the time panel, beside the menu of the settings) */
+  left: 8px;
+  transform: none;
 }
 
 /* THE END OF A LEVEL (src/finish_panel.coffee): a card over the game, a
@@ -2131,6 +2133,57 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
 
 .tc-button.tc-active {
   background: #1ea7f0;
+}
+
+/* The settings (the gear): a menu under the buttons, the game waits while it's
+   open; a value that isn't the default is blue */
+.tc-menu {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  display: none;
+  box-sizing: border-box;
+  min-width: 165px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.38); /* (like the buttons) */
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.tc-menu.tc-menu-open {
+  display: block;
+}
+
+.tc-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  touch-action: manipulation;
+}
+
+.tc-option:active {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.tc-value {
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-value.tc-changed {
+  color: #4FC0FF; /* (the blue of the game, lighter) */
 }
 
 .tc-level-name {

@@ -14,9 +14,14 @@
 #   stay close around their icons: just above the throttle turns the bike),
 #   a "⇄" shows where;
 # - buttons: restart alone in the top right corner, the list of levels next to
-#   it (with the name of the level), the sound and the fullscreen (when the
-#   game isn't fullscreen) next to restart
-#   (sound, fullscreen);
+#   it (with the name of the level), the settings and the fullscreen (when the
+#   game isn't fullscreen) next to restart;
+# - the settings (the gear): a menu over the game, paused while it's open:
+#   the sound (on/off, Sounds.muted), antialiasing (on/off), the resolution
+#   (1, 1.5, 2, 3: one after the other), the fps meter (on/off) (GameSettings);
+#   a value that isn't the default is blue. The antialiasing and the
+#   resolution are the renderer's: closing the menu starts the level again
+#   with them ($.xmoto.reload);
 # - after a death, a tap goes back to the checkpoint or restarts the level
 #   (Backspace or Enter on a keyboard);
 # - a watched replay (ReplayPlayer has its controls): only the list of levels.
@@ -41,9 +46,8 @@ class TouchControls
     flip:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15"/><path d="M15 4l4 4-4 4"/><path d="M20 16H5"/><path d="M9 12l-4 4 4 4"/></svg>'
     levels:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/></svg>'
     restart:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
-    sound:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.3 6.3a8.2 8.2 0 0 1 0 11.4"/></svg>'
-    muted:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></svg>'
     fullscreen:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>'
+    settings:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
     exit:         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
 
   constructor: (level) ->
@@ -95,9 +99,15 @@ class TouchControls
             #{levels}
             <span class="tc-group">
               #{if fullscreen then '<button class="tc-button tc-fullscreen" type="button" title="Fullscreen"></button>' else ''}
-              <button class="tc-button tc-sound" type="button"></button>
+              <button class="tc-button tc-settings" type="button" title="Settings" aria-haspopup="true">#{ICONS.settings}</button>
               <button class="tc-button tc-restart" type="button" title="Restart">#{ICONS.restart}</button>
             </span>
+            <div class="tc-menu" role="menu" aria-label="Settings">
+              <button class="tc-option" type="button" data-setting="sound"><span>Sound</span><span class="tc-value"></span></button>
+              <button class="tc-option" type="button" data-setting="antialiasing"><span>Antialiasing</span><span class="tc-value"></span></button>
+              <button class="tc-option" type="button" data-setting="resolution"><span>Resolution</span><span class="tc-value"></span></button>
+              <button class="tc-option" type="button" data-setting="fps"><span>Show FPS</span><span class="tc-value"></span></button>
+            </div>
           </div>
         </div>
       """)
@@ -106,7 +116,6 @@ class TouchControls
     @zones[zone] = @element.find(".tc-zone[data-zone=#{zone}]")[0] for zone of KEYS
     @faded = false
     @container.append(@element)
-    @show_sound()
     @show_fullscreen()
 
   bind: ->
@@ -131,8 +140,12 @@ class TouchControls
       )
     button('levels',  => @level.options.open_levels?())
     button('restart', => @level.need_to_restart = true)
-    button('sound',   => Sounds.set_muted(!Sounds.muted); @show_sound())
     button('fullscreen', => @level.toggle_fullscreen())
+    button('settings',   => if @menu_open then @close_menu() else @open_menu())
+    @element.find('.tc-option').on('click', (event) =>
+      @change_setting(event.currentTarget.getAttribute('data-setting'))
+      event.currentTarget.blur()
+    )
 
     document.addEventListener('fullscreenchange',       @show_fullscreen)
     document.addEventListener('webkitfullscreenchange', @show_fullscreen)
@@ -150,8 +163,11 @@ class TouchControls
     KEYS[zone] || null
 
   pointer_down: (event) =>
-    return if event.target.closest('.tc-top') # (the buttons)
+    return if event.target.closest('.tc-top') # (the buttons, the menu)
     event.preventDefault()
+    if @menu_open # (a tap beside the menu closes it, and does nothing else)
+      @close_menu()
+      return
     @wake()
 
     # after a death: a tap goes on (checkpoint, or the level again), and the
@@ -241,11 +257,53 @@ class TouchControls
       @element?.addClass('tc-faded')
     ), FADE_DELAY)
 
-  # BUTTONS
+  # SETTINGS (GameSettings)
 
-  show_sound: ->
-    @element?.find('.tc-sound').html(if Sounds.muted then ICONS.muted else ICONS.sound)
-                               .attr('title', if Sounds.muted then 'Sound off' else 'Sound on')
+  # The game waits while the menu is open (like the list of levels)
+  open_menu: ->
+    @menu_open   = true
+    @was_paused  = @level.paused
+    @level.paused = true
+    @renderer_settings = @renderer_key()
+    @show_settings()
+    @element.find('.tc-menu').addClass('tc-menu-open')
+    @element.find('.tc-settings').addClass('tc-active').attr('aria-expanded', 'true')
+
+  close_menu: ->
+    @menu_open = false
+    @element.find('.tc-menu').removeClass('tc-menu-open')
+    @element.find('.tc-settings').removeClass('tc-active').attr('aria-expanded', 'false')
+    # (the antialiasing or the resolution changed: a new renderer, the level again)
+    return $.xmoto.reload() if @renderer_key() != @renderer_settings
+    @level.paused = @was_paused
+
+  renderer_key: ->
+    "#{GameSettings.get('antialiasing', true)} #{GameSettings.get('resolution', true)}"
+
+  # (the sound: the button of the sound of the game, Sounds.muted, on at first)
+  change_setting: (name) ->
+    if name == 'sound'
+      Sounds.set_muted(!Sounds.muted)
+    else
+      value = GameSettings.get(name, true)
+      GameSettings.set(name, if name == 'resolution' then GameSettings.next_resolution(value) else !value)
+    @show_settings()
+
+  # The values in the menu: blue when it isn't the default
+  show_settings: ->
+    for option in @element.find('.tc-option')
+      name = option.getAttribute('data-setting')
+      if name == 'sound'
+        value   = !Sounds.muted
+        default_ = value
+      else
+        value    = GameSettings.get(name, true)
+        default_ = GameSettings.is_default(name, true)
+      $(option).find('.tc-value')
+        .text(if name == 'resolution' then "×#{value}" else (if value then 'On' else 'Off'))
+        .toggleClass('tc-changed', !default_)
+
+  # BUTTONS
 
   show_fullscreen: =>
     full = !!(document.fullscreenElement || document.webkitFullscreenElement)

@@ -155,9 +155,14 @@ or deploy.
 - `?fps=true` (`bind_fps_meter`, src/main.coffee): over the game, the frames
   per second, the time of `Level#update` and of `renderer.render` (on the
   processor), the pixels of the canvas, its size on the page and the
-  resolution (a phone: up to 2 pixels per pixel of the page).
-  `?resolution=1.5` (0.5 to 3, `renderer_resolution`) sets it, and
-  `?antialiasing=false` turns off the antialiasing of the renderer, to compare.
+  resolution. `?resolution=1.5` (0.5 to 3, `renderer_resolution`) sets it, and
+  `?antialiasing=false` turns off the antialiasing of the renderer.
+  `GameSettings` (src/game_settings.coffee) holds these 3 settings: the URL
+  wins, else on a phone the menu of the gear (TouchControls, localStorage
+  `xmoto-js-original-settings`), else the defaults: a phone no antialiasing,
+  no meter, 2; a computer antialiasing, no meter, 1. The meter appears or
+  goes at once; the antialiasing and the resolution are the renderer's:
+  closing the menu starts the level again (`$.xmoto.reload`).
   A message of the script draws its box again only when its size changes (its
   opacity is the one of the object: GameMessages#render).
 - Phones and tablets (`mobile.js`, `options.mobile`, `src/touch_controls.coffee`):
@@ -178,7 +183,9 @@ or deploy.
   layer painted once: repainting the buttons made the game drop frames), faded after 4s without a touch; the change of direction is
   a tap anywhere else on the screen (just above the throttle too); at the
   top right the levels, then the fullscreen (only when the game isn't),
-  the sound and restart in the corner; a tap after a death (checkpoint, else
+  the settings (a gear: sound, antialiasing, resolution, show fps; the game
+  waits while its menu is open, a value that isn't the default is blue) and
+  restart in the corner; a tap after a death (checkpoint, else
   restart). No tilt (leaning by turning the phone: tried, too difficult). The list of
   levels opens in the container of the game (turned with it), pauses the
   level played, and a tap opens a level (`options.mobile` of

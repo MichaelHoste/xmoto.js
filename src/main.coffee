@@ -1,4 +1,9 @@
 $.xmoto = (level_filename, options = {}) ->
+  # (the same level again, with a new renderer: the gear changed the
+  # antialiasing or the resolution, TouchControls)
+  raw_options   = options
+  $.xmoto.reload = -> $.xmoto(level_filename, raw_options)
+
   initialize = ->
     # the previous level stops (its music, sounds, keys), and gives back the
     # scale of the page if it was in fullscreen (load_options reads it)
@@ -21,7 +26,7 @@ $.xmoto = (level_filename, options = {}) ->
       clearBeforeRender:     false, # No need to clear, we paint the entire canvas
       #textureGCActive:       false, # We manage texture GC manually (`renderer.gc.enabled` can be toggled)
       powerPreference:       'high-performance' # Hint for GPU power preference (WebGL & WebGPU).
-      antialias:              !/[?&]antialiasing=false\b/.test(location.search) # Way better rendering ("false" by default in Pixi, for performance). ?antialiasing=false turns it off, to compare (?fps=true)
+      antialias:              GameSettings.get('antialiasing', options.mobile) # Way better rendering ("false" by default in Pixi, for performance): a computer, not a phone by default (GameSettings)
       #preserveDrawingBuffer: true  # Need to be true when capturing with "toDataUrl" (may have low performance impact)
       #transparent: true            # May be useful later (moto on website)
     })
@@ -65,12 +70,10 @@ $.xmoto = (level_filename, options = {}) ->
 
     return options
 
-  # The pixels drawn per pixel of the page: a phone, sharp, at most 2; else 1.
-  # ?resolution=1.5 (from 0.5 to 3) sets it: to compare (?fps=true)
+  # The pixels drawn per pixel of the page: a phone 2 (sharp), else 1
+  # (GameSettings: the gear of a phone, ?resolution=1.5)
   renderer_resolution = (options) ->
-    asked = parseFloat((location.search.match(/[?&]resolution=([\d.]+)/) || [])[1])
-    return Math.max(0.5, Math.min(3, asked)) if asked > 0
-    if options.mobile then Math.min(window.devicePixelRatio || 1, 2) else 1
+    GameSettings.get('resolution', options.mobile)
 
   bind_render_to_dom = (renderer, options) ->
     container = $(options.container)
@@ -127,7 +130,7 @@ $.xmoto = (level_filename, options = {}) ->
     stats_fps = bind_stats_fps(container_selector) if Constants.debug
     stats_ms  = bind_stats_ms(container_selector)  if Constants.debug
     container_selector.find('.fps-meter').remove()
-    fps_meter = bind_fps_meter(container_selector, renderer) if /[?&]fps=true\b/.test(location.search)
+    fps_meter = null
 
     level = new Level(renderer, options)
     window.xmoto_level = level
@@ -137,6 +140,14 @@ $.xmoto = (level_filename, options = {}) ->
       level.init(renderer)
 
       update = (time) =>
+        # (the fps meter: ?fps=true, or the gear of a phone, at once)
+        if GameSettings.get('fps', options.mobile) != !!fps_meter
+          if fps_meter
+            container_selector.find('.fps-meter').remove()
+            fps_meter = null
+          else
+            fps_meter = bind_fps_meter(container_selector, renderer)
+
         stats_fps.begin() if Constants.debug
         stats_ms.begin()  if Constants.debug
 
