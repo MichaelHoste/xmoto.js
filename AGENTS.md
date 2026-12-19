@@ -143,7 +143,10 @@ or deploy.
   (`options.exit_replay`, given by index.html). The sound
   button mutes everything (`Sounds.muted`, localStorage
   `xmoto-js-original-muted`). `Level#time` goes at
-  `Level#speed` and stops when `Level#paused`. Moving in time plays the steps
+  `Level#speed` and stops when `Level#paused`. The cursor of the timeline
+  held, the replay waits at its time (paused: the engine fades out, no sound
+  of the events), and goes on (or stays paused) where it's released, the
+  engine at once at the speed of the new time (`EngineSound#snap`). Moving in time plays the steps
   (`Physics#step`) without drawing nor sound (`Level#silent`), from the start
   when going back: watched, the level only applies the recorded events, so
   it's the same at each time (the recorded positions of the physics blocks

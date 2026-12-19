@@ -211,9 +211,11 @@ class EngineSound
       return if ctx.state == 'suspended' # still waiting for a user gesture
       @running = true
 
-    # One-pole smoothing of the jittery per-frame inputs
-    @rpm      += (rpm01 - @rpm) * 0.14
-    @throttle += (throttle01 - @throttle) * 0.20
+    # One-pole smoothing of the jittery per-frame inputs (after a move in time
+    # in a watched replay, ReplayPlayer#seek: the new values at once)
+    @rpm      += (rpm01 - @rpm) * (if @snap then 1 else 0.14)
+    @throttle += (throttle01 - @throttle) * (if @snap then 1 else 0.20)
+    @snap      = false
 
     rpm = @rpm
     thr = @throttle

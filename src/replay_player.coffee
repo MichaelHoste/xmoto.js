@@ -221,7 +221,10 @@ class ReplayPlayer
     element.find('.rp-play').on('click', (event) => @toggle(false); event.currentTarget.blur())
     element.find('.rp-exit').on('click', => @level.options.exit_replay?())
 
-    # the timeline: a click or a drag moves in time, the time under the cursor
+    # the timeline: a click or a drag moves in time, the time under the cursor.
+    # Held, the replay waits at the time of the cursor (no sound: the engine
+    # fades out, no sound of the events between 2 moves), then goes on (or
+    # stays paused) where it's released
     # (jQuery 1.10 doesn't copy clientX in the pointer events: the event of the browser)
     time_at = (event) =>
       [x, length] = ReplayPlayer.along(event.originalEvent || event, timeline[0])
@@ -229,7 +232,9 @@ class ReplayPlayer
     timeline.on('pointerdown', (event) =>
       event.preventDefault()
       try timeline[0].setPointerCapture((event.originalEvent || event).pointerId) # (the drag follows the finger out of the bar)
-      @dragging = true
+      @was_paused   = @level.paused if !@dragging
+      @dragging     = true
+      @level.paused = true
       element.addClass('rp-dragging')
       @pending  = time_at(event)
       @show_progress(@pending)
@@ -242,7 +247,9 @@ class ReplayPlayer
         @show_progress(time)
     )
     timeline.on('pointerup pointercancel', (event) =>
-      @dragging = false
+      return if !@dragging
+      @dragging     = false
+      @level.paused = @was_paused || @ended # (released at the end: it stays there)
       element.removeClass('rp-dragging')
     )
     timeline.on('pointerleave', => @tooltip.removeClass('rp-shown'); @hover.css('width', 0))
@@ -294,7 +301,8 @@ class ReplayPlayer
     @show_progress(Math.min(scene.time, @duration)) if !@dragging
     # (the icon only replaced when it changes: replaced under the cursor between
     # the press and the release, the click is lost)
-    state = if @ended then 'replay' else if @level.paused then 'play' else 'pause'
+    paused = if @dragging then @was_paused else @level.paused # (held: the button doesn't change)
+    state  = if @ended then 'replay' else if paused then 'play' else 'pause'
     if state != @button_state
       @button_state = state
       @element.find('.rp-play').html(ICONS[state])
@@ -327,6 +335,7 @@ class ReplayPlayer
     level.physics.last_step_ms = level.time
     level.physics.alpha        = 1
     level.camera.snap          = true
+    level.sounds.engine.snap   = true # (the engine at the speed of the new time at once, not a glide to it)
     level.silent = false
     @ended = false if level.scene.time < @duration
 

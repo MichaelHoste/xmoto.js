@@ -2519,7 +2519,10 @@
           var base1;
           return typeof (base1 = this.level.options).exit_replay === "function" ? base1.exit_replay() : void 0;
         });
-        // the timeline: a click or a drag moves in time, the time under the cursor
+        // the timeline: a click or a drag moves in time, the time under the cursor.
+        // Held, the replay waits at the time of the cursor (no sound: the engine
+        // fades out, no sound of the events between 2 moves), then goes on (or
+        // stays paused) where it's released
         // (jQuery 1.10 doesn't copy clientX in the pointer events: the event of the browser)
         time_at = (event) => {
           var length, x;
@@ -2531,7 +2534,11 @@
           try {
             timeline[0].setPointerCapture((event.originalEvent || event).pointerId); // (the drag follows the finger out of the bar)
           } catch (error1) {}
+          if (!this.dragging) {
+            this.was_paused = this.level.paused;
+          }
           this.dragging = true;
+          this.level.paused = true;
           element.addClass('rp-dragging');
           this.pending = time_at(event);
           return this.show_progress(this.pending);
@@ -2546,7 +2553,11 @@
           }
         });
         timeline.on('pointerup pointercancel', (event) => {
+          if (!this.dragging) {
+            return;
+          }
           this.dragging = false;
+          this.level.paused = this.was_paused || this.ended; // (released at the end: it stays there)
           return element.removeClass('rp-dragging');
         });
         timeline.on('pointerleave', () => {
@@ -2592,7 +2603,7 @@
       // Every frame (Level#update): the time asked by the timeline, the end of the
       // replay, the bar
       update() {
-        var scene, state;
+        var paused, scene, state;
         if (!this.element) {
           return;
         }
@@ -2621,7 +2632,8 @@
         }
         // (the icon only replaced when it changes: replaced under the cursor between
         // the press and the release, the click is lost)
-        state = this.ended ? 'replay' : this.level.paused ? 'play' : 'pause';
+        paused = this.dragging ? this.was_paused : this.level.paused; // (held: the button doesn't change)
+        state = this.ended ? 'replay' : paused ? 'play' : 'pause';
         if (state !== this.button_state) {
           this.button_state = state;
           return this.element.find('.rp-play').html(ICONS[state]).attr('title', {
@@ -2669,6 +2681,7 @@
         level.physics.last_step_ms = level.time;
         level.physics.alpha = 1;
         level.camera.snap = true;
+        level.sounds.engine.snap = true; // (the engine at the speed of the new time at once, not a glide to it)
         level.silent = false;
         if (level.scene.time < this.duration) {
           return this.ended = false;
@@ -23795,9 +23808,11 @@
           }
           this.running = true;
         }
-        // One-pole smoothing of the jittery per-frame inputs
-        this.rpm += (rpm01 - this.rpm) * 0.14;
-        this.throttle += (throttle01 - this.throttle) * 0.20;
+        // One-pole smoothing of the jittery per-frame inputs (after a move in time
+        // in a watched replay, ReplayPlayer#seek: the new values at once)
+        this.rpm += (rpm01 - this.rpm) * (this.snap ? 1 : 0.14);
+        this.throttle += (throttle01 - this.throttle) * (this.snap ? 1 : 0.20);
+        this.snap = false;
         rpm = this.rpm;
         thr = this.throttle;
         now = ctx.currentTime;
