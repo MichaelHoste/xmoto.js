@@ -4,10 +4,6 @@ AABB = planck.AABB
 # rendering. The physics are in BikePhysics (port of the original X-Moto).
 class Moto
 
-  LANDING_AIR       = 60  # (steps: 0.6s with both wheels in the air, see landing)
-  LANDING_SPEED     = 4   # (m/s: falling faster when a wheel touches)
-  VIBRATION_LANDING = 50  # (ms: a phone, between a strawberry, 25, and a crash)
-
   # new_physics: builds the physics of the bike (BikePhysics by default,
   # ReplayBikePhysics for the official replays)
   constructor: (level, ghost = false, new_physics = null) ->
@@ -64,9 +60,7 @@ class Moto
     @previous = @current
     @physics.step(@level.scene.time)
     @current  = @render_state()
-    if this == @level.scene.player()
-      @script_hooks()
-      @landing() if @level.options.mobile # (only a phone vibrates)
+    @script_hooks() if this == @level.scene.player()
 
     # the head touched the level: the rider dies at the end of the step
     if @physics.head_touched
@@ -159,31 +153,6 @@ class Moto
     @somersaults ?= new SomersaultCounter()
     counterclock = @somersaults.update(physics.state.frame_rot)
     scene.somersault_done(counterclock) if counterclock?
-
-  # The landing of a big jump: a phone vibrates (TouchControls#vibrate). Both
-  # wheels in the air at least LANDING_AIR steps, then one touches while the
-  # bike falls faster than LANDING_SPEED (4m/s: a fall of ~80cm; measured, a
-  # jump of a ramp lands at 5.5m/s, the bumps of the ground under 3m/s)
-  landing: ->
-    if @dead
-      @air_steps = 0
-    else if !@on_ground()
-      @air_steps  = (@air_steps || 0) + 1
-      @fall_speed = -@physics.frame.lvel_y # (the last one before touching)
-    else
-      @level.touch_controls?.vibrate(VIBRATION_LANDING) if @air_steps >= LANDING_AIR && @fall_speed >= LANDING_SPEED
-      @air_steps = 0
-
-  # A wheel touches the level. A watched replay only has the positions of the
-  # wheels: a wheel closer to a line than its radius and the precision of the
-  # positions (4cm, see AGENTS.md)
-  on_ground: ->
-    physics = @physics
-    return physics.front_contacts > 0 || physics.rear_contacts > 0 if physics.front_contacts?
-    radius = Constants.physics.bike_wheel_radius + 0.04
-    for wheel in [physics.state.front_wheel, physics.state.rear_wheel]
-      return true if @level.collision.collide_circle(wheel.x, wheel.y, radius).length > 0
-    false
 
   # Scene::_UpdateEntities: entities touched by the head, the wheels or the
   # body of the rider (from the state of the last step)

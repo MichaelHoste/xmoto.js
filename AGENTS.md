@@ -186,12 +186,11 @@ or deploy.
   the settings (a gear: sound, antialiasing, resolution, show fps; the game
   waits while its menu is open, a value that isn't the default is blue) and
   restart in the corner; the phone vibrates (Chrome on Android, not
-  Firefox nor an iPhone: `TouchControls#vibrate`) a little for a strawberry,
-  more for the landing of a big jump (`Moto#landing`: falling faster than
-  4m/s; X-Moto's "squeek" of the suspensions doesn't tell it from a bump)
-  and a lot for a crash, played or watched (a replay: a wheel closer to the
-  level than its radius + 4cm touches it, `Moto#on_ground`; not while moving
-  in time); the messages are smaller (16px, their lines stacked
+  Firefox nor an iPhone: `TouchControls#vibrate`) a little for a strawberry
+  (2 short pulses, softer than a long one) and more for a crash, played or
+  watched (not while moving in time), in time with their sound (after the
+  latency of the AudioContext, at most 200ms; no vibration for the landings:
+  tried, disliked); the messages are smaller (16px, their lines stacked
   in pixels, those of the script a little higher than in X-Moto: under the
   bike, above the controls); a tap after a death (checkpoint, else
   restart). No tilt (leaning by turning the phone: tried, too difficult). The list of

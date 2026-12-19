@@ -258,9 +258,19 @@ class TouchControls
     ), FADE_DELAY)
 
   # A vibration of the phone (ms, or a pattern), for the level played or
-  # watched (not the steps played to move in time in a watched replay)
+  # watched (not the steps played to move in time in a watched replay). In
+  # time with the sound of the event: it comes out of the phone later, after
+  # the buffers of the audio (~80ms and more, mobile.js), a vibration at once
+  # came before it. At most 200ms (Bluetooth headphones: the sound is later,
+  # but the vibration would be far after the image)
   vibrate: (pattern) ->
-    navigator.vibrate?(pattern) if @level.options.mobile && !@level.silent
+    return if !@level.options.mobile || @level.silent || !navigator.vibrate
+    context = PIXI.sound.context?.audioContext
+    delay   = if context then ((context.baseLatency || 0) + (context.outputLatency || 0)) * 1000 else 0
+    if delay > 0
+      setTimeout((-> navigator.vibrate(pattern)), Math.min(delay, 200))
+    else
+      navigator.vibrate(pattern)
 
   # SETTINGS (GameSettings)
 

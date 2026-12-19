@@ -18,7 +18,10 @@
 class GameScene
 
   MESSAGE_DURATION = 500 # MOTOGAME_DEFAULT_GAME_MESSAGE_DURATION
-  VIBRATION_STRAWBERRY = 25 # (ms: a phone, a strawberry taken; a crash: Listeners#kill_moto)
+  # (a phone, a strawberry taken: 2 short pulses, like the 2 peaks of its
+  # sound in its first 50ms; softer than one long one, the motor of the phone
+  # doesn't get to its full speed. A crash: Listeners#kill_moto)
+  VIBRATION_STRAWBERRY = [18, 14, 12] # (ms: on, off, on)
   DIFF_AHEAD  = 0x3DFF6A # (the time difference with the ghosts: earlier, green)
   DIFF_BEHIND = 0xFF5959 # (later, red)
 
