@@ -207,9 +207,10 @@ class EngineSound
     @lowpass.frequency.setTargetAtTime(
       100 + (rpm_eff * 700 + thr * 200) * brightness, now, 0.03)
 
-    # Mechanical/exhaust texture: a little (so the tone isn't sterile), more
-    # under load
-    @noise_gain.gain.setTargetAtTime(0.03 + thr * 0.09 + idle * 0.02, now, 0.03)
+    # Mechanical/exhaust texture: only under load (the throttle). At idle it
+    # was a wind: the bass of the idle engine (15 to 120Hz) covers it on a
+    # computer, but a phone can't play it, the noise was alone
+    @noise_gain.gain.setTargetAtTime(thr * (0.12 + idle * 0.02), now, 0.03)
     @noise_filter.frequency.setTargetAtTime(300 + rpm_eff * 900, now, 0.03)
 
     # Master: bold idle floor + throttle-driven load, with chug/rumble motion
