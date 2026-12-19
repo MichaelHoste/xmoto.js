@@ -13,6 +13,7 @@ class Moto
     @new_physics = new_physics
     @dead     = false
     @finished = false
+    @started  = false # (a key pressed since the start or the checkpoint: riding)
     @rider    = new Rider(level, this)
     @touching = [] # entities touched (Biker::m_EntitiesTouching)
 
@@ -39,6 +40,7 @@ class Moto
   rewind: (position = @level.entities.player_start, direction = 1) ->
     @dead        = false
     @finished    = false
+    @started     = false
     @end_time    = null
     @touching    = []
     @last_input  = {}
@@ -91,6 +93,7 @@ class Moto
 
     controller.set_change_dir(true) if input.space
 
+    @started ||= !!(input.up || input.down || input.left || input.right)
     @last_input = { up: input.up, down: input.down, left: input.left, right: input.right }
 
   kill: ->
@@ -110,8 +113,15 @@ class Moto
       @physics.wheel_detach = false
     @physics.teleport(position, direction)
     @last_input = {}
+    @started    = false
     @current    = @render_state()
     @previous   = @current
+
+  # The player rides the bike: a key pressed since the start (or the
+  # checkpoint), not dead nor at the flower (TouchControls: the controls
+  # lighter)
+  riding: ->
+    @started && !@dead && !@finished
 
   win: ->
     @finish()

@@ -8,8 +8,9 @@
 #   finger can slide from one zone to the next (the zone under it counts);
 # - the icons show the action: a small bike leaning back or forward under a
 #   short arrow, the pedals of the throttle (green when pressed) and of the
-#   brake (red); a glow when pressed, they fade after a while without a touch
-#   (the zones stay);
+#   brake (red); a glow when pressed; faint while riding (tc-riding,
+#   Moto#riding), clear when the bike is stopped (the zones
+#   stay);
 # - vibrations (Android, Chrome: not Firefox nor an iPhone): a small one for a
 #   strawberry, a big one for a crash (vibrate);
 # - the change of direction: a tap anywhere else on the screen (the zones
@@ -30,7 +31,6 @@
 class TouchControls
 
   DEAD_DELAY  = 400  # ms after a death before a tap goes on (the fingers still on the screen)
-  FADE_DELAY  = 4000 # ms without a touch: the icons fade
 
   # The keys of the zones
   KEYS = { 'lean-back': 'left', 'lean-forward': 'right', 'brake': 'down', 'throttle': 'up' }
@@ -65,20 +65,19 @@ class TouchControls
   init: ->
     @container = $(@level.options.container)
     @container.find('.tc-layer').remove() # (the controls of the previous level)
+    @container.removeClass('tc-riding')
+    @riding = false
     return if !@level.options.mobile
 
     @build()
     @bind()
-    return if !@active()
-
-    @wake()
 
   destroy: ->
-    clearTimeout(@fade_timer)
     document.removeEventListener('fullscreenchange', @show_fullscreen)
     document.removeEventListener('webkitfullscreenchange', @show_fullscreen)
     @element?.remove()
     @element = null
+    @container?.removeClass('tc-riding')
 
   build: ->
     zone = (name, icon, label, extra = '') ->
@@ -129,7 +128,6 @@ class TouchControls
     @element.find('.tc-level-name').text(@level.infos.name || '')
     @zones = {} # (the elements of the zones of the keys, found once: zone => element)
     @zones[zone] = @element.find(".tc-zone[data-zone=#{zone}]")[0] for zone of KEYS
-    @faded = false
     @container.append(@element)
     @show_fullscreen()
 
@@ -198,7 +196,6 @@ class TouchControls
     if @menu_open # (a tap beside the menu closes it, and does nothing else)
       @close_menu()
       return
-    @wake()
 
     # after a death: a tap goes on (checkpoint, or the level again), and the
     # finger still presses its zone
@@ -222,7 +219,6 @@ class TouchControls
     return if !(event.pointerId of @pointers)
     delete @pointers[event.pointerId]
     @apply()
-    @wake() if Object.keys(@pointers).length == 0 # (the fade starts again)
 
   # The change of direction: a tap in the middle of the screen (where no zone is)
   flip: (event) ->
@@ -247,6 +243,13 @@ class TouchControls
     @dead_since = performance.now() if dead && !@dead_since?
     @dead_since = null if !dead
 
+    # riding, the controls, the buttons at the top and the pill of the ghosts
+    # (in the bar of ReplayPlayer) lighter: class tc-riding of the container
+    riding = @level.moto.riding()
+    if riding != @riding
+      @riding = riding
+      @container.toggleClass('tc-riding', riding)
+
   # All the fingers lifted (the window loses the focus, the list of levels opens)
   release: ->
     @pointers = {}
@@ -270,20 +273,6 @@ class TouchControls
     for zone, element of @zones when element
       on_ = !!pressed[@key_of(zone)]
       element.classList.toggle('tc-on', on_) if element.classList.contains('tc-on') != on_
-
-  # The icons are bright while the fingers play, they fade after a while
-  # (the class only changes when the state changes: every touch restyled the
-  # whole layer)
-  wake: ->
-    if @faded
-      @faded = false
-      @element?.removeClass('tc-faded')
-    clearTimeout(@fade_timer)
-    @fade_timer = setTimeout((=>
-      return if Object.keys(@pointers).length != 0 || @faded
-      @faded = true
-      @element?.addClass('tc-faded')
-    ), FADE_DELAY)
 
   # A vibration of the phone (ms, or a pattern), for the level played or
   # watched (not the steps played to move in time in a watched replay). In

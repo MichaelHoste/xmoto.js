@@ -1842,8 +1842,38 @@ html.mobile .rp-game .rp-fullscreen, html.mobile .rp-game .rp-spacer {
   display: none;
 }
 
+/* The darkness behind the pill of the ghosts and the buttons at the top of a
+   phone: 0.38, the bike stopped (before the first touch, dead, at the
+   flower); 0.16 riding (tc-riding on the container of the game,
+   Moto#riding, TouchControls). Lighter slowly, darker at once (the transition
+   only towards riding). A registered property: it fades on its own, the
+   background of a button pressed and released changes at once */
+@property --xm-dark {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.38;
+}
+
+/* (the 4 controls of a phone too: their opacity, 0.55 stopped, 0.22 riding;
+   the one pressed stays bright) */
+@property --xm-pad {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.55;
+}
+
+.tc-riding {
+  --xm-dark: 0.16;
+  --xm-pad: 0.22;
+  transition: --xm-dark 1.2s ease-in-out, --xm-pad 1.2s ease-in-out;
+}
+
+/* (a level played on a phone: the pill alone over the level, dark like the
+   buttons at the top) */
 html.mobile .rp-game .rp-center {
   pointer-events: auto;
+  background: rgba(0, 0, 0, var(--xm-dark));
+  box-shadow: none;
 }
 
 html.mobile .rp-center:not(.rp-alone) {
@@ -2055,7 +2085,7 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
   border: 2px solid rgba(255, 255, 255, 0.75);
   border-radius: 50%;
   color: #ffffff;
-  opacity: 0.55;
+  opacity: var(--xm-pad); /* (0.55, faint while riding: --xm-pad) */
   /* (only the transform and the opacity move: the graphics chip does it, the
      buttons aren't painted again at each frame of a press, that made the
      game drop frames on a phone) */
@@ -2107,11 +2137,6 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
 
 .tc-throttle.tc-on .tc-pad { color: #7dff9a; }
 .tc-brake.tc-on    .tc-pad { color: #ff8a8a; }
-
-/* no touch for a while: the icons fade (the zones stay) */
-.tc-faded .tc-zone:not(.tc-on) .tc-pad {
-  opacity: 0.22;
-}
 
 /* the tap that turns the bike: "⇄" where it was */
 .tc-flash {
@@ -2166,7 +2191,7 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
   padding: 0 10px;
   border: none;
   border-radius: 22px;
-  background: rgba(0, 0, 0, 0.38);
+  background: rgba(0, 0, 0, var(--xm-dark)); /* (lighter while riding: --xm-dark) */
   color: #ffffff;
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   touch-action: manipulation;

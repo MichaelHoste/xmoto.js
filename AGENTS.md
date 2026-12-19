@@ -187,7 +187,14 @@ or deploy.
   outside; several fingers, a finger can slide), icons that show the action
   (a small bike leaning under a short arrow, pedals), a glow when pressed
   (only opacity and transform change in a press, the glow is a layer painted
-  once: repainting the buttons made the game drop frames), faded after 4s without a touch; the change of direction is
+  once: repainting the buttons made the game drop frames); the bike
+  stopped (before the first touch, dead, at the flower), the icons, the
+  buttons at the top and the pill of the ghosts are clear (the buttons as
+  dark as the pill); riding, they get lighter in 1.2s, the icon pressed
+  stays bright; back to stopped, at once (`Moto#riding`: a key
+  pressed since the start or the checkpoint; class `tc-riding` of the
+  container, `TouchControls#update`; the registered CSS properties
+  `--xm-dark` and `--xm-pad`: a button pressed changes at once); the change of direction is
   a tap anywhere else on the screen (just above the throttle too); at the
   top right the levels, then the fullscreen (only when the game isn't),
   the settings (a gear: sound, antialiasing, resolution, show fps; the game
@@ -205,7 +212,8 @@ or deploy.
   levels opens in the container of the game (turned with it), pauses the
   level played, and a tap opens a level (`options.mobile` of
   `LevelPicker`). On a phone the bar of a level played only keeps "Race" and
-  the ghosts (bottom middle); a watched replay keeps its bar, with the
+  the ghosts (bottom middle, lighter while riding, like the buttons at the
+  top); a watched replay keeps its bar, with the
   buttons at the top right of a level played (a × to leave the replay in
   the corner of restart; the menu of the settings open, a tap beside it
   closes it); a tap on the game pauses or plays it and shows its bar, which

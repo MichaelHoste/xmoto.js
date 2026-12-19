@@ -2818,7 +2818,7 @@
   }).call(this);
 
   TouchControls = (function() {
-    var BIKE, DEAD_DELAY, FADE_DELAY, ICONS, KEYS;
+    var BIKE, DEAD_DELAY, ICONS, KEYS;
 
     // The touch controls of a level played on a phone or a tablet
     // (options.mobile, see mobile.js), like the mobile games of the kind
@@ -2830,8 +2830,9 @@
     //   finger can slide from one zone to the next (the zone under it counts);
     // - the icons show the action: a small bike leaning back or forward under a
     //   short arrow, the pedals of the throttle (green when pressed) and of the
-    //   brake (red); a glow when pressed, they fade after a while without a touch
-    //   (the zones stay);
+    //   brake (red); a glow when pressed; faint while riding (tc-riding,
+    //   Moto#riding), clear when the bike is stopped (the zones
+    //   stay);
     // - vibrations (Android, Chrome: not Firefox nor an iPhone): a small one for a
     //   strawberry, a big one for a crash (vibrate);
     // - the change of direction: a tap anywhere else on the screen (the zones
@@ -2870,26 +2871,24 @@
       init() {
         this.container = $(this.level.options.container);
         this.container.find('.tc-layer').remove(); // (the controls of the previous level)
+        this.container.removeClass('tc-riding');
+        this.riding = false;
         if (!this.level.options.mobile) {
           return;
         }
         this.build();
-        this.bind();
-        if (!this.active()) {
-          return;
-        }
-        return this.wake();
+        return this.bind();
       }
 
       destroy() {
-        var ref1;
-        clearTimeout(this.fade_timer);
+        var ref1, ref2;
         document.removeEventListener('fullscreenchange', this.show_fullscreen);
         document.removeEventListener('webkitfullscreenchange', this.show_fullscreen);
         if ((ref1 = this.element) != null) {
           ref1.remove();
         }
-        return this.element = null;
+        this.element = null;
+        return (ref2 = this.container) != null ? ref2.removeClass('tc-riding') : void 0;
       }
 
       build() {
@@ -2934,7 +2933,6 @@
         for (zone in KEYS) {
           this.zones[zone] = this.element.find(`.tc-zone[data-zone=${zone}]`)[0];
         }
-        this.faded = false;
         this.container.append(this.element);
         return this.show_fullscreen();
       }
@@ -3050,7 +3048,6 @@
           this.close_menu();
           return;
         }
-        this.wake();
         // after a death: a tap goes on (checkpoint, or the level again), and the
         // finger still presses its zone
         going_on = this.level.moto.dead && (this.dead_since != null) && performance.now() - this.dead_since > DEAD_DELAY;
@@ -3087,14 +3084,10 @@
           return;
         }
         delete this.pointers[event.pointerId];
-        this.apply();
-        if (Object.keys(this.pointers).length === 0) { // (the fade starts again)
-          return this.wake();
-        }
+        return this.apply();
       }
 
-      
-        // The change of direction: a tap in the middle of the screen (where no zone is)
+      // The change of direction: a tap in the middle of the screen (where no zone is)
       flip(event) {
         this.level.input.space = true;
         return this.flash(event);
@@ -3117,7 +3110,7 @@
 
       // Every frame (Level#update): the time of the death of the player
       update() {
-        var dead;
+        var dead, riding;
         if (!this.element || !this.active()) {
           return;
         }
@@ -3126,7 +3119,14 @@
           this.dead_since = performance.now();
         }
         if (!dead) {
-          return this.dead_since = null;
+          this.dead_since = null;
+        }
+        // riding, the controls, the buttons at the top and the pill of the ghosts
+        // (in the bar of ReplayPlayer) lighter: class tc-riding of the container
+        riding = this.level.moto.riding();
+        if (riding !== this.riding) {
+          this.riding = riding;
+          return this.container.toggleClass('tc-riding', riding);
         }
       }
 
@@ -3176,28 +3176,6 @@
           }
         }
         return results1;
-      }
-
-      // The icons are bright while the fingers play, they fade after a while
-      // (the class only changes when the state changes: every touch restyled the
-      // whole layer)
-      wake() {
-        var ref1;
-        if (this.faded) {
-          this.faded = false;
-          if ((ref1 = this.element) != null) {
-            ref1.removeClass('tc-faded');
-          }
-        }
-        clearTimeout(this.fade_timer);
-        return this.fade_timer = setTimeout((() => {
-          var ref2;
-          if (Object.keys(this.pointers).length !== 0 || this.faded) {
-            return;
-          }
-          this.faded = true;
-          return (ref2 = this.element) != null ? ref2.addClass('tc-faded') : void 0;
-        }), FADE_DELAY);
       }
 
       // A vibration of the phone (ms, or a pattern), for the level played or
@@ -3293,8 +3271,6 @@
     };
 
     DEAD_DELAY = 400; // ms after a death before a tap goes on (the fingers still on the screen)
-
-    FADE_DELAY = 4000; // ms without a touch: the icons fade
 
     
     // The keys of the zones
@@ -17699,6 +17675,7 @@
       this.new_physics = new_physics;
       this.dead = false;
       this.finished = false;
+      this.started = false; // (a key pressed since the start or the checkpoint: riding)
       this.rider = new Rider(level, this);
       this.touching = []; // entities touched (Biker::m_EntitiesTouching)
     }
@@ -17741,6 +17718,7 @@
     rewind(position = this.level.entities.player_start, direction = 1) {
       this.dead = false;
       this.finished = false;
+      this.started = false;
       this.end_time = null;
       this.touching = [];
       this.last_input = {};
@@ -17814,6 +17792,7 @@
       if (input.space) {
         controller.set_change_dir(true);
       }
+      this.started || (this.started = !!(input.up || input.down || input.left || input.right));
       return this.last_input = {
         up: input.up,
         down: input.down,
@@ -17845,8 +17824,16 @@
       }
       this.physics.teleport(position, direction);
       this.last_input = {};
+      this.started = false;
       this.current = this.render_state();
       return this.previous = this.current;
+    }
+
+    // The player rides the bike: a key pressed since the start (or the
+    // checkpoint), not dead nor at the flower (TouchControls: the controls
+    // lighter)
+    riding() {
+      return this.started && !this.dead && !this.finished;
     }
 
     win() {
