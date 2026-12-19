@@ -1,8 +1,8 @@
 class EngineSound
 
   FADE_OUT = 0.08 # (s) the level left, the voices fade out (time constant 0.01s) before they stop
-  PRESENCE = 1.2  # (a phone, at idle: the gain of the harmonics of the fundamental around 450Hz, see build_graph:
-                  # ~a quarter of the level of a computer in the range of a phone; 3 at 600Hz was too strong)
+  PRESENCE = 0.8  # (a phone, at idle: the gain of the pulses around 320Hz, see build_graph: ~12% of the level of
+                  # a computer in the range of a phone; 3 then 1.2, at 30 pulses/s and higher, were too strong)
 
   # Procedurally-synthesized motorcycle engine (layered Web Audio voices).
   #
@@ -112,20 +112,27 @@ class EngineSound
       })
 
     # A phone: its speaker plays nearly nothing under ~300Hz, and the idle
-    # engine is 15 to 120Hz (31dB quieter there, measured). The harmonics of
-    # the fundamental (a sawtooth: every 30Hz at idle) around 450Hz are added,
-    # only at idle (the throttle and the revs take them away: the sound under
-    # load doesn't change): the ear hears the pulses of the engine from them
-    # (the missing fundamental). They follow the chug and the volume.
+    # engine is 15 to 120Hz (31dB quieter there, measured). The harmonics of a
+    # sawtooth at half the fundamental (15 pulses/s at idle, like the sub
+    # "thump") around 320Hz are added, only at idle (the throttle and the revs
+    # take them away: the sound under load doesn't change): the ear hears the
+    # pulses of the engine from them (the missing fundamental). They follow
+    # the revs, the chug and the volume.
     if @level.options.mobile
-      fundamental = (voice for voice in @voices when voice.ratio == 1)[0]
+      @presence_osc = ctx.createOscillator()
+      @presence_osc.type = 'sawtooth'
+      @presence_osc.frequency.value = @idle_hz * 0.5
+      @presence_osc.start()
+      source = ctx.createGain()
+      source.gain.value = 0.5
       @presence_filter = ctx.createBiquadFilter()
       @presence_filter.type = 'bandpass'
-      @presence_filter.frequency.value = 450
-      @presence_filter.Q.value = 0.6 # (wide: softer than a narrow band)
+      @presence_filter.frequency.value = 320
+      @presence_filter.Q.value = 0.7 # (wide: softer than a narrow band)
       @presence_gain = ctx.createGain()
       @presence_gain.gain.value = 0
-      fundamental.gain.connect(@presence_filter)
+      @presence_osc.connect(source)
+      source.connect(@presence_filter)
       @presence_filter.connect(@presence_gain)
       @presence_gain.connect(@master)
 
@@ -157,6 +164,7 @@ class EngineSound
     @master.gain.setValueAtTime(@master.gain.value, now)
     @master.gain.setTargetAtTime(0, now, 0.01)
     voice.osc.stop(now + FADE_OUT) for voice in @voices
+    @presence_osc?.stop(now + FADE_OUT)
     @noise.stop(now + FADE_OUT)
     compressor = @compressor
     setTimeout((-> compressor.disconnect()), FADE_OUT * 1000 + 50)
@@ -236,6 +244,7 @@ class EngineSound
     # (a phone: the harmonics in its range, only at idle: none with the
     # throttle or with revs)
     if @presence_gain
+      @presence_osc.frequency.setTargetAtTime(freq * 0.5, now, 0.02)
       @presence_gain.gain.setTargetAtTime(PRESENCE * idle * (1 - thr), now, 0.03)
 
     # Master: bold idle floor + throttle-driven load, with chug/rumble motion

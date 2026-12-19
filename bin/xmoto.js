@@ -23366,7 +23366,7 @@
     var FADE_OUT, PRESENCE;
 
     class EngineSound {
-      // ~a quarter of the level of a computer in the range of a phone; 3 at 600Hz was too strong)
+      // a computer in the range of a phone; 3 then 1.2, at 30 pulses/s and higher, were too strong)
 
         // Procedurally-synthesized motorcycle engine (layered Web Audio voices).
 
@@ -23441,7 +23441,7 @@
       }
 
       build_graph() {
-        var ctx, fundamental, gain, len1, noise, osc, q, v, voice, voices;
+        var ctx, gain, len1, noise, osc, q, source, v, voices;
         ctx = this.ctx;
         // Dynamics safety net: keeps the summed voices from hard-clipping.
         this.compressor = ctx.createDynamicsCompressor();
@@ -23507,31 +23507,27 @@
           });
         }
         // A phone: its speaker plays nearly nothing under ~300Hz, and the idle
-        // engine is 15 to 120Hz (31dB quieter there, measured). The harmonics of
-        // the fundamental (a sawtooth: every 30Hz at idle) around 450Hz are added,
-        // only at idle (the throttle and the revs take them away: the sound under
-        // load doesn't change): the ear hears the pulses of the engine from them
-        // (the missing fundamental). They follow the chug and the volume.
+        // engine is 15 to 120Hz (31dB quieter there, measured). The harmonics of a
+        // sawtooth at half the fundamental (15 pulses/s at idle, like the sub
+        // "thump") around 320Hz are added, only at idle (the throttle and the revs
+        // take them away: the sound under load doesn't change): the ear hears the
+        // pulses of the engine from them (the missing fundamental). They follow
+        // the revs, the chug and the volume.
         if (this.level.options.mobile) {
-          fundamental = ((function() {
-            var j1, len2, ref1, results1;
-            ref1 = this.voices;
-            results1 = [];
-            for (j1 = 0, len2 = ref1.length; j1 < len2; j1++) {
-              voice = ref1[j1];
-              if (voice.ratio === 1) {
-                results1.push(voice);
-              }
-            }
-            return results1;
-          }).call(this))[0];
+          this.presence_osc = ctx.createOscillator();
+          this.presence_osc.type = 'sawtooth';
+          this.presence_osc.frequency.value = this.idle_hz * 0.5;
+          this.presence_osc.start();
+          source = ctx.createGain();
+          source.gain.value = 0.5;
           this.presence_filter = ctx.createBiquadFilter();
           this.presence_filter.type = 'bandpass';
-          this.presence_filter.frequency.value = 450;
-          this.presence_filter.Q.value = 0.6; // (wide: softer than a narrow band)
+          this.presence_filter.frequency.value = 320;
+          this.presence_filter.Q.value = 0.7; // (wide: softer than a narrow band)
           this.presence_gain = ctx.createGain();
           this.presence_gain.gain.value = 0;
-          fundamental.gain.connect(this.presence_filter);
+          this.presence_osc.connect(source);
+          source.connect(this.presence_filter);
           this.presence_filter.connect(this.presence_gain);
           this.presence_gain.connect(this.master);
         }
@@ -23556,7 +23552,7 @@
       // The level is left: its voices stop (the AudioContext is shared), after a
       // short fade (stopped dead in the middle of a wave, they pop)
       destroy() {
-        var compressor, len1, now, q, ref1, voice;
+        var compressor, len1, now, q, ref1, ref2, voice;
         if (!this.ctx) {
           return;
         }
@@ -23568,6 +23564,9 @@
         for (q = 0, len1 = ref1.length; q < len1; q++) {
           voice = ref1[q];
           voice.osc.stop(now + FADE_OUT);
+        }
+        if ((ref2 = this.presence_osc) != null) {
+          ref2.stop(now + FADE_OUT);
         }
         this.noise.stop(now + FADE_OUT);
         compressor = this.compressor;
@@ -23646,6 +23645,7 @@
         // (a phone: the harmonics in its range, only at idle: none with the
         // throttle or with revs)
         if (this.presence_gain) {
+          this.presence_osc.frequency.setTargetAtTime(freq * 0.5, now, 0.02);
           this.presence_gain.gain.setTargetAtTime(PRESENCE * idle * (1 - thr), now, 0.03);
         }
         // Master: bold idle floor + throttle-driven load, with chug/rumble motion
@@ -23669,7 +23669,7 @@
 
     FADE_OUT = 0.08; // (s) the level left, the voices fade out (time constant 0.01s) before they stop
 
-    PRESENCE = 1.2; // (a phone, at idle: the gain of the harmonics of the fundamental around 450Hz, see build_graph:
+    PRESENCE = 0.8; // (a phone, at idle: the gain of the pulses around 320Hz, see build_graph: ~12% of the level of
 
     EngineSound.prototype.idle_hz = 30; // fundamental at standstill (deep)
 
