@@ -281,18 +281,18 @@ body::after {
   }
 }
 
+/* (the keys, centered under the game) */
 #hint {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  float: right;
+  justify-content: center;
+  gap: 18px;
   padding-top: 11px;
 }
 
 #hint .hint-item {
   display: flex;
   align-items: center;
-  margin-left: 18px;
 }
 
 #hint .hint-item .key-cap {

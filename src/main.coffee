@@ -70,7 +70,7 @@ $.xmoto = (level_filename, options = {}) ->
 
     return options
 
-  # The pixels drawn per pixel of the page: a phone 2 (sharp), else 1
+  # The pixels drawn per pixel of the page: the ones of the screen, at most 2
   # (GameSettings: the gear of a phone, ?resolution=1.5)
   renderer_resolution = (options) ->
     GameSettings.get('resolution', options.mobile)

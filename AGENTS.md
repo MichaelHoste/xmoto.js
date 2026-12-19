@@ -173,8 +173,9 @@ or deploy.
   `?antialiasing=false` turns off the antialiasing of the renderer.
   `GameSettings` (src/game_settings.coffee) holds these 3 settings: the URL
   wins, else on a phone the menu of the gear (TouchControls, localStorage
-  `xmoto-js-original-settings`), else the defaults: a phone no antialiasing,
-  no meter, 2; a computer antialiasing, no meter, 1. The meter appears or
+  `xmoto-js-original-settings`), else the defaults: antialiasing on a computer
+  only, no meter, the resolution of the screen (`devicePixelRatio` between 1 and 2: a Mac
+  2, `GameSettings.screen_resolution`). The meter appears or
   goes at once; the antialiasing and the resolution are the renderer's:
   closing the menu starts the level again (`$.xmoto.reload`).
   A message of the script draws its box again only when its size changes (its

@@ -783,24 +783,25 @@
     // the fps meter (bind_fps_meter, src/main.coffee) and the resolution (pixels
     // drawn per pixel of the page). On a phone, the menu of the gear changes them
     // (TouchControls), kept by the browser (localStorage
-    // xmoto-js-original-settings); its defaults: no antialiasing, no meter, 2. On
-    // a computer: no menu, antialiasing, no meter, 1. A parameter of the URL wins
-    // (?antialiasing=false, ?fps=true, ?resolution=1.5: to compare).
+    // xmoto-js-original-settings); a computer has no menu. The defaults: the
+    // antialiasing on a computer (a phone: the speed first), no meter, the
+    // resolution of the screen (screen_resolution).
+    // A parameter of the URL wins (?antialiasing=false, ?fps=true,
+    // ?resolution=1.5: to compare).
     class GameSettings {
       static defaults(mobile) {
-        if (mobile) {
-          return {
-            antialiasing: false,
-            fps: false,
-            resolution: 2
-          };
-        } else {
-          return {
-            antialiasing: true,
-            fps: false,
-            resolution: 1
-          };
-        }
+        return {
+          antialiasing: !mobile,
+          fps: false,
+          resolution: GameSettings.screen_resolution()
+        };
+      }
+
+      // The pixels of the screen per pixel of the page (a Mac 2, most computers 1
+      // to 1.5, a phone 2 to 3; the zoom of the browser changes it), between 1 and
+      // 2: sharp, without drawing more than a phone can
+      static screen_resolution() {
+        return Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
       }
 
       // (read once: the fps meter asks at every frame)
@@ -1730,7 +1731,7 @@
       };
       return options;
     };
-    // The pixels drawn per pixel of the page: a phone 2 (sharp), else 1
+    // The pixels drawn per pixel of the page: the ones of the screen, at most 2
     // (GameSettings: the gear of a phone, ?resolution=1.5)
     renderer_resolution = function(options) {
       return GameSettings.get('resolution', options.mobile);
