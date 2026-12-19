@@ -138,7 +138,7 @@ class ReplayPlayer
     chip  = $('<span class="rp-ghost"></span>')
     chip.append($('<span class="rp-ghost-name"></span>').text(label)) if label
     if @level.options.exit_replay
-      chip.append($('<button class="rp-ghost-action rp-exit" type="button" title="Leave the replay (play the level)"></button>').html(ICONS.close))
+      chip.append($('<button class="rp-ghost-action rp-exit" type="button" title="Exit the replay"></button>').html(ICONS.close))
     @element.find('.rp-ghosts').append(chip) if chip.children().length
     @element.find('.rp-center').toggleClass('rp-alone', !chip.children().length)
 

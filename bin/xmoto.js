@@ -2398,7 +2398,7 @@
           chip.append($('<span class="rp-ghost-name"></span>').text(label));
         }
         if (this.level.options.exit_replay) {
-          chip.append($('<button class="rp-ghost-action rp-exit" type="button" title="Leave the replay (play the level)"></button>').html(ICONS.close));
+          chip.append($('<button class="rp-ghost-action rp-exit" type="button" title="Exit the replay"></button>').html(ICONS.close));
         }
         if (chip.children().length) {
           this.element.find('.rp-ghosts').append(chip);
@@ -2900,7 +2900,7 @@
         // (the buttons at the top right, the same played and watched: in the
         // corner, restart, or a watched replay is left)
         fullscreen = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-        corner = this.active() ? `<button class=\"tc-button tc-restart\" type=\"button\" title=\"Restart\">${ICONS.restart}</button>` : this.level.options.exit_replay ? `<button class=\"tc-button tc-close\" type=\"button\" title=\"Leave the replay (play the level)\">${ICONS.close}</button>` : '';
+        corner = this.active() ? `<button class=\"tc-button tc-restart\" type=\"button\" title=\"Restart\">${ICONS.restart}</button>` : this.level.options.exit_replay ? `<button class=\"tc-button tc-close\" type=\"button\" title=\"Exit the replay\">${ICONS.close}</button>` : '';
         top = `<div class="tc-top">
   ${levels}
   <span class="tc-group">

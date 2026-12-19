@@ -91,7 +91,7 @@ class TouchControls
     corner = if @active()
       "<button class=\"tc-button tc-restart\" type=\"button\" title=\"Restart\">#{ICONS.restart}</button>"
     else if @level.options.exit_replay
-      "<button class=\"tc-button tc-close\" type=\"button\" title=\"Leave the replay (play the level)\">#{ICONS.close}</button>"
+      "<button class=\"tc-button tc-close\" type=\"button\" title=\"Exit the replay\">#{ICONS.close}</button>"
     else
       ''
     top = """
