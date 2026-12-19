@@ -2188,6 +2188,11 @@ html.mobile-fullscreen .tc-fullscreen, html.mobile-fullscreen .rp-fullscreen {
   background: #1ea7f0;
 }
 
+/* (the gear: blue as soon as it's touched, the color of its open menu) */
+.tc-settings.tc-pressed {
+  background: #1ea7f0;
+}
+
 /* The settings (the gear): a menu under the buttons, the game waits while it's
    open; a value that isn't the default is blue */
 .tc-menu {
