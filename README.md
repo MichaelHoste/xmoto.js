@@ -1,6 +1,14 @@
 XMoto.js
 ========
 
+> [!IMPORTANT]
+> **XMoto.js continues as [XMoto.io](https://github.com/MichaelHoste/xmoto.io)**:
+> the original physics of X-Moto, its scripts, its replays, and it plays on a
+> phone. ▶ **[Play on xmoto.io](https://xmoto.io)**
+>
+> This repository keeps the previous versions (2013-2026), still playable on
+> [js.xmoto.io](https://js.xmoto.io).
+
 This project is a HTML5 Port of [XMoto](http://xmoto.tuxfamily.org/) using
 [CoffeeScript](http://coffeescript.org), [Three.js r187](https://threejs.org) and [Planck.js 1.5](https://piqnt.com/planck.js/).
 
@@ -8,18 +16,7 @@ This project is a HTML5 Port of [XMoto](http://xmoto.tuxfamily.org/) using
 
 [![Looping on level 943](demo.webp)](https://js.xmoto.io/?level=943)
 
-This is the **first** part of a 2-parts project:
- 1. [XMoto.js](https://github.com/MichaelHoste/xmoto.js) (this project!):
-    JavaScript port of the game that need to be compatible with a lot of
-    pre-existing levels (XML files) from the original game.
- 2. [XMoto.io](https://github.com/MichaelHoste/xmoto.io): social XMoto
-    game with a backend for scores, replays, etc.
-
-XMoto.io will be built on top of XMoto.js, using Ruby on Rails, and both the
-projects will co-evolve and interact in some parts.
-
-More about the project development on http://xmoto.io
-(not up-to-date but good intro).
+The story of its beginnings is on the [blog](https://xmoto.io/blog/).
 
 ## Versions
 
