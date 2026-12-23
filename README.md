@@ -195,7 +195,7 @@ a heavily modified version of XMoto.js, dedicated to the somewhat strange
 years of the COVID virus.
 
 <a href="http://covid.xmoto.io">
-  <img src="http://xmoto.io/img/xmoto-covid.png" width="700" title="COVID-XMoto" />
+  <img src="https://xmoto.io/blog/img/xmoto-covid.png" width="700" title="COVID-XMoto" />
 </a>
 
 <br/>
